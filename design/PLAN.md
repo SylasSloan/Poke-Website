@@ -1,8 +1,8 @@
 # Pokédex redesign: plan and decisions
 
 Status: design approved 2026-12-14. Work happens on the `redesign` branch. The
-old site is tagged `v1-legacy` and stays runnable at the repo root until
-cutover.
+old site, its data and its python/ scripts were removed from the working tree
+on 2026-12-14; they live on at the git tag `v1-legacy`.
 
 Mockups: `design/mockups/` holds the source of the design canvas
 (https://claude.ai/artifact/RaiTKrV56CJYLFWPo5UPKw). `Main.dc.html` there is
@@ -54,10 +54,15 @@ the design system. Every page board imports `Nav.dc.html`.
 
 - **2026-12-14:** Design approved. Phase 1 pipeline written and committed
   (`pipeline/`).
-  - Run it with `python -m pipeline.seed_cache` (once), then
-    `python -m pipeline.build`, then `python -m pipeline.validate`.
+  - Run it with `python -m pipeline.build`, then
+    `python -m pipeline.validate`. (The cache was seeded once from the
+    old pipeline's cache.)
   - Use `--limit N --out .scratch/data` for a quick test build.
   - The cache lives in `pipeline/.cache/` (git-ignored).
+- **2026-12-14:** Full dataset built and committed in `data/` (1025 species,
+  1351 forms, 938 moves, 315 abilities, 2223 items), passing validation. The
+  old site, docs and pipeline were removed; the README was replaced with a
+  short status page.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

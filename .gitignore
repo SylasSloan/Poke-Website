@@ -1,15 +1,9 @@
-# Generated datasets — regenerate with python/generate_pokemon_data_js.py
-js/pokemon-data.js
-js/pokemon-data-local.js
-
-# Scratch space for local testing artifacts
-.scratch/
-
-# Enrichment script working files — regenerate by re-running the script;
-# too large / too transient to belong in the repo.
-python/pokedex_details_cache.json
-*.backup.json
-
-# Redesign pipeline: gzip cache of PokeAPI responses (rebuilt on demand)
+# PokeAPI response cache for the data pipeline (rebuilt on demand)
 pipeline/.cache/
 __pycache__/
+
+# Scratch space for local test builds (e.g. pipeline.build --out .scratch/data)
+.scratch/
+
+# Local Claude Code settings
+.claude/settings.local.json

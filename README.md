@@ -1,71 +1,35 @@
-Pokémon Database — Quick Start
+# Pokédex
 
-This project is a Pokémon browser with no build step: `index.html` and
-`pokemon-detail.html` load their CSS/JS from `css/app.css` and `js/*.js` via
-plain `<link>`/`<script>` tags. `index.html` loads its list from the lean
-`json/pokemon-index.json`; `pokemon-detail.html` additionally fetches one
-small `json/details/{id}.json` file per Pokémon viewed. Both are generated
-from `json/pokemon-full-data.json` by `python/split_pokemon_data.py` — see
-`docs/DATA_MODEL.md` for how the three relate. If you open the site via
-`file://` the browser may block network-like `fetch()` calls; running a
-local HTTP server is the simplest fix.
+A Pokédex website with seen / caught / favorite tracking, being rebuilt from
+scratch. The plan, design decisions and progress are in
+[design/PLAN.md](design/PLAN.md). The approved mockups are in
+[design/mockups/](design/mockups/).
 
-Quick start — serve locally (recommended)
+## Status
 
-- With Python (works if Python 3 is installed):
+- Design: approved.
+- Data pipeline: done. See below.
+- Website: not built yet (Phase 2 onward). Until then, the previous site is
+  available at the git tag `v1-legacy`:
 
-```powershell
-# from the project folder
-python -m http.server 8000
-# then open in your browser:
-http://localhost:8000/index.html
-```
+  ```bash
+  git worktree add ../pokemon-v1 v1-legacy
+  ```
 
-- With Node (no install if you use npx):
+## Data pipeline
+
+All data comes from [PokeAPI](https://pokeapi.co). It is built by Python 3
+and needs `requests`.
 
 ```bash
-npx http-server -p 8000
-# then open in your browser:
-http://localhost:8000/index.html
+python -m pipeline.build      # fetch (cached) and write data/
+python -m pipeline.validate   # check completeness and references
 ```
 
-- VS Code Live Server: open the folder in VS Code and use "Open with Live Server".
+- Responses are cached in `pipeline/.cache/`, so reruns only download what's
+  new.
+- `python -m pipeline.build --limit 12 --out .scratch/data` makes a quick
+  test build.
+- `python -m pipeline.build --offline` uses the cache only.
 
-Fallback when running from file:// (no server)
-
-- If the page shows "Couldn't auto-load Pokémon data", click the prominent
-  "Choose JSON file…" button and select `json/pokemon-index.json` from
-  this repository. Note: under `file://`, individual `pokemon-detail.html`
-  detail sections (moves, encounters, sprite gallery, etc.) still need
-  `fetch()` for `json/details/{id}.json`, so a local server is recommended
-  for the detail page even when the main list works via the file picker.
-- Alternatively, drop a file named `pokemon-data.js` next to `index.html`
-  that sets `window.ALL_POKEMON = [...]` (an array) and click "I have pokemon-data.js (offline)".
-  Generate it from the index with `python python/generate_pokemon_data_js.py json/pokemon-index.json js/pokemon-data.js`
-  (this file is gitignored since it's a generated duplicate of the JSON dataset).
-
-Using the detail page
-
-- Click a Pokémon's name in the list to open the richer detail page in a new tab.
-- You can also open a detail page directly with a URL like:
-
-```
-pokemon-detail.html?id=1
-```
-
-Troubleshooting
-
-- If nothing loads, open DevTools (F12) and check the Console for errors.
-  Common issue: browsers block `fetch('json/pokemon-index.json')` (and the
-  detail page's per-Pokémon `fetch('json/details/{id}.json')`) when running
-  under `file://`. Use a local server as shown above.
-- Ensure `json/pokemon-index.json` and `json/details/` exist. If you've only
-  got `json/pokemon-full-data.json`, run `python python/split_pokemon_data.py`
-  to generate them.
-- If you still have trouble, paste Console errors here and I will help.
-
-Want me to do this for you?
-
-- I can add a tiny `serve.ps1` script to start Python/Node automatically.
-- I can further enhance the offline UX to auto-detect `pokemon-data.js` drops.
-
+Full documentation will be written once the site is built.
