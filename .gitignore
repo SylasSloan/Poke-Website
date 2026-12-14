@@ -9,3 +9,7 @@ js/pokemon-data-local.js
 # too large / too transient to belong in the repo.
 python/pokedex_details_cache.json
 *.backup.json
+
+# Redesign pipeline: gzip cache of PokeAPI responses (rebuilt on demand)
+pipeline/.cache/
+__pycache__/
