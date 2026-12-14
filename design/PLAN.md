@@ -1,0 +1,68 @@
+# Pokédex redesign: plan and decisions
+
+Status: design approved 2026-12-14. Work happens on the `redesign` branch. The
+old site is tagged `v1-legacy` and stays runnable at the repo root until
+cutover.
+
+Mockups: `design/mockups/` holds the source of the design canvas
+(https://claude.ai/artifact/RaiTKrV56CJYLFWPo5UPKw). `Main.dc.html` there is
+the design system. Every page board imports `Nav.dc.html`.
+
+## Fixed constraints
+
+- Data comes from PokeAPI through a Python pipeline. Never scrape PokemonDB or Serebii.
+- Seen / caught / favorite tracking stays, and the tracking grid is the home page.
+- Saved progress is migrated, never lost.
+- Features: rich move tables with game tabs, min/max stats, forms and Megas,
+  regional dex numbers, sortable stats table, type chart and type pages, move
+  dex and move pages, ability and item dexes, a shared nav bar, global search.
+
+## Decisions
+
+| Area | Decision | Why |
+|---|---|---|
+| Visual design | Direction A, "Field Guide" (tokens below) | Closest to the old site's feel, unified across pages |
+| Site framework | Astro + TypeScript, static output | About 5,000 prebuilt pages, one shared layout, small client scripts only where needed |
+| file:// support | Dropped; the site is always served | Needed for a real build and real URLs |
+| Data | Pipeline writes normalized JSON per entity into `data/`; the Astro build joins it | Replaces the old index/details split |
+| Storage | One key, `pokedex.v2` = `{version, seen[], caught[], favorites[], prefs{}}`, using national dex numbers | Simpler than per-region nesting |
+| Migration | On first load, read `pokemonProgress` (all regions merged), `pokemonFavoritesV1`, `selectedRegions` and `selectedTypesV1`, then write v2. Old keys are kept as a backup. Import accepts both old and new export files. | No progress is lost |
+| Origin | The old site runs under VS Code Live Server at `127.0.0.1:5500`. The new site's first run must use the same host and port (Astro `server.host`/`port`). Otherwise, export from the old site and import into the new one. | localStorage is per-origin |
+| Forms | Forms appear on the Pokémon page (tabs) and in the stats table, but get no home-grid cards | Tracking stays per species |
+| Min/max stats | Lv 50 and Lv 100; min = hindering nature, 0 IV, 0 EV; max = helpful nature, 31 IV, 252 EV | PokemonDB-style, readable |
+| Items | All PokeAPI items, merged into a few category filters | Complete, but still easy to browse |
+
+## Design tokens (Field Guide)
+
+- Colour: paper `#f6f4ef`, surface `#ffffff`, ink `#1d2433`, muted `#5b6472`,
+  line `#e6e1d7`, accent `#d6453d`, accent-ink `#b3261e` (links, accent
+  text), accent-soft `#fbe9e7`, table-head `#f3f0e9`, star `#f5b301`.
+- Damage multipliers: 2× `#f8d7bf`, 4× `#b3261e`, ½× `#cfe8d3`, ¼× `#2f7d3f`,
+  0× `#1d2433`.
+- Type: Nunito 900/800 for headings (44 / 26 / 18), Inter for body (16) and
+  tables (14), labels 12 in caps. Numbers use tabular figures and are
+  right-aligned.
+- Shape: 4-px spacing scale; cards have an 18-px radius, a 1-px line and no
+  shadow; inner boxes 12 px; pills fully round; page width 1184 px.
+- Type badges use the classic type colours, with white text only on
+  Fighting, Poison, Ghost, Dragon and Dark (so each badge has at least
+  4.5 : 1 contrast).
+- Move category icons: physical = orange burst, special = blue rings,
+  status = grey half-circle.
+
+## Phases
+
+0. **Design** — done.
+1. **Data pipeline** — new `pipeline/` package with a cached PokeAPI client.
+   Writes normalized `data/` files: species, pokemon (forms), moves,
+   abilities, items, types, pokedexes, version groups. Moves are grouped per
+   game. Includes validation.
+2. **Skeleton** — Astro + TS project, design tokens, base components
+   (TypeBadge, Card, DataTable, Tabs, StatBar, CategoryIcon), layout with
+   nav, search index.
+3. **Home and tracking** — grid, `pokedex.v2` store, migration with tests,
+   import/export.
+4. **Pokémon pages.**
+5. **Database pages** — stats, types, moves, abilities, items.
+6. **Finish** — accessibility and speed checks, hosting, docs rewritten from
+   scratch, old code removed.

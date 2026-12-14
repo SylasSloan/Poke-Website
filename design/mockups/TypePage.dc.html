@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Type page: Fire</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b3261e}a:hover{color:#8c1d17}
+.mt{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.mt th{text-align:left;padding:8px 10px;background:#f3f0e9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;border-bottom:1px solid #e6e1d7}
+.mt td{padding:8px 10px;border-bottom:1px solid #efebe3}
+.mt tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; background: #f6f4ef; color: #1d2433; min-height: 1120px">
+<dc-import name="Nav" active="Types" standalone="{{ false }}" hint-size="100%,65px"></dc-import>
+<main style="max-width: 1184px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+<nav aria-label="Breadcrumb" style="font-size: 14px; color: #5b6472"><a href="#" style="text-decoration: none; font-weight: 600">Type chart</a> / <span style="color: #1d2433; font-weight: 600">Fire</span></nav>
+
+<header style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; overflow: hidden; display: flex; flex-wrap: wrap">
+<div style="flex: 0 0 180px; min-height: 150px; background: #F08030; display: flex; align-items: center; justify-content: center">
+<svg width="72" height="72" viewBox="0 0 24 24" fill="#1a1a1a" aria-hidden="true" opacity="0.8"><path d="M12 2c1 3.5 5 5.8 5 11a5 5 0 0 1-10 0c0-2.4 1.2-4 2.4-5.2.2 1.7 1 2.8 2 3.2-.6-3.2.1-6.3.6-9z"></path></svg>
+</div>
+<div style="flex: 1 1 400px; padding: 24px 28px; display: flex; flex-direction: column; gap: 8px; justify-content: center">
+<h1 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 44px; line-height: 1.05">Fire</h1>
+<p style="margin: 0; font-size: 16px; color: #5b6472">[N] Pokémon and [N] moves of this type. Counts come from the data pipeline.</p>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px">
+<a href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #d6453d; background: #fbe9e7; text-decoration: none; font-size: 13px; font-weight: 700; color: #b3261e">Matchups</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #e6e1d7; background: #ffffff; text-decoration: none; font-size: 13px; font-weight: 600; color: #1d2433">Pokémon</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #e6e1d7; background: #ffffff; text-decoration: none; font-size: 13px; font-weight: 600; color: #1d2433">Moves</a>
+</div>
+</div>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<sc-for list="{{ matchups }}" as="mu" hint-placeholder-count="2">
+<section style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 22px">{{ mu.title }}</h2>
+<sc-for list="{{ mu.groups }}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700"><span style="{{ g.chip }}">{{ g.mult }}</span>{{ g.label }}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ g.types }}" as="ty" hint-placeholder-count="4"><a href="#" style="{{ ty.style }}">{{ ty.name }}</a></sc-for></div>
+</div>
+</sc-for>
+</section>
+</sc-for>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Fire Pokémon</h2>
+<a href="#" style="font-size: 14px; font-weight: 700; text-decoration: none">See all in the stats table →</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px">
+<sc-for list="{{ mons }}" as="m" hint-placeholder-count="8">
+<a href="#" style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #1d2433">
+<span style="width: 64px; height: 64px; border-radius: 12px; background: #F0803024"></span>
+<span style="font-size: 12px; color: #5b6472; font-variant-numeric: tabular-nums">{{ m.num }}</span>
+<span style="font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 15px">{{ m.name }}</span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Fire moves</h2>
+<div style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; overflow-x: auto">
+<table class="mt">
+<thead><tr>
+<th scope="col" style="width: 26%">Move</th>
+<th scope="col" style="width: 10%; text-align: center">Cat.</th>
+<th scope="col" style="width: 10%; text-align: right">Power</th>
+<th scope="col" style="width: 10%; text-align: right">Acc.</th>
+<th scope="col" style="width: 8%; text-align: right">PP</th>
+<th scope="col" style="width: 36%">Effect</th>
+</tr></thead>
+<tbody>
+<tr><td style="font-weight: 600"><a href="#" style="text-decoration: none">Ember</a></td><td style="text-align: center"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Special"><circle cx="11" cy="11" r="10" fill="#3b5bdb"></circle><circle cx="11" cy="11" r="6" fill="none" stroke="#dbe4ff" stroke-width="2"></circle><circle cx="11" cy="11" r="2.2" fill="#dbe4ff"></circle></svg></td><td style="text-align: right; font-variant-numeric: tabular-nums">40</td><td style="text-align: right; font-variant-numeric: tabular-nums">100</td><td style="text-align: right; font-variant-numeric: tabular-nums">25</td><td style="color: #3a4252">May burn the target.</td></tr>
+<tr><td style="font-weight: 600"><a href="#" style="text-decoration: none">Fire Punch</a></td><td style="text-align: center"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Physical"><circle cx="11" cy="11" r="10" fill="#d9480f"></circle><path d="M11 4l1.6 4.4L17 7l-2.6 3.6L18 13l-4.5.4L13 18l-2-3.6L9 18l-.5-4.6L4 13l3.6-2.4L5 7l4.4 1.4z" fill="#ffd8a8"></path></svg></td><td style="text-align: right; font-variant-numeric: tabular-nums">75</td><td style="text-align: right; font-variant-numeric: tabular-nums">100</td><td style="text-align: right; font-variant-numeric: tabular-nums">15</td><td style="color: #3a4252">May burn the target.</td></tr>
+<tr><td style="font-weight: 600"><a href="#" style="text-decoration: none">Flamethrower</a></td><td style="text-align: center"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Special"><circle cx="11" cy="11" r="10" fill="#3b5bdb"></circle><circle cx="11" cy="11" r="6" fill="none" stroke="#dbe4ff" stroke-width="2"></circle><circle cx="11" cy="11" r="2.2" fill="#dbe4ff"></circle></svg></td><td style="text-align: right; font-variant-numeric: tabular-nums">90</td><td style="text-align: right; font-variant-numeric: tabular-nums">100</td><td style="text-align: right; font-variant-numeric: tabular-nums">15</td><td style="color: #3a4252">May burn the target.</td></tr>
+<tr><td style="font-weight: 600"><a href="#" style="text-decoration: none">Fire Blast</a></td><td style="text-align: center"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Special"><circle cx="11" cy="11" r="10" fill="#3b5bdb"></circle><circle cx="11" cy="11" r="6" fill="none" stroke="#dbe4ff" stroke-width="2"></circle><circle cx="11" cy="11" r="2.2" fill="#dbe4ff"></circle></svg></td><td style="text-align: right; font-variant-numeric: tabular-nums">110</td><td style="text-align: right; font-variant-numeric: tabular-nums">85</td><td style="text-align: right; font-variant-numeric: tabular-nums">5</td><td style="color: #3a4252">May burn the target.</td></tr>
+<tr><td style="font-weight: 600"><a href="#" style="text-decoration: none">Flare Blitz</a></td><td style="text-align: center"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Physical"><circle cx="11" cy="11" r="10" fill="#d9480f"></circle><path d="M11 4l1.6 4.4L17 7l-2.6 3.6L18 13l-4.5.4L13 18l-2-3.6L9 18l-.5-4.6L4 13l3.6-2.4L5 7l4.4 1.4z" fill="#ffd8a8"></path></svg></td><td style="text-align: right; font-variant-numeric: tabular-nums">120</td><td style="text-align: right; font-variant-numeric: tabular-nums">100</td><td style="text-align: right; font-variant-numeric: tabular-nums">15</td><td style="color: #3a4252">User takes recoil damage. May burn the target.</td></tr>
+<tr><td style="font-weight: 600"><a href="#" style="text-decoration: none">Will-O-Wisp</a></td><td style="text-align: center"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Status"><circle cx="11" cy="11" r="10" fill="#5c677d"></circle><path d="M11 4a7 7 0 0 1 0 14z" fill="#e9ecef"></path></svg></td><td style="text-align: right; font-variant-numeric: tabular-nums; color: #5b6472">—</td><td style="text-align: right; font-variant-numeric: tabular-nums">85</td><td style="text-align: right; font-variant-numeric: tabular-nums">15</td><td style="color: #3a4252">Burns the target.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const TC = { Grass: '#78C850', Ice: '#98D8D8', Bug: '#A8B820', Steel: '#B8B8D0', Fire: '#F08030', Water: '#6890F0', Rock: '#B8A038', Dragon: '#7038F8', Ground: '#E0C068', Fairy: '#EE99AC' };
+    const WH = ['Dragon'];
+    const t = (n) => ({ name: n, style: 'display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; background: ' + TC[n] + '; color: ' + (WH.includes(n) ? '#ffffff' : '#1a1a1a') });
+    const chip = (bg, fg) => 'display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 6px; border-radius: 6px; font-weight: 800; background: ' + bg + '; color: ' + fg;
+    const matchups = [
+      { title: 'When Fire attacks', groups: [
+        { mult: '2', label: 'Super effective against', chip: chip('#f8d7bf', '#1d2433'), types: ['Grass', 'Ice', 'Bug', 'Steel'].map(t) },
+        { mult: '½', label: 'Not very effective against', chip: chip('#cfe8d3', '#1d2433'), types: ['Fire', 'Water', 'Rock', 'Dragon'].map(t) }
+      ] },
+      { title: 'When Fire defends', groups: [
+        { mult: '2', label: 'Takes double damage from', chip: chip('#f8d7bf', '#1d2433'), types: ['Water', 'Ground', 'Rock'].map(t) },
+        { mult: '½', label: 'Takes half damage from', chip: chip('#cfe8d3', '#1d2433'), types: ['Fire', 'Grass', 'Ice', 'Bug', 'Steel', 'Fairy'].map(t) }
+      ] }
+    ];
+    const mons = [[4,'Charmander'],[5,'Charmeleon'],[6,'Charizard'],[37,'Vulpix'],[38,'Ninetales'],[58,'Growlithe'],[59,'Arcanine'],[77,'Ponyta']].map(([n, name]) => ({ num: '#' + String(n).padStart(4, '0'), name }));
+    return { matchups, mons };
+  }
+}
+</script>
+</body>
+</html>

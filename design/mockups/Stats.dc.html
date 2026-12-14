@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stats table</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b3261e}a:hover{color:#8c1d17}
+.st{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.st thead th{position:sticky;top:0;background:#f3f0e9;padding:0;border-bottom:1px solid #e6e1d7;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em}
+.st td{padding:8px 10px;border-bottom:1px solid #efebe3}
+.st tbody tr:last-child td{border-bottom:0}
+.st tbody tr:hover td{background:#fbf9f5}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; background: #f6f4ef; color: #1d2433; min-height: 1150px">
+<dc-import name="Nav" active="Stats" standalone="{{ false }}" hint-size="100%,65px"></dc-import>
+<main style="max-width: 1184px; margin: 0 auto; padding: 32px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 44px; line-height: 1.05">Pokémon stats</h1>
+<p style="margin: 0; font-size: 16px; color: #5b6472; max-width: 640px">Every Pokémon and form in one table. Click a column to sort; click again to reverse.</p>
+</header>
+
+<section aria-label="Filters" style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 240px">
+<label for="st-name" style="font-size: 12px; font-weight: 700; color: #5b6472">Name</label>
+<input id="st-name" value="{{ q }}" onChange="{{ onQ }}" placeholder="e.g. Charizard" style="height: 44px; padding: 0 14px; border: 1px solid #e6e1d7; border-radius: 12px; font: inherit; font-size: 14px; background: #f6f4ef; color: #1d2433">
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 0 1 180px">
+<label for="st-type" style="font-size: 12px; font-weight: 700; color: #5b6472">Type</label>
+<select id="st-type" value="{{ type }}" onChange="{{ onType }}" style="height: 44px; padding: 0 12px; border: 1px solid #e6e1d7; border-radius: 12px; font: inherit; font-size: 14px; background: #ffffff; color: #1d2433">
+<sc-for list="{{ typeOpts }}" as="o" hint-placeholder-count="7"><option value="{{ o }}">{{ o }}</option></sc-for>
+</select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 0 1 160px">
+<label for="st-gen" style="font-size: 12px; font-weight: 700; color: #5b6472">Generation</label>
+<select id="st-gen" style="height: 44px; padding: 0 12px; border: 1px solid #e6e1d7; border-radius: 12px; font: inherit; font-size: 14px; background: #ffffff; color: #1d2433"><option>All</option><option>I</option><option>II</option></select>
+</div>
+<label style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; cursor: pointer">
+<input type="checkbox" checked="{{ forms }}" onChange="{{ onForms }}" style="width: 18px; height: 18px; accent-color: #d6453d">Include forms and Megas
+</label>
+<span style="margin-left: auto; font-size: 13px; color: #5b6472; align-self: center; font-variant-numeric: tabular-nums">Showing {{ count }} of 16 sample rows</span>
+</section>
+
+<div style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; overflow-x: auto">
+<table class="st">
+<thead><tr>
+<sc-for list="{{ cols }}" as="c" hint-placeholder-count="10">
+<th scope="col" aria-sort="{{ c.aria }}"><button type="button" onClick="{{ c.sort }}" style="{{ c.btn }}">{{ c.label }}<span aria-hidden="true" style="{{ c.arrowStyle }}">{{ c.arrow }}</span></button></th>
+</sc-for>
+</tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="16">
+<tr>
+<td style="width: 76px; font-variant-numeric: tabular-nums; color: #5b6472; font-weight: 600"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="{{ r.icon }}"></span>{{ r.num }}</span></td>
+<td><a href="#" style="font-weight: 700; text-decoration: none">{{ r.name }}</a><sc-if value="{{ r.form }}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #5b6472">{{ r.form }}</div></sc-if></td>
+<td><span style="display: inline-flex; gap: 4px; flex-wrap: wrap"><sc-for list="{{ r.types }}" as="ty" hint-placeholder-count="2"><span style="{{ ty.style }}">{{ ty.name }}</span></sc-for></span></td>
+<sc-for list="{{ r.cells }}" as="v" hint-placeholder-count="7"><td style="{{ v.style }}">{{ v.n }}</td></sc-for>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5b6472">Forms share their species' number and show the form name under it. The sorted column is tinted. The header stays pinned while you scroll.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1150}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: '', type: 'All', forms: true, key: 'total', dir: -1 }; }
+  renderVals() {
+    const TC = { Grass: '#78C850', Poison: '#A040A0', Fire: '#F08030', Flying: '#A890F0', Water: '#6890F0', Dragon: '#7038F8', Electric: '#F8D030', Psychic: '#F85888' };
+    const WH = ['Poison', 'Dragon'];
+    const D = [
+      [1,'Bulbasaur','',['Grass','Poison'],[45,49,49,65,65,45]],[2,'Ivysaur','',['Grass','Poison'],[60,62,63,80,80,60]],[3,'Venusaur','',['Grass','Poison'],[80,82,83,100,100,80]],[3,'Venusaur','Mega Venusaur',['Grass','Poison'],[80,100,123,122,120,80]],
+      [4,'Charmander','',['Fire'],[39,52,43,60,50,65]],[5,'Charmeleon','',['Fire'],[58,64,58,80,65,80]],[6,'Charizard','',['Fire','Flying'],[78,84,78,109,85,100]],[6,'Charizard','Mega Charizard X',['Fire','Dragon'],[78,130,111,130,85,100]],[6,'Charizard','Mega Charizard Y',['Fire','Flying'],[78,104,78,159,115,100]],
+      [7,'Squirtle','',['Water'],[44,48,65,50,64,43]],[8,'Wartortle','',['Water'],[59,63,80,65,80,58]],[9,'Blastoise','',['Water'],[79,83,100,85,105,78]],[9,'Blastoise','Mega Blastoise',['Water'],[79,103,120,135,115,78]],
+      [25,'Pikachu','',['Electric'],[35,55,40,50,50,90]],[26,'Raichu','',['Electric'],[60,90,55,90,80,110]],[26,'Raichu','Alolan Raichu',['Electric','Psychic'],[60,85,50,95,85,110]]
+    ];
+    const s = this.state;
+    const KEYS = ['num','name','types','total','hp','atk','def','spa','spd','spe'];
+    const LABELS = ['#','Name','Type','Total','HP','Atk','Def','Sp. Atk','Sp. Def','Speed'];
+    const NUMERIC = ['num','total','hp','atk','def','spa','spd','spe'];
+    let rows = D.map(([id, name, form, types, st]) => ({ id, name, form, types, st, total: st.reduce((a, b) => a + b, 0) }))
+      .filter((r) => (s.forms || !r.form) && (s.type === 'All' || r.types.includes(s.type)) && (!s.q || (r.name + ' ' + r.form).toLowerCase().includes(s.q.toLowerCase())));
+    const keyVal = (r, k) => k === 'num' ? r.id : k === 'name' ? r.name + r.form : k === 'types' ? r.types.join() : k === 'total' ? r.total : r.st[KEYS.indexOf(k) - 4];
+    rows.sort((a, b) => { const x = keyVal(a, s.key), y = keyVal(b, s.key); return (x > y ? 1 : x < y ? -1 : a.id - b.id) * s.dir; });
+    const cols = KEYS.map((k, i) => {
+      const on = s.key === k, num = NUMERIC.includes(k) && k !== 'num';
+      return {
+        label: LABELS[i], arrow: on ? (s.dir === 1 ? '▴' : '▾') : '↕', aria: on ? (s.dir === 1 ? 'ascending' : 'descending') : 'none',
+        arrowStyle: 'margin-left: 4px; ' + (on ? 'color: #b3261e' : 'color: #9aa1ab'),
+        sort: () => this.setState({ key: k, dir: on ? -s.dir : (NUMERIC.includes(k) && k !== 'num' ? -1 : 1) }),
+        btn: 'width: 100%; min-height: 40px; padding: 0 10px; border: 0; background: ' + (on ? '#ebe5d8' : 'transparent') + '; font: inherit; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: ' + (on ? '#b3261e' : '#1d2433') + '; cursor: pointer; display: flex; align-items: center; justify-content: ' + (num ? 'flex-end' : 'flex-start')
+      };
+    });
+    const out = rows.map((r) => ({
+      num: String(r.id).padStart(4, '0'), name: r.name, form: r.form,
+      icon: 'width: 24px; height: 24px; border-radius: 8px; background: ' + TC[r.types[0]] + '40',
+      types: r.types.map((t) => ({ name: t, style: 'display: inline-flex; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: ' + TC[t] + '; color: ' + (WH.includes(t) ? '#ffffff' : '#1a1a1a') })),
+      cells: [['total', r.total]].concat(['hp','atk','def','spa','spd','spe'].map((k, i) => [k, r.st[i]])).map(([k, n]) => ({
+        n, style: 'text-align: right; font-variant-numeric: tabular-nums; ' + (k === 'total' ? 'font-weight: 800; ' : '') + (s.key === k ? 'background: #fbf3ec' : '')
+      }))
+    }));
+    return {
+      cols, rows: out, count: out.length, q: s.q, type: s.type, forms: s.forms,
+      typeOpts: ['All', 'Grass', 'Poison', 'Fire', 'Flying', 'Water', 'Dragon', 'Electric', 'Psychic'],
+      onQ: (e) => this.setState({ q: e.target.value }), onType: (e) => this.setState({ type: e.target.value }), onForms: (e) => this.setState({ forms: e.target.checked })
+    };
+  }
+}
+</script>
+</body>
+</html>

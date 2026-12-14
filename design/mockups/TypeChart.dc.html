@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Type chart</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b3261e}a:hover{color:#8c1d17}
+.tc{border-collapse:separate;border-spacing:3px;font-size:14px}
+.tc th,.tc td{padding:0}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; background: #f6f4ef; color: #1d2433; min-height: 1150px">
+<dc-import name="Nav" active="Types" standalone="{{ false }}" hint-size="100%,65px"></dc-import>
+<main style="max-width: 1184px; margin: 0 auto; padding: 32px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 44px; line-height: 1.05">Type chart</h1>
+<p style="margin: 0; font-size: 16px; color: #5b6472; max-width: 640px">Attacking type down the side, defending type across the top. Click a type to highlight it.</p>
+</div>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #e6e1d7; border-radius: 999px; background: #ffffff; text-decoration: none; font-weight: 700; color: #1d2433">Dual-type checker →</a>
+</header>
+
+<section aria-live="polite" style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center">
+<span style="{{ selBadge }}">{{ sel }}</span>
+<span style="font-size: 14px"><strong>Strong against:</strong> {{ strong }}</span>
+<span style="font-size: 14px"><strong>Weak against:</strong> {{ weak }}</span>
+<span style="font-size: 14px"><strong>No effect on:</strong> {{ none }}</span>
+<a href="#" style="margin-left: auto; font-size: 14px; font-weight: 700; text-decoration: none">{{ sel }} type page →</a>
+</section>
+
+<div style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 16px; overflow-x: auto">
+<table class="tc">
+<thead><tr>
+<th scope="col" style="width: 96px; font-size: 10px; font-weight: 700; color: #5b6472; text-align: left; line-height: 1.3">DEF →<br>ATK ↓</th>
+<sc-for list="{{ heads }}" as="h" hint-placeholder-count="18">
+<th scope="col"><button type="button" title="{{ h.name }}" onClick="{{ h.pick }}" style="{{ h.style }}">{{ h.short }}</button></th>
+</sc-for>
+</tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="18">
+<tr>
+<th scope="row"><button type="button" onClick="{{ r.pick }}" style="{{ r.style }}">{{ r.name }}</button></th>
+<sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="18"><td style="{{ c.style }}">{{ c.label }}</td></sc-for>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #5b6472; align-items: center">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-flex; width: 26px; height: 22px; align-items: center; justify-content: center; border-radius: 5px; background: #f8d7bf; color: #1d2433; font-weight: 800">2</span>Super effective</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-flex; width: 26px; height: 22px; align-items: center; justify-content: center; border-radius: 5px; background: #cfe8d3; color: #1d2433; font-weight: 800">½</span>Not very effective</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-flex; width: 26px; height: 22px; align-items: center; justify-content: center; border-radius: 5px; background: #1d2433; color: #ffffff; font-weight: 800">0</span>No effect</span>
+<span>Blank = normal damage. Same colours as the Pokémon page's type defenses.</span>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1150}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 1 }; }
+  renderVals() {
+    const ORDER = ['Normal','Fire','Water','Electric','Grass','Ice','Fighting','Poison','Ground','Flying','Psychic','Bug','Rock','Ghost','Dragon','Dark','Steel','Fairy'];
+    const SHORT = ['NOR','FIR','WAT','ELE','GRA','ICE','FIG','POI','GRO','FLY','PSY','BUG','ROC','GHO','DRA','DAR','STE','FAI'];
+    const COL = ['#A8A878','#F08030','#6890F0','#F8D030','#78C850','#98D8D8','#C03028','#A040A0','#E0C068','#A890F0','#F85888','#A8B820','#B8A038','#705898','#7038F8','#705848','#B8B8D0','#EE99AC'];
+    const WH = ['Fighting','Poison','Ghost','Dragon','Dark'];
+    const CHART = ['111111111111h011h1','1hh122111112h1h121','12h1h111211121h111','112hh111021111h111','1h21h11h2h1h21h1h1','1hh12h1122111121h1','2111121h1hhh20122h','1111211hh111hh1102','1212h112101h211121','111h21211112h111h1','1111112211h11110h1','1h1121hh1h211h12hh','121112h1h2121111h1','011111111121121h11','1111111111111121h0','111111h11121121h1h','1hhh121111112111h2','1h11112h11111122h1'];
+    const sel = this.state.sel;
+    const ink = (i) => (WH.includes(ORDER[i]) ? '#ffffff' : '#1a1a1a');
+    const pick = (i) => () => this.setState({ sel: i });
+    const heads = ORDER.map((name, i) => ({
+      name, short: SHORT[i], pick: pick(i),
+      style: 'width: 52px; min-height: 30px; border: 0; border-radius: 6px; font: inherit; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; cursor: pointer; background: ' + COL[i] + '; color: ' + ink(i) + '; ' + (i === sel ? 'outline: 3px solid #1d2433; outline-offset: 1px' : '')
+    }));
+    const rows = ORDER.map((name, ai) => ({
+      name, pick: pick(ai),
+      style: 'width: 96px; min-height: 32px; border: 0; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: ' + COL[ai] + '; color: ' + ink(ai) + '; ' + (ai === sel ? 'outline: 3px solid #1d2433; outline-offset: 1px' : ''),
+      cells: CHART[ai].split('').map((c, di) => {
+        const hl = ai === sel || di === sel;
+        const look = c === '2' ? 'background: #f8d7bf; color: #1d2433' : c === 'h' ? 'background: #cfe8d3; color: #1d2433' : c === '0' ? 'background: #1d2433; color: #ffffff' : 'background: ' + (hl ? '#efe9dc' : '#f8f6f1') + '; color: #1d2433';
+        return {
+          label: c === '2' ? '2' : c === 'h' ? '½' : c === '0' ? '0' : '',
+          style: 'width: 52px; height: 32px; text-align: center; border-radius: 6px; font-weight: 800; font-variant-numeric: tabular-nums; ' + look + (hl ? '; box-shadow: inset 0 0 0 2px #1d243340' : '; opacity: ' + (c === '1' ? '1' : '0.92'))
+        };
+      })
+    }));
+    const list = (ch) => ORDER.filter((_, di) => CHART[sel][di] === ch).join(', ') || '—';
+    return {
+      heads, rows, sel: ORDER[sel], strong: list('2'), weak: list('h'), none: list('0'),
+      selBadge: 'display: inline-flex; padding: 6px 16px; border-radius: 999px; font-size: 15px; font-weight: 800; background: ' + COL[sel] + '; color: ' + ink(sel)
+    };
+  }
+}
+</script>
+</body>
+</html>

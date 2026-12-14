@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design system: Field Guide</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b3261e}a:hover{color:#8c1d17}
+.ds-t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.ds-t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; background: #f6f4ef; color: #1d2433; padding: 48px 48px 64px; box-sizing: border-box">
+<div style="max-width: 1184px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px">
+
+<header style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #b3261e">Design system</div>
+<h1 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 48px; line-height: 1.05">Field Guide</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; max-width: 720px; color: #5b6472">One set of tokens and components for every page: the home grid, Pokémon pages and the database pages. Warm paper ground, white cards, classic type colours, and dense tables where the data needs them.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Colour</h2>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+<sc-for list="{{ colours }}" as="c" hint-placeholder-count="10">
+<div style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 14px; overflow: hidden">
+<div style="{{ c.chip }}"></div>
+<div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 13px; font-weight: 700">{{ c.name }}</div>
+<div style="font-size: 12px; color: #5b6472; font-variant-numeric: tabular-nums">{{ c.hex }}</div>
+<div style="font-size: 12px; color: #5b6472; line-height: 1.4">{{ c.use }}</div>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 1 1 560px; min-width: 0; background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Type</h2>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 120px; flex: none; font-size: 12px; color: #5b6472">Display · Nunito 900 · 44</span><span style="font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 44px; line-height: 1.05">Charizard</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 120px; flex: none; font-size: 12px; color: #5b6472">H2 · Nunito 900 · 26</span><span style="font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Base stats</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 120px; flex: none; font-size: 12px; color: #5b6472">H3 · Nunito 800 · 18</span><span style="font-family: Nunito, Inter, sans-serif; font-weight: 800; font-size: 18px">Moves learned by level up</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 120px; flex: none; font-size: 12px; color: #5b6472">Body · Inter 400 · 16</span><span style="font-size: 16px; line-height: 1.55">Spits fire that is hot enough to melt boulders.</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 120px; flex: none; font-size: 12px; color: #5b6472">Table · Inter 400 · 14</span><span style="font-size: 14px">Flamethrower · 90 · 100 · 15</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 120px; flex: none; font-size: 12px; color: #5b6472">Label · Inter 700 · 12</span><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5b6472">Pokédex data</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 120px; flex: none; font-size: 12px; color: #5b6472">Numbers</span><span style="font-size: 14px; font-variant-numeric: tabular-nums">Tabular figures, right-aligned in tables: 0006 · 534 · 109</span></div>
+</section>
+
+<section style="flex: 1 1 420px; min-width: 0; background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Space and shape</h2>
+<div style="display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap">
+<sc-for list="{{ spaces }}" as="s" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="{{ s.box }}"></div><span style="font-size: 12px; color: #5b6472">{{ s.n }}</span></div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #5b6472">4-px base scale. Cards 18 px radius with a 1 px line and no shadow; inner boxes 12 px; chips, badges and tabs fully round. Page width 1184 px; cards pad 24 px, tables 10 × 12 px.</p>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<div style="width: 88px; height: 64px; background: #f6f4ef; border: 1px solid #e6e1d7; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5b6472">Card 18</div>
+<div style="width: 88px; height: 64px; background: #f6f4ef; border: 1px solid #e6e1d7; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5b6472">Inner 12</div>
+<div style="width: 88px; height: 36px; background: #f6f4ef; border: 1px solid #e6e1d7; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5b6472; align-self: center">Pill</div>
+</div>
+</section>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Type badges</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ types }}" as="ty" hint-placeholder-count="18"><span style="{{ ty.badge }}">{{ ty.name }}</span></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<span style="font-size: 13px; color: #5b6472; margin-right: 6px">Small, in tables:</span>
+<sc-for list="{{ types }}" as="ty" hint-placeholder-count="18"><span style="{{ ty.sm }}">{{ ty.name }}</span></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<span style="font-size: 13px; color: #5b6472; margin-right: 6px">Type chart headers:</span>
+<sc-for list="{{ types }}" as="ty" hint-placeholder-count="18"><span style="{{ ty.abbr }}">{{ ty.short }}</span></sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5b6472">Classic type colours. Dark text on every type except Fighting, Poison, Ghost, Dragon and Dark, so every badge passes 4.5 : 1 contrast.</p>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 1 1 520px; min-width: 0; background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Controls</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #d6453d; color: #ffffff; font: inherit; font-weight: 700; cursor: pointer">Primary</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #e6e1d7; background: #ffffff; color: #1d2433; font: inherit; font-weight: 700; cursor: pointer">Secondary</button>
+<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: #b3261e; font: inherit; font-weight: 700; cursor: pointer">Text button</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span style="font-size: 13px; color: #5b6472; width: 100%">Tracking chips: off · on</span>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #e6e1d7; background: #ffffff; color: #5b6472; font: inherit; font-size: 12px; font-weight: 700">Seen</button>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #d6453d; background: #fbe9e7; color: #b3261e; font: inherit; font-size: 12px; font-weight: 700">✓ Seen</button>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #e6e1d7; background: #ffffff; color: #5b6472; font: inherit; font-size: 12px; font-weight: 700">Caught</button>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #d6453d; background: #fbe9e7; color: #b3261e; font: inherit; font-size: 12px; font-weight: 700">✓ Caught</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #5b6472">Segmented tabs (forms, games)</span>
+<div role="tablist" style="display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; background: #f3f0e9; border-radius: 999px">
+<button type="button" role="tab" aria-selected="true" style="min-height: 36px; padding: 0 16px; border-radius: 999px; border: 0; background: #ffffff; color: #1d2433; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 1px 2px rgba(29,36,51,0.12)">Charizard</button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 36px; padding: 0 16px; border-radius: 999px; border: 0; background: transparent; color: #5b6472; font: inherit; font-size: 14px; font-weight: 600">Mega X</button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 36px; padding: 0 16px; border-radius: 999px; border: 0; background: transparent; color: #5b6472; font: inherit; font-size: 14px; font-weight: 600">Mega Y</button>
+</div>
+<span style="font-size: 13px; color: #5b6472; margin-top: 6px">Underline tabs (generations)</span>
+<div role="tablist" style="display: flex; gap: 2px; border-bottom: 1px solid #e6e1d7">
+<button type="button" role="tab" aria-selected="false" style="min-height: 40px; padding: 0 12px; border: 0; background: transparent; color: #5b6472; font: inherit; font-weight: 600">Gen 7</button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 40px; padding: 0 12px; border: 0; background: transparent; color: #5b6472; font: inherit; font-weight: 600">Gen 8</button>
+<button type="button" role="tab" aria-selected="true" style="min-height: 40px; padding: 0 12px; border: 0; background: transparent; color: #b3261e; font: inherit; font-weight: 700; box-shadow: inset 0 -3px 0 #d6453d">Gen 9</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #5b6472">Move category icons</span>
+<div style="display: flex; gap: 18px; align-items: center; font-size: 14px">
+<span style="display: inline-flex; align-items: center; gap: 6px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#d9480f"></circle><path d="M11 4l1.6 4.4L17 7l-2.6 3.6L18 13l-4.5.4L13 18l-2-3.6L9 18l-.5-4.6L4 13l3.6-2.4L5 7l4.4 1.4z" fill="#ffd8a8"></path></svg>Physical</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#3b5bdb"></circle><circle cx="11" cy="11" r="6" fill="none" stroke="#dbe4ff" stroke-width="2"></circle><circle cx="11" cy="11" r="2.2" fill="#dbe4ff"></circle></svg>Special</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#5c677d"></circle><path d="M11 4a7 7 0 0 1 0 14z" fill="#e9ecef"></path></svg>Status</span>
+</div>
+</div>
+</section>
+
+<section style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Data table</h2>
+<div style="border: 1px solid #e6e1d7; border-radius: 12px; overflow-x: auto">
+<table class="ds-t">
+<thead>
+<tr>
+<th scope="col" style="width: 34%; text-align: left; padding: 10px 12px; background: #f3f0e9; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #e6e1d7">Move</th>
+<th scope="col" style="width: 22%; text-align: left; padding: 10px 12px; background: #f3f0e9; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #e6e1d7">Type</th>
+<th scope="col" style="width: 12%; text-align: center; padding: 10px 12px; background: #f3f0e9; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #e6e1d7">Cat.</th>
+<th scope="col" style="width: 16%; text-align: right; padding: 10px 12px; background: #f3f0e9; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #e6e1d7">Power ▾</th>
+<th scope="col" style="width: 16%; text-align: right; padding: 10px 12px; background: #f3f0e9; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #e6e1d7">Acc.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; font-weight: 600"><a href="#" style="text-decoration: none">Flamethrower</a></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7"><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #F08030; color: #1a1a1a">Fire</span></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; text-align: center"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Special"><circle cx="11" cy="11" r="10" fill="#3b5bdb"></circle><circle cx="11" cy="11" r="6" fill="none" stroke="#dbe4ff" stroke-width="2"></circle><circle cx="11" cy="11" r="2.2" fill="#dbe4ff"></circle></svg></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; text-align: right; font-variant-numeric: tabular-nums">90</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; text-align: right; font-variant-numeric: tabular-nums">100</td>
+</tr>
+<tr>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; font-weight: 600"><a href="#" style="text-decoration: none">Aerial Ace</a></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7"><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #A890F0; color: #1a1a1a">Flying</span></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; text-align: center"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Physical"><circle cx="11" cy="11" r="10" fill="#d9480f"></circle><path d="M11 4l1.6 4.4L17 7l-2.6 3.6L18 13l-4.5.4L13 18l-2-3.6L9 18l-.5-4.6L4 13l3.6-2.4L5 7l4.4 1.4z" fill="#ffd8a8"></path></svg></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; text-align: right; font-variant-numeric: tabular-nums">60</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; text-align: right; font-variant-numeric: tabular-nums">∞</td>
+</tr>
+<tr>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; font-weight: 600"><a href="#" style="text-decoration: none">Scary Face</a></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7"><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #A8A878; color: #1a1a1a">Normal</span></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; text-align: center"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Status"><circle cx="11" cy="11" r="10" fill="#5c677d"></circle><path d="M11 4a7 7 0 0 1 0 14z" fill="#e9ecef"></path></svg></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; text-align: right; font-variant-numeric: tabular-nums; color: #5b6472">—</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #e6e1d7; text-align: right; font-variant-numeric: tabular-nums">100</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5b6472">Head row on the table tint, caps label. Text left, numbers right in tabular figures. “—” for no value, “∞” for never misses. Names link in accent ink. Sortable headers show ▴ / ▾.</p>
+</div>
+
+<div style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Stat bar</h2>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 14px"><span style="width: 64px; color: #5b6472">Sp. Atk</span><strong style="width: 32px; text-align: right; font-variant-numeric: tabular-nums">109</strong><div style="flex: 1; height: 10px; background: #f3f0e9; border-radius: 999px; overflow: hidden"><div style="width: 43%; height: 100%; background: #e08a3c; border-radius: 999px"></div></div></div>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 14px"><span style="width: 64px; color: #5b6472">Speed</span><strong style="width: 32px; text-align: right; font-variant-numeric: tabular-nums">100</strong><div style="flex: 1; height: 10px; background: #f3f0e9; border-radius: 999px; overflow: hidden"><div style="width: 39%; height: 100%; background: #e08a3c; border-radius: 999px"></div></div></div>
+<p style="margin: 0; font-size: 13px; color: #5b6472">Bars scale to 255. Colour steps by value: under 60 #d6453d, 60–89 #e08a3c, 90–119 #c9a227, 120+ #4c9a5b.</p>
+</div>
+</section>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const TY = [['Normal','NOR','#A8A878'],['Fire','FIR','#F08030'],['Water','WAT','#6890F0'],['Electric','ELE','#F8D030'],['Grass','GRA','#78C850'],['Ice','ICE','#98D8D8'],['Fighting','FIG','#C03028'],['Poison','POI','#A040A0'],['Ground','GRO','#E0C068'],['Flying','FLY','#A890F0'],['Psychic','PSY','#F85888'],['Bug','BUG','#A8B820'],['Rock','ROC','#B8A038'],['Ghost','GHO','#705898'],['Dragon','DRA','#7038F8'],['Dark','DAR','#705848'],['Steel','STE','#B8B8D0'],['Fairy','FAI','#EE99AC']];
+    const WH = ['Fighting','Poison','Ghost','Dragon','Dark'];
+    const pill = 'display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; font-weight: 700; ';
+    const types = TY.map(([name, short, c]) => {
+      const ink = WH.includes(name) ? '#ffffff' : '#1a1a1a';
+      return {
+        name, short,
+        badge: pill + 'padding: 5px 14px; font-size: 14px; background: ' + c + '; color: ' + ink,
+        sm: pill + 'padding: 3px 10px; font-size: 12px; background: ' + c + '; color: ' + ink,
+        abbr: 'display: inline-flex; justify-content: center; width: 38px; padding: 4px 0; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; border-radius: 6px; background: ' + c + '; color: ' + ink
+      };
+    });
+    const colours = [
+      ['Paper', '#f6f4ef', 'Page background'], ['Surface', '#ffffff', 'Cards, tables, nav'], ['Ink', '#1d2433', 'Text, headings'], ['Muted', '#5b6472', 'Secondary text (5.9 : 1)'], ['Line', '#e6e1d7', 'Borders, row rules'],
+      ['Accent', '#d6453d', 'Buttons, active tab, logo'], ['Accent ink', '#b3261e', 'Links and accent text'], ['Accent soft', '#fbe9e7', 'On-state chips'], ['Table head', '#f3f0e9', 'Header rows, tab tracks'], ['Star', '#f5b301', 'Favorites only']
+    ].map(([name, hex, use]) => ({ name, hex, use, chip: 'height: 64px; background: ' + hex + '; border-bottom: 1px solid #e6e1d7' }));
+    const spaces = [4, 8, 12, 16, 24, 32, 48].map((n) => ({ n, box: 'width: ' + n + 'px; height: ' + n + 'px; background: #fbe9e7; border: 1px solid #d6453d; border-radius: 3px' }));
+    return { types, colours, spaces };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Move dex</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b3261e}a:hover{color:#8c1d17}
+.mt{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.mt th{position:sticky;top:0;text-align:left;padding:9px 10px;background:#f3f0e9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;border-bottom:1px solid #e6e1d7}
+.mt td{padding:8px 10px;border-bottom:1px solid #efebe3}
+.mt tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; background: #f6f4ef; color: #1d2433; min-height: 1050px">
+<dc-import name="Nav" active="Moves" standalone="{{ false }}" hint-size="100%,65px"></dc-import>
+<main style="max-width: 1184px; margin: 0 auto; padding: 32px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 44px; line-height: 1.05">Moves</h1>
+<p style="margin: 0; font-size: 16px; color: #5b6472">Every move from every generation. Click a move to see which Pokémon learn it.</p>
+</header>
+
+<section aria-label="Filters" style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px">
+<label for="mv-q" style="font-size: 12px; font-weight: 700; color: #5b6472">Name or effect</label>
+<input id="mv-q" value="{{ q }}" onChange="{{ onQ }}" placeholder="e.g. burn, flinch, Thunder" style="height: 44px; padding: 0 14px; border: 1px solid #e6e1d7; border-radius: 12px; font: inherit; font-size: 14px; background: #f6f4ef; color: #1d2433">
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 0 1 180px">
+<label for="mv-type" style="font-size: 12px; font-weight: 700; color: #5b6472">Type</label>
+<select id="mv-type" value="{{ type }}" onChange="{{ onType }}" style="height: 44px; padding: 0 12px; border: 1px solid #e6e1d7; border-radius: 12px; font: inherit; font-size: 14px; background: #ffffff; color: #1d2433">
+<sc-for list="{{ typeOpts }}" as="o" hint-placeholder-count="10"><option value="{{ o }}">{{ o }}</option></sc-for>
+</select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 700; color: #5b6472">Category</span>
+<div role="tablist" aria-label="Category" style="display: inline-flex; gap: 4px; padding: 4px; background: #f3f0e9; border-radius: 999px">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+</div>
+</div>
+<span style="margin-left: auto; align-self: center; font-size: 13px; color: #5b6472; font-variant-numeric: tabular-nums">{{ count }} of 16 sample moves</span>
+</section>
+
+<div style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; overflow-x: auto">
+<table class="mt">
+<thead><tr>
+<th scope="col" style="width: 17%">Name ▴</th>
+<th scope="col" style="width: 12%">Type</th>
+<th scope="col" style="width: 7%; text-align: center">Cat.</th>
+<th scope="col" style="width: 8%; text-align: right">Power</th>
+<th scope="col" style="width: 7%; text-align: right">Acc.</th>
+<th scope="col" style="width: 6%; text-align: right">PP</th>
+<th scope="col" style="width: 36%">Effect</th>
+<th scope="col" style="width: 7%; text-align: right">Gen</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="m" hint-placeholder-count="16">
+<tr>
+<td style="font-weight: 600"><a href="#" style="text-decoration: none">{{ m.name }}</a></td>
+<td><span style="{{ m.badge }}">{{ m.type }}</span></td>
+<td style="text-align: center">
+<sc-if value="{{ m.phys }}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Physical"><circle cx="11" cy="11" r="10" fill="#d9480f"></circle><path d="M11 4l1.6 4.4L17 7l-2.6 3.6L18 13l-4.5.4L13 18l-2-3.6L9 18l-.5-4.6L4 13l3.6-2.4L5 7l4.4 1.4z" fill="#ffd8a8"></path></svg></sc-if>
+<sc-if value="{{ m.spec }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Special"><circle cx="11" cy="11" r="10" fill="#3b5bdb"></circle><circle cx="11" cy="11" r="6" fill="none" stroke="#dbe4ff" stroke-width="2"></circle><circle cx="11" cy="11" r="2.2" fill="#dbe4ff"></circle></svg></sc-if>
+<sc-if value="{{ m.stat }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 22 22" role="img" aria-label="Status"><circle cx="11" cy="11" r="10" fill="#5c677d"></circle><path d="M11 4a7 7 0 0 1 0 14z" fill="#e9ecef"></path></svg></sc-if>
+</td>
+<td style="text-align: right; font-variant-numeric: tabular-nums">{{ m.pow }}</td>
+<td style="text-align: right; font-variant-numeric: tabular-nums">{{ m.acc }}</td>
+<td style="text-align: right; font-variant-numeric: tabular-nums">{{ m.pp }}</td>
+<td style="color: #3a4252">{{ m.effect }}</td>
+<td style="text-align: right; font-variant-numeric: tabular-nums; color: #5b6472">{{ m.gen }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 28px; text-align: center; color: #5b6472">No moves match these filters.</div></sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1050}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: '', type: 'All', cat: 'All' }; }
+  renderVals() {
+    const TC = { Grass: '#78C850', Poison: '#A040A0', Flying: '#A890F0', Water: '#6890F0', Fighting: '#C03028', Normal: '#A8A878', Bug: '#A8B820', Psychic: '#F85888', Dark: '#705848', Dragon: '#7038F8', Ground: '#E0C068', Fire: '#F08030', Fairy: '#EE99AC', Electric: '#F8D030' };
+    const WH = ['Fighting', 'Poison', 'Ghost', 'Dragon', 'Dark'];
+    const D = [
+      ['Absorb','Grass','S','20','100','25','Drains half the damage dealt.','I'], ['Acid Armor','Poison','X','—','—','20','Sharply raises the user’s Defense.','I'],
+      ['Aerial Ace','Flying','P','60','∞','20','Never misses.','III'], ['Air Slash','Flying','S','75','95','15','May make the target flinch.','IV'],
+      ['Aqua Jet','Water','P','40','100','20','Always goes first.','IV'], ['Aura Sphere','Fighting','S','80','∞','20','Never misses.','IV'],
+      ['Body Slam','Normal','P','85','100','15','May paralyze the target.','I'], ['Bug Buzz','Bug','S','90','100','10','May lower the target’s Sp. Def.','IV'],
+      ['Calm Mind','Psychic','X','—','—','20','Raises the user’s Sp. Atk and Sp. Def.','III'], ['Dark Pulse','Dark','S','80','100','15','May make the target flinch.','IV'],
+      ['Dragon Claw','Dragon','P','80','100','15','No additional effect.','III'], ['Earthquake','Ground','P','100','100','10','Hits all adjacent Pokémon.','I'],
+      ['Flamethrower','Fire','S','90','100','15','May burn the target.','I'], ['Moonblast','Fairy','S','95','100','15','May lower the target’s Sp. Atk.','VI'],
+      ['Thunderbolt','Electric','S','90','100','15','May paralyze the target.','I'], ['Will-O-Wisp','Fire','X','—','85','15','Burns the target.','III']
+    ];
+    const s = this.state;
+    const q = s.q.trim().toLowerCase();
+    const CATS = { All: null, Physical: 'P', Special: 'S', Status: 'X' };
+    const rows = D.filter(([name, type, cat, , , , eff]) => (!q || (name + ' ' + eff).toLowerCase().includes(q)) && (s.type === 'All' || type === s.type) && (!CATS[s.cat] || cat === CATS[s.cat]))
+      .map(([name, type, cat, pow, acc, pp, effect, gen]) => ({
+        name, type, pow, acc, pp, effect, gen, phys: cat === 'P', spec: cat === 'S', stat: cat === 'X',
+        badge: 'display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: ' + TC[type] + '; color: ' + (WH.includes(type) ? '#ffffff' : '#1a1a1a')
+      }));
+    const cats = Object.keys(CATS).map((label) => ({
+      label, on: s.cat === label ? 'true' : 'false', pick: () => this.setState({ cat: label }),
+      style: 'min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; font: inherit; font-size: 14px; cursor: pointer; ' + (s.cat === label ? 'background: #ffffff; color: #1d2433; font-weight: 700; box-shadow: 0 1px 2px rgba(29,36,51,0.12)' : 'background: transparent; color: #3a4252; font-weight: 600')
+    }));
+    return {
+      rows, cats, count: rows.length, empty: rows.length === 0, q: s.q, type: s.type,
+      typeOpts: ['All'].concat(Object.keys(TC).sort()),
+      onQ: (e) => this.setState({ q: e.target.value }), onType: (e) => this.setState({ type: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

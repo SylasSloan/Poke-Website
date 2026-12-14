@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Item dex</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b3261e}a:hover{color:#8c1d17}
+.mt{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.mt th{text-align:left;padding:9px 10px;background:#f3f0e9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;border-bottom:1px solid #e6e1d7}
+.mt td{padding:8px 10px;border-bottom:1px solid #efebe3}
+.mt tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; background: #f6f4ef; color: #1d2433; min-height: 1100px">
+<dc-import name="Nav" active="Items" standalone="{{ false }}" hint-size="100%,65px"></dc-import>
+<main style="max-width: 1184px; margin: 0 auto; padding: 32px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 44px; line-height: 1.05">Items</h1>
+<p style="margin: 0; font-size: 16px; color: #5b6472">Every item, grouped by what it's for. Click one for its page.</p>
+</header>
+<section aria-label="Filters" style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<label for="it-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Filter items</label>
+<input id="it-q" value="{{ q }}" onChange="{{ onQ }}" placeholder="Filter by name or effect" style="flex: 1 1 280px; height: 44px; padding: 0 16px; border: 1px solid #e6e1d7; border-radius: 999px; font: inherit; font-size: 14px; background: #f6f4ef; color: #1d2433">
+<span style="font-size: 13px; color: #5b6472; font-variant-numeric: tabular-nums">{{ count }} of 13 sample items</span>
+</div>
+<div role="tablist" aria-label="Category" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="7"><button type="button" role="tab" aria-selected="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+</div>
+</section>
+<div style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; overflow-x: auto">
+<table class="mt">
+<thead><tr>
+<th scope="col" style="width: 28%">Item ▴</th>
+<th scope="col" style="width: 18%">Category</th>
+<th scope="col" style="width: 54%">Effect</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="13">
+<tr>
+<td><a href="#" style="display: inline-flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none"><span style="{{ r.icon }}"></span>{{ r.name }}</a></td>
+<td><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #f3f0e9; color: #3a4252">{{ r.cat }}</span></td>
+<td style="color: #3a4252">{{ r.effect }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 28px; text-align: center; color: #5b6472">No items match.</div></sc-if>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5b6472">The square beside each name is the item's sprite. Categories come from PokeAPI's item categories, merged into these groups.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: '', cat: 'All' }; }
+  renderVals() {
+    const D = [
+      ['Charcoal','Held items','Powers up Fire-type moves.'], ['Choice Scarf','Held items','Boosts Speed, but only one move can be used.'], ['Leftovers','Held items','Restores a little HP every turn.'], ['Life Orb','Held items','Boosts move power, but costs HP with each hit.'],
+      ['Charizardite X','Mega Stones','Lets Charizard Mega Evolve into Mega Charizard X.'], ['Charizardite Y','Mega Stones','Lets Charizard Mega Evolve into Mega Charizard Y.'],
+      ['Poké Ball','Poké Balls','A device for catching wild Pokémon.'], ['Ultra Ball','Poké Balls','A high-performance ball with a better catch rate than a Great Ball.'],
+      ['Potion','Medicine','Restores 20 HP.'], ['Full Restore','Medicine','Fully restores HP and heals any status condition.'],
+      ['Fire Stone','Evolution','Makes certain species of Pokémon evolve.'], ['Thunder Stone','Evolution','Makes certain species of Pokémon evolve.'], ['Rare Candy','Training','Raises a Pokémon’s level by 1.']
+    ];
+    const TINT = { 'Held items': '#e8dccb', 'Mega Stones': '#e7d7f3', 'Poké Balls': '#f6d2cf', Medicine: '#d6ead8', Evolution: '#f7e2c6', Training: '#d9e3f3' };
+    const s = this.state;
+    const q = s.q.trim().toLowerCase();
+    const rows = D.filter(([n, c, e]) => (s.cat === 'All' || c === s.cat) && (!q || (n + ' ' + e).toLowerCase().includes(q)))
+      .map(([name, cat, effect]) => ({ name, cat, effect, icon: 'flex: none; width: 28px; height: 28px; border-radius: 8px; background: ' + TINT[cat] }));
+    const cats = ['All', 'Held items', 'Mega Stones', 'Poké Balls', 'Medicine', 'Evolution', 'Training'].map((label) => ({
+      label, on: s.cat === label ? 'true' : 'false', pick: () => this.setState({ cat: label }),
+      style: 'min-height: 36px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; border: 1px solid ' + (s.cat === label ? '#d6453d; background: #fbe9e7; color: #b3261e; font-weight: 700' : '#e6e1d7; background: #ffffff; color: #1d2433; font-weight: 600')
+    }));
+    return { rows, cats, count: rows.length, empty: rows.length === 0, q: s.q, onQ: (e) => this.setState({ q: e.target.value }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pokémon page: Charizard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b3261e}a:hover{color:#8c1d17}
+.kv{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.kv th{font-weight:600;color:#5b6472;text-align:left;padding:7px 0;border-bottom:1px solid #efebe3;vertical-align:top}
+.kv td{padding:7px 0;border-bottom:1px solid #efebe3;text-align:right}
+.kv tr:last-child th,.kv tr:last-child td{border-bottom:0}
+.dt{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; background: #f6f4ef; color: #1d2433; min-height: 1800px">
+<dc-import name="Nav" active="Pokédex" standalone="{{ false }}" hint-size="100%,65px"></dc-import>
+<main style="max-width: 1184px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<nav aria-label="Breadcrumb" style="font-size: 14px; color: #5b6472"><a href="#" style="text-decoration: none; font-weight: 600">Pokédex</a> / Generation I / <span style="color: #1d2433; font-weight: 600">Charizard</span></nav>
+<div style="display: flex; gap: 8px">
+<a href="#" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid #e6e1d7; border-radius: 999px; background: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; color: #1d2433">‹ #0005 Charmeleon</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid #e6e1d7; border-radius: 999px; background: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; color: #1d2433">#0007 Squirtle ›</a>
+</div>
+</div>
+
+<div role="tablist" aria-label="Forms" style="display: inline-flex; align-self: flex-start; flex-wrap: wrap; gap: 4px; padding: 4px; background: #ebe6db; border-radius: 999px">
+<sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="3">
+<button type="button" role="tab" aria-selected="{{ tb.on }}" onClick="{{ tb.pick }}" style="{{ tb.style }}">{{ tb.label }}</button>
+</sc-for>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 28px">
+<div style="{{ art }}">
+<svg width="96" height="96" viewBox="0 0 28 28" aria-hidden="true" style="opacity: 0.28"><circle cx="14" cy="14" r="12.5" fill="none" stroke="#1d2433" stroke-width="1.2"></circle><path d="M1.5 14h25" stroke="#1d2433" stroke-width="1.2"></path><circle cx="14" cy="14" r="4" fill="#ffffff" stroke="#1d2433" stroke-width="1.2"></circle></svg>
+<span style="position: absolute; bottom: 10px; left: 12px; font-size: 12px; color: #5b6472">Official artwork · ✦ Shiny</span>
+</div>
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #b3261e">#0006 · Flame Pokémon</div>
+<h1 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 48px; line-height: 1.05">{{ f.name }}</h1>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ f.types }}" as="ty" hint-placeholder-count="2"><span style="{{ ty.style }}">{{ ty.name }}</span></sc-for>
+</div>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3a4252; max-width: 560px">Spits fire that is hot enough to melt boulders. Known to cause forest fires unintentionally.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px">
+<button type="button" aria-pressed="true" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #d6453d; background: #fbe9e7; color: #b3261e; font: inherit; font-size: 14px; font-weight: 700">✓ Seen</button>
+<button type="button" aria-pressed="true" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #d6453d; background: #fbe9e7; color: #b3261e; font: inherit; font-size: 14px; font-weight: 700">✓ Caught</button>
+<button type="button" aria-pressed="true" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #e6e1d7; background: #ffffff; color: #1d2433; font: inherit; font-size: 14px; font-weight: 700">★ Favorite</button>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="border: 1px solid #e6e1d7; border-radius: 12px; padding: 14px 16px">
+<h2 style="margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5b6472">Pokédex data</h2>
+<table class="kv"><tbody>
+<tr><th scope="row">National №</th><td style="font-variant-numeric: tabular-nums">0006</td></tr>
+<tr><th scope="row">Height</th><td>1.7 m (5′07″)</td></tr>
+<tr><th scope="row">Weight</th><td>{{ f.weight }}</td></tr>
+<tr><th scope="row">Abilities</th><td>{{ f.abilities }}</td></tr>
+</tbody></table>
+</div>
+<div style="border: 1px solid #e6e1d7; border-radius: 12px; padding: 14px 16px">
+<h2 style="margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5b6472">Training</h2>
+<table class="kv"><tbody>
+<tr><th scope="row">EV yield</th><td>3 Sp. Atk</td></tr>
+<tr><th scope="row">Catch rate</th><td style="font-variant-numeric: tabular-nums">45</td></tr>
+<tr><th scope="row">Base exp.</th><td style="font-variant-numeric: tabular-nums">240</td></tr>
+<tr><th scope="row">Growth rate</th><td>Medium Slow</td></tr>
+</tbody></table>
+</div>
+<div style="border: 1px solid #e6e1d7; border-radius: 12px; padding: 14px 16px">
+<h2 style="margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5b6472">Breeding</h2>
+<table class="kv"><tbody>
+<tr><th scope="row">Egg groups</th><td><a href="#" style="text-decoration: none">Monster</a>, <a href="#" style="text-decoration: none">Dragon</a></td></tr>
+<tr><th scope="row">Gender</th><td>87.5% ♂ · 12.5% ♀</td></tr>
+<tr><th scope="row">Egg cycles</th><td style="font-variant-numeric: tabular-nums">20</td></tr>
+<tr><th scope="row">Base friendship</th><td style="font-variant-numeric: tabular-nums">70</td></tr>
+</tbody></table>
+</div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section style="flex: 1 1 640px; min-width: 0; background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Base stats</h2>
+<div style="overflow-x: auto">
+<table class="dt">
+<thead><tr>
+<th scope="col" style="width: 14%; text-align: left; padding: 8px 10px; background: #f3f0e9; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-radius: 10px 0 0 10px">Stat</th>
+<th scope="col" style="width: 8%; text-align: right; padding: 8px 10px; background: #f3f0e9; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em">Base</th>
+<th scope="col" style="width: 38%; padding: 8px 10px; background: #f3f0e9"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Bar</span></th>
+<th scope="col" style="width: 20%; text-align: right; padding: 8px 10px; background: #f3f0e9; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em">Lv 50</th>
+<th scope="col" style="width: 20%; text-align: right; padding: 8px 10px; background: #f3f0e9; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-radius: 0 10px 10px 0">Lv 100</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ f.stats }}" as="s" hint-placeholder-count="6">
+<tr>
+<th scope="row" style="text-align: left; padding: 9px 10px; font-weight: 600; color: #5b6472; border-bottom: 1px solid #efebe3">{{ s.label }}</th>
+<td style="text-align: right; padding: 9px 10px; font-weight: 800; font-variant-numeric: tabular-nums; border-bottom: 1px solid #efebe3">{{ s.base }}</td>
+<td style="padding: 9px 10px; border-bottom: 1px solid #efebe3"><div style="height: 10px; background: #f3f0e9; border-radius: 999px; overflow: hidden"><div style="{{ s.bar }}"></div></div></td>
+<td style="text-align: right; padding: 9px 10px; font-variant-numeric: tabular-nums; color: #3a4252; border-bottom: 1px solid #efebe3">{{ s.l50 }}</td>
+<td style="text-align: right; padding: 9px 10px; font-variant-numeric: tabular-nums; color: #3a4252; border-bottom: 1px solid #efebe3">{{ s.l100 }}</td>
+</tr>
+</sc-for>
+</tbody>
+<tfoot><tr>
+<th scope="row" style="text-align: left; padding: 10px; font-weight: 700">Total</th>
+<td style="text-align: right; padding: 10px; font-weight: 900; font-variant-numeric: tabular-nums">{{ f.total }}</td>
+<td style="padding: 10px"><br></td>
+<td style="text-align: right; padding: 10px; font-size: 12px; color: #5b6472">min – max</td>
+<td style="text-align: right; padding: 10px; font-size: 12px; color: #5b6472">min – max</td>
+</tr></tfoot>
+</table>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5b6472">Max: helpful nature, 252 EVs, 31 IVs. Min: hindering nature, 0 EVs, 0 IVs. HP ignores nature.</p>
+</section>
+
+<section style="flex: 1 1 360px; min-width: 0; background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Regional dex</h2>
+<table class="kv"><tbody>
+<tr><th scope="row">Red · Blue · Yellow<br><span style="font-weight: 400; font-size: 12px">Kanto</span></th><td style="font-weight: 700; font-variant-numeric: tabular-nums">006</td></tr>
+<tr><th scope="row">FireRed · LeafGreen<br><span style="font-weight: 400; font-size: 12px">Kanto</span></th><td style="font-weight: 700; font-variant-numeric: tabular-nums">006</td></tr>
+<tr><th scope="row">HeartGold · SoulSilver<br><span style="font-weight: 400; font-size: 12px">Johto</span></th><td style="font-weight: 700; color: #5b6472">[No.]</td></tr>
+<tr><th scope="row">X · Y<br><span style="font-weight: 400; font-size: 12px">Central Kalos</span></th><td style="font-weight: 700; color: #5b6472">[No.]</td></tr>
+<tr><th scope="row">Let's Go Pikachu · Eevee<br><span style="font-weight: 400; font-size: 12px">Kanto</span></th><td style="font-weight: 700; font-variant-numeric: tabular-nums">006</td></tr>
+<tr><th scope="row">The Indigo Disk<br><span style="font-weight: 400; font-size: 12px">Blueberry</span></th><td style="font-weight: 700; color: #5b6472">[No.]</td></tr>
+</tbody></table>
+</section>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Type defenses</h2>
+<span style="font-size: 13px; color: #5b6472">Damage {{ f.name }} takes from each attacking type</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ f.defs }}" as="d" hint-placeholder-count="18">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="{{ d.head }}">{{ d.short }}</span>
+<span style="{{ d.cell }}">{{ d.label }}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #5b6472">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #1d2433"></span>0×</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #2f7d3f"></span>¼×</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #cfe8d3"></span>½×</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #f8d7bf"></span>2×</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #b3261e"></span>4×</span>
+<span>Blank = normal damage</span>
+</div>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 26px">Evolution</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<sc-for list="{{ evo }}" as="e" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 20px">
+<a href="#" style="{{ e.box }}">
+<span style="{{ e.art }}"></span>
+<span style="font-size: 12px; color: #5b6472; font-variant-numeric: tabular-nums">{{ e.num }}</span>
+<span style="font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 17px; color: #1d2433">{{ e.name }}</span>
+</a>
+<sc-if value="{{ e.arrow }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: #5b6472"><span aria-hidden="true" style="font-size: 20px; color: #d6453d">→</span>{{ e.arrow }}</span>
+</sc-if>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-left: 16px; border-left: 1px dashed #e6e1d7; font-size: 13px; color: #5b6472">
+<span><strong style="color: #1d2433">Mega Evolves</strong> while holding</span>
+<span><a href="#" style="text-decoration: none; font-weight: 600">Charizardite X</a> → Mega Charizard X</span>
+<span><a href="#" style="text-decoration: none; font-weight: 600">Charizardite Y</a> → Mega Charizard Y</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { form: 0 }; }
+  renderVals() {
+    const ORDER = ['Normal','Fire','Water','Electric','Grass','Ice','Fighting','Poison','Ground','Flying','Psychic','Bug','Rock','Ghost','Dragon','Dark','Steel','Fairy'];
+    const SHORT = ['NOR','FIR','WAT','ELE','GRA','ICE','FIG','POI','GRO','FLY','PSY','BUG','ROC','GHO','DRA','DAR','STE','FAI'];
+    const COL = ['#A8A878','#F08030','#6890F0','#F8D030','#78C850','#98D8D8','#C03028','#A040A0','#E0C068','#A890F0','#F85888','#A8B820','#B8A038','#705898','#7038F8','#705848','#B8B8D0','#EE99AC'];
+    const WH = ['Fighting','Poison','Ghost','Dragon','Dark'];
+    const CHART = ['111111111111h011h1','1hh122111112h1h121','12h1h111211121h111','112hh111021111h111','1h21h11h2h1h21h1h1','1hh12h1122111121h1','2111121h1hhh20122h','1111211hh111hh1102','1212h112101h211121','111h21211112h111h1','1111112211h11110h1','1h1121hh1h211h12hh','121112h1h2121111h1','011111111121121h11','1111111111111121h0','111111h11121121h1h','1hhh121111112111h2','1h11112h11111122h1'];
+    const val = (c) => (c === 'h' ? 0.5 : Number(c));
+    const FORMS = [
+      { tab: 'Charizard', name: 'Charizard', types: ['Fire', 'Flying'], abilities: 'Blaze · Solar Power (hidden)', weight: '90.5 kg (199.5 lb)', stats: [78, 84, 78, 109, 85, 100] },
+      { tab: 'Mega Charizard X', name: 'Mega Charizard X', types: ['Fire', 'Dragon'], abilities: 'Tough Claws', weight: '110.5 kg (243.6 lb)', stats: [78, 130, 111, 130, 85, 100] },
+      { tab: 'Mega Charizard Y', name: 'Mega Charizard Y', types: ['Fire', 'Flying'], abilities: 'Drought', weight: '100.5 kg (221.6 lb)', stats: [78, 104, 78, 159, 115, 100] }
+    ];
+    const F = FORMS[this.state.form];
+    const badge = (t) => ({ name: t, style: 'display: inline-flex; padding: 5px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; background: ' + COL[ORDER.indexOf(t)] + '; color: ' + (WH.includes(t) ? '#ffffff' : '#1a1a1a') });
+    const LABELS = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
+    const barCol = (b) => (b < 60 ? '#d6453d' : b < 90 ? '#e08a3c' : b < 120 ? '#c9a227' : '#4c9a5b');
+    const range = (b, i, L) => {
+      if (i === 0) {
+        const lo = Math.floor((2 * b) * L / 100) + L + 10;
+        const hi = Math.floor((2 * b + 31 + 63) * L / 100) + L + 10;
+        return lo + ' – ' + hi;
+      }
+      const lo = Math.floor((Math.floor((2 * b) * L / 100) + 5) * 0.9);
+      const hi = Math.floor((Math.floor((2 * b + 31 + 63) * L / 100) + 5) * 1.1);
+      return lo + ' – ' + hi;
+    };
+    const stats = F.stats.map((b, i) => ({
+      label: LABELS[i], base: b, l50: range(b, i, 50), l100: range(b, i, 100),
+      bar: 'height: 100%; border-radius: 999px; width: ' + (b / 255 * 100).toFixed(1) + '%; background: ' + barCol(b)
+    }));
+    const defs = ORDER.map((atk, ai) => {
+      const m = F.types.reduce((acc, t) => acc * val(CHART[ai][ORDER.indexOf(t)]), 1);
+      const label = m === 1 ? '' : m === 0 ? '0' : m === 0.25 ? '¼' : m === 0.5 ? '½' : String(m);
+      const look = m === 0 ? 'background: #1d2433; color: #ffffff' : m === 0.25 ? 'background: #2f7d3f; color: #ffffff' : m === 0.5 ? 'background: #cfe8d3; color: #1d2433' : m === 2 ? 'background: #f8d7bf; color: #1d2433' : m === 4 ? 'background: #b3261e; color: #ffffff' : 'background: #f6f4ef; color: #1d2433';
+      return {
+        short: SHORT[ai],
+        head: 'display: flex; justify-content: center; padding: 4px 0; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; background: ' + COL[ai] + '; color: ' + (WH.includes(atk) ? '#ffffff' : '#1a1a1a'),
+        cell: 'display: flex; align-items: center; justify-content: center; height: 34px; border-radius: 6px; font-size: 15px; font-weight: 800; ' + look,
+        label
+      };
+    });
+    const tabs = FORMS.map((fm, i) => ({
+      label: fm.tab, on: this.state.form === i ? 'true' : 'false', pick: () => this.setState({ form: i }),
+      style: 'min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; font: inherit; font-size: 14px; cursor: pointer; ' + (this.state.form === i ? 'background: #ffffff; color: #1d2433; font-weight: 700; box-shadow: 0 1px 2px rgba(29,36,51,0.14)' : 'background: transparent; color: #3a4252; font-weight: 600')
+    }));
+    const evoBox = (cur) => 'display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 16px; border-radius: 14px; text-decoration: none; border: 1px solid ' + (cur ? '#d6453d; background: #fbe9e7' : '#e6e1d7; background: #ffffff');
+    const evoArt = 'width: 72px; height: 72px; border-radius: 12px; background: #F0803024';
+    const evo = [
+      { num: '#0004', name: 'Charmander', arrow: 'Lv 16', box: evoBox(false), art: evoArt },
+      { num: '#0005', name: 'Charmeleon', arrow: 'Lv 36', box: evoBox(false), art: evoArt },
+      { num: '#0006', name: 'Charizard', arrow: '', box: evoBox(true), art: evoArt }
+    ];
+    return {
+      tabs, evo,
+      art: 'position: relative; flex: 0 0 260px; height: 260px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: ' + COL[ORDER.indexOf(F.types[0])] + '22',
+      f: { name: F.name, abilities: F.abilities, weight: F.weight, types: F.types.map(badge), stats, total: F.stats.reduce((a, b) => a + b, 0), defs }
+    };
+  }
+}
+</script>
+</body>
+</html>

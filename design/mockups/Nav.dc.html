@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shared nav and global search</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1d2433">
+<header style="background: #ffffff; border-bottom: 1px solid #e6e1d7; position: relative; z-index: 20">
+<div style="max-width: 1184px; margin: 0 auto; padding: 8px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<a href="#" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1d2433; min-height: 48px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" fill="#ffffff" stroke="#1d2433" stroke-width="2"></circle><path d="M1.5 14a12.5 12.5 0 0 1 25 0z" fill="#d6453d" stroke="#1d2433" stroke-width="2"></path><circle cx="14" cy="14" r="4" fill="#ffffff" stroke="#1d2433" stroke-width="2"></circle></svg>
+<span style="font-family: Nunito, Inter, sans-serif; font-weight: 900; font-size: 20px">Pokédex</span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 0 4px; flex: 1 1 440px">
+<sc-for list="{{ links }}" as="l" hint-placeholder-count="6">
+<a href="#" style="{{ l.style }}">{{ l.label }}</a>
+</sc-for>
+</nav>
+<div style="position: relative; flex: 0 1 320px; min-width: 240px">
+<label for="global-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search Pokémon, moves, abilities and items</label>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5b6472" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 14px; top: 14px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input id="global-search" value="{{ query }}" onChange="{{ onType }}" placeholder="Search everything" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 40px 0 38px; border: 1px solid #e6e1d7; border-radius: 999px; font: inherit; font-size: 14px; color: #1d2433; background: #f6f4ef">
+<span aria-hidden="true" style="position: absolute; right: 12px; top: 11px; font-size: 12px; color: #5b6472; border: 1px solid #e6e1d7; border-radius: 6px; padding: 1px 7px; background: #ffffff">/</span>
+<sc-if value="{{ showResults }}" hint-placeholder-val="{{ false }}">
+<div role="listbox" aria-label="Search results" style="position: absolute; right: 0; top: 52px; width: 420px; max-width: 92vw; background: #ffffff; border: 1px solid #e6e1d7; border-radius: 18px; box-shadow: 0 12px 32px rgba(29,36,51,0.12); padding: 8px; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column">
+<div style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5b6472; padding: 8px 12px 4px">{{ g.label }}</div>
+<sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+<a href="#" style="{{ it.row }}">
+<span style="font-weight: 600; flex: 1">{{ it.name }}</span>
+<span style="{{ it.tagStyle }}">{{ it.tag }}</span>
+<span style="font-size: 12px; color: #5b6472; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums">{{ it.meta }}</span>
+</a>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 14px 12px; color: #5b6472; font-size: 14px">No matches. Try a Pokémon, move, ability or item.</div>
+</sc-if>
+<div style="border-top: 1px solid #e6e1d7; margin-top: 4px; padding: 8px 12px 4px; font-size: 12px; color: #5b6472">↑ ↓ to move · Enter to open · Esc to close</div>
+</div>
+</sc-if>
+</div>
+</div>
+</header>
+<sc-if value="{{ standalone }}" hint-placeholder-val="{{ false }}">
+<div style="background: #f6f4ef; min-height: 460px">
+<div style="max-width: 1184px; margin: 0 auto; padding: 32px 24px; font-size: 14px; line-height: 1.6; color: #5b6472; display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-weight: 700; color: #1d2433">One header on every page, from the site's shared layout.</p>
+<p style="margin: 0; max-width: 560px">Type in the search box: results come from a small prebuilt index, grouped by kind, with the best match highlighted. Press / anywhere to jump to search.</p>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["Pokédex","Stats","Types","Moves","Abilities","Items"],"default":"Pokédex"},"standalone":{"editor":null,"default":true},"$preview":{"width":1280,"height":520}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { query: (props && props.standalone === false) ? '' : 'char' }; }
+  renderVals() {
+    const active = this.props.active ?? 'Pokédex';
+    const standalone = this.props.standalone ?? true;
+    const links = ['Pokédex', 'Stats', 'Types', 'Moves', 'Abilities', 'Items'].map((label) => ({
+      label,
+      style: 'display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; text-decoration: none; font-size: 15px; ' + (label === active ? 'font-weight: 700; color: #b3261e; box-shadow: inset 0 -3px 0 #d6453d' : 'font-weight: 600; color: #1d2433')
+    }));
+    const TC = { Fire: '#F08030', Electric: '#F8D030', Fairy: '#EE99AC' };
+    const index = [
+      ['Pokémon', 'Charizard', 'Fire', '#0006'], ['Pokémon', 'Charmander', 'Fire', '#0004'], ['Pokémon', 'Charmeleon', 'Fire', '#0005'], ['Pokémon', 'Pikachu', 'Electric', '#0025'],
+      ['Moves', 'Charge', 'Electric', 'Status'], ['Moves', 'Charge Beam', 'Electric', 'Special'], ['Moves', 'Charm', 'Fairy', 'Status'], ['Moves', 'Flamethrower', 'Fire', 'Special'],
+      ['Abilities', 'Blaze', 'Ability', '62 Pokémon'], ['Abilities', 'Solar Power', 'Ability', '9 Pokémon'],
+      ['Items', 'Charcoal', 'Held item', 'Boosts Fire'], ['Items', 'Charizardite X', 'Mega Stone', 'Mega']
+    ];
+    const q = (this.state.query || '').trim().toLowerCase();
+    let first = true;
+    const groups = ['Pokémon', 'Moves', 'Abilities', 'Items'].map((kind) => ({
+      label: kind,
+      items: index.filter((x) => x[0] === kind && q && x[1].toLowerCase().includes(q)).slice(0, 3).map(([, name, tag, meta]) => {
+        const hl = first; first = false;
+        return {
+          name, tag, meta,
+          row: 'display: flex; align-items: center; gap: 10px; padding: 0 12px; min-height: 40px; border-radius: 12px; text-decoration: none; color: #1d2433; background: ' + (hl ? '#fbe9e7' : 'transparent'),
+          tagStyle: 'font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: #1a1a1a; background: ' + (TC[tag] || '#f3f0e9')
+        };
+      })
+    })).filter((g) => g.items.length);
+    return {
+      links, standalone, groups, query: this.state.query,
+      showResults: q.length > 0, noResults: q.length > 0 && groups.length === 0,
+      onType: (e) => this.setState({ query: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>
