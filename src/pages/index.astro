@@ -1,59 +1,342 @@
 ---
-// Home: the Pokédex grid. Phase 2 renders it statically from data/;
-// Phase 3 adds seen / caught / favorite tracking, filters and migration.
+// Home: the Pokédex grid with seen / caught / favorite tracking.
+// Cards are rendered statically; the script at the bottom reads saved
+// progress (src/lib/storage.ts, migrating v1 saves) and applies it.
 import Base from '../layouts/Base.astro';
 import TypeBadge from '../components/TypeBadge.astro';
-import { getSpecies, defaultForm, dexNumber } from '../lib/data';
-import { TYPE_COLOR, isType } from '../lib/types';
+import { getSpecies, getAbilities, defaultForm, dexNumber } from '../lib/data';
+import { TYPES, TYPE_COLOR, isType } from '../lib/types';
 
 const GEN_REGION: Record<number, string> = {
   1: 'Kanto', 2: 'Johto', 3: 'Hoenn', 4: 'Sinnoh', 5: 'Unova',
   6: 'Kalos', 7: 'Alola', 8: 'Galar', 9: 'Paldea',
 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const STATUS_TABS = [
+  ['all', 'All'], ['seen', 'Seen'], ['caught', 'Caught'], ['not-caught', 'Not caught'], ['favorites', 'Favorites'],
+] as const;
 
+const abilityName = new Map(getAbilities().map((a) => [a.slug, a.name]));
 const cards = getSpecies().map((s) => {
   const p = defaultForm(s);
   const first = p.types[0];
   return {
     id: s.id, slug: s.slug, name: s.name, generation: s.generation,
     types: p.types, sprite: p.sprite,
+    // Lower-case text the filter box matches against: name, number, abilities.
+    search: [s.name, String(s.id), ...p.abilities.map((a) => abilityName.get(a.slug) ?? a.slug)].join('|').toLowerCase(),
     tint: isType(first) ? `${TYPE_COLOR[first]}24` : 'var(--table-head)',
   };
 });
+const total = cards.length;
 const generations = [...new Set(cards.map((c) => c.generation))].sort((a, b) => a - b);
+const fmt = (n: number) => n.toLocaleString('en-US');
 ---
 <Base title="Pokédex" active="pokedex">
   <header class="intro">
-    <h1>Your Pokédex</h1>
-    <p class="muted">All {cards.length.toLocaleString('en-US')} Pokémon. Tracking arrives in the next phase.</p>
+    <div class="intro-text">
+      <h1>Your Pokédex</h1>
+      <p class="muted">Mark what you've seen and caught. Progress saves in this browser.</p>
+    </div>
+    <div class="totals">
+      <div class="meter" data-meter="seen">
+        <span class="label">Seen</span>
+        <span class="meter-num num"><b data-count="seen">0</b> / {fmt(total)}</span>
+        <span class="bar"><span class="fill" data-fill="seen"></span></span>
+      </div>
+      <div class="meter" data-meter="caught">
+        <span class="label">Caught</span>
+        <span class="meter-num num"><b data-count="caught">0</b> / {fmt(total)}</span>
+        <span class="bar"><span class="fill" data-fill="caught"></span></span>
+      </div>
+      <div class="io">
+        <button type="button" class="btn" id="export">Export</button>
+        <button type="button" class="btn" id="import">Import</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden />
+      </div>
+    </div>
   </header>
 
-  {generations.map((gen) => (
-    <section class="gen" aria-labelledby={`gen-${gen}`}>
-      <h2 id={`gen-${gen}`}>Generation {ROMAN[gen]} <span class="region">· {GEN_REGION[gen] ?? ''}</span></h2>
-      <ul class="grid">
-        {cards.filter((c) => c.generation === gen).map((c) => (
-          <li class="poke-card">
-            <div class="art" style={`background: ${c.tint}`}>
-              {c.sprite && <img src={c.sprite} alt="" width="96" height="96" loading="lazy" decoding="async" />}
-            </div>
-            <div class="body">
-              <span class="label num">{dexNumber(c.id)}</span>
-              <a class="name" href={`/pokemon/${c.slug}/`}>{c.name}</a>
-              <span class="types">{c.types.map((t) => <TypeBadge type={t} size="sm" />)}</span>
-            </div>
-          </li>
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section class="toolbar" aria-label="Filters">
+    <input id="q" class="search" type="search" placeholder="Filter by name, number or ability" aria-label="Filter by name, number or ability" />
+    <div class="seg" role="radiogroup" aria-label="Show">
+      {STATUS_TABS.map(([value, label]) => (
+        <button type="button" role="radio" class="seg-btn" data-status={value} aria-checked={value === 'all' ? 'true' : 'false'}>{label}</button>
+      ))}
+    </div>
+    <details class="types-pick" id="types-pick">
+      <summary class="btn">Types <span id="types-summary" class="muted">All</span> ▾</summary>
+      <div class="types-menu">
+        {TYPES.map((t) => (
+          <label class="type-opt"><input type="checkbox" value={t} /> <TypeBadge type={t} size="sm" /></label>
         ))}
-      </ul>
-    </section>
-  ))}
+        <button type="button" class="link-btn" id="types-clear">Clear types</button>
+      </div>
+    </details>
+    <div class="gens" role="group" aria-label="Generations">
+      <span class="label">Generation</span>
+      {generations.map((g) => (
+        <button type="button" class="gen-chip" data-gen={g} aria-pressed="false" title={GEN_REGION[g]}>{ROMAN[g]}</button>
+      ))}
+    </div>
+  </section>
+
+  {generations.map((gen) => {
+    const inGen = cards.filter((c) => c.generation === gen);
+    return (
+      <section class="gen" data-gen-section={gen} aria-labelledby={`gen-${gen}`}>
+        <div class="gen-head">
+          <h2 id={`gen-${gen}`}>Generation {ROMAN[gen]} <span class="region">· {GEN_REGION[gen] ?? ''}</span></h2>
+          <span class="muted gen-count"><b data-gen-caught={gen}>0</b> of {fmt(inGen.length)} caught</span>
+        </div>
+        <ul class="grid">
+          {inGen.map((c) => (
+            <li class="poke-card" data-id={c.id} data-gen={c.generation} data-types={c.types.join(' ')} data-search={c.search}>
+              <div class="art" style={`background: ${c.tint}`}>
+                {c.sprite && <img src={c.sprite} alt="" width="96" height="96" loading="lazy" decoding="async" />}
+                <button type="button" class="fav" data-act="favorite" aria-pressed="false" aria-label={`Favorite ${c.name}`}>★</button>
+              </div>
+              <div class="body">
+                <span class="label num">{dexNumber(c.id)}</span>
+                <a class="name" href={`/pokemon/${c.slug}/`}>{c.name}</a>
+                <span class="types">{c.types.map((t) => <TypeBadge type={t} size="sm" />)}</span>
+                <span class="marks">
+                  <button type="button" class="mark" data-act="seen" aria-pressed="false" aria-label={`Seen ${c.name}`}>Seen</button>
+                  <button type="button" class="mark" data-act="caught" aria-pressed="false" aria-label={`Caught ${c.name}`}>Caught</button>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  })}
+
+  <p class="empty muted" id="empty" hidden>No Pokémon match these filters.</p>
 </Base>
 
+<script>
+  import {
+    load, save, serialize, parseImport, merge,
+    toggleSeen, toggleCaught, toggleFavorite, KEY, STATUSES,
+    type SaveData, type Status,
+  } from '../lib/storage';
+
+  const cards = [...document.querySelectorAll<HTMLLIElement>('.poke-card')];
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-gen-section]')];
+  const notice = document.getElementById('notice')!;
+  const q = document.getElementById('q') as HTMLInputElement;
+  const typeBoxes = [...document.querySelectorAll<HTMLInputElement>('#types-pick input[type=checkbox]')];
+  const genChips = [...document.querySelectorAll<HTMLButtonElement>('.gen-chip')];
+  const segBtns = [...document.querySelectorAll<HTMLButtonElement>('.seg-btn')];
+
+  let { data, migrated } = load(localStorage);
+
+  function say(text: string) {
+    notice.textContent = text;
+    notice.hidden = false;
+  }
+  if (migrated) say(`Your saved progress was moved to the new format: ${data.seen.length} seen, ${data.caught.length} caught, ${data.favorites.length} favorites.`);
+
+  function commit(next: SaveData) {
+    data = next;
+    if (!save(localStorage, data)) say('Could not save: this browser refused to store progress (storage may be full or disabled). Your latest change may be lost on reload.');
+  }
+
+  function paint() {
+    const seen = new Set(data.seen), caught = new Set(data.caught), fav = new Set(data.favorites);
+    const caughtByGen = new Map<number, number>();
+    for (const card of cards) {
+      const id = Number(card.dataset.id);
+      const state = { seen: seen.has(id), caught: caught.has(id), favorite: fav.has(id) };
+      for (const btn of card.querySelectorAll<HTMLButtonElement>('[data-act]')) {
+        btn.setAttribute('aria-pressed', String(state[btn.dataset.act as keyof typeof state]));
+      }
+      card.classList.toggle('is-caught', state.caught);
+      if (state.caught) {
+        const g = Number(card.dataset.gen);
+        caughtByGen.set(g, (caughtByGen.get(g) ?? 0) + 1);
+      }
+    }
+    for (const [kind, n] of [['seen', seen.size], ['caught', caught.size]] as const) {
+      document.querySelector(`[data-count="${kind}"]`)!.textContent = n.toLocaleString('en-US');
+      (document.querySelector(`[data-fill="${kind}"]`) as HTMLElement).style.width = `${(n / cards.length) * 100}%`;
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('[data-gen-caught]')) {
+      el.textContent = String(caughtByGen.get(Number(el.dataset.genCaught)) ?? 0);
+    }
+    filter();
+  }
+
+  function filter() {
+    const p = data.prefs;
+    const status: Status = p.status ?? 'all';
+    const types = new Set(p.types ?? []);
+    const gens = new Set(p.generations ?? []);
+    const text = q.value.trim().toLowerCase().replace(/^#0*/, '');
+    const seen = new Set(data.seen), caught = new Set(data.caught), fav = new Set(data.favorites);
+
+    for (const card of cards) {
+      const id = Number(card.dataset.id);
+      const ok =
+        (gens.size === 0 || gens.has(Number(card.dataset.gen))) &&
+        (types.size === 0 || card.dataset.types!.split(' ').some((t) => types.has(t))) &&
+        (!text || card.dataset.search!.includes(text)) &&
+        (status === 'all' ||
+          (status === 'seen' && seen.has(id)) ||
+          (status === 'caught' && caught.has(id)) ||
+          (status === 'not-caught' && !caught.has(id)) ||
+          (status === 'favorites' && fav.has(id)));
+      card.hidden = !ok;
+    }
+    let any = false;
+    for (const s of sections) {
+      const visible = s.querySelector('.poke-card:not([hidden])') !== null;
+      s.hidden = !visible;
+      any ||= visible;
+    }
+    document.getElementById('empty')!.hidden = any;
+
+    for (const b of segBtns) b.setAttribute('aria-checked', String(b.dataset.status === status));
+    for (const c of genChips) c.setAttribute('aria-pressed', String(gens.has(Number(c.dataset.gen))));
+    for (const box of typeBoxes) box.checked = types.has(box.value);
+    document.getElementById('types-summary')!.textContent = types.size === 0 ? 'All' : types.size === 1 ? [...types][0].replace(/^./, (c) => c.toUpperCase()) : `${types.size} selected`;
+  }
+
+  function setPrefs(patch: Partial<SaveData['prefs']>) {
+    commit({ ...data, prefs: { ...data.prefs, ...patch } });
+    filter();
+  }
+
+  // One listener for every card button.
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>('.poke-card [data-act]');
+    if (!btn) return;
+    const id = Number(btn.closest<HTMLElement>('.poke-card')!.dataset.id);
+    const act = btn.dataset.act;
+    commit(act === 'seen' ? toggleSeen(data, id) : act === 'caught' ? toggleCaught(data, id) : toggleFavorite(data, id));
+    paint();
+  });
+
+  for (const b of segBtns) b.addEventListener('click', () => setPrefs({ status: b.dataset.status as Status }));
+  // Arrow keys move between the status options, as a radio group should.
+  document.querySelector('.seg')!.addEventListener('keydown', (e) => {
+    const k = (e as KeyboardEvent).key;
+    if (k !== 'ArrowRight' && k !== 'ArrowLeft') return;
+    const i = STATUSES.indexOf(data.prefs.status ?? 'all');
+    const next = STATUSES[(i + (k === 'ArrowRight' ? 1 : STATUSES.length - 1)) % STATUSES.length];
+    setPrefs({ status: next });
+    segBtns.find((b) => b.dataset.status === next)?.focus();
+  });
+  for (const c of genChips) c.addEventListener('click', () => {
+    const g = Number(c.dataset.gen);
+    const gens = new Set(data.prefs.generations ?? []);
+    if (gens.has(g)) gens.delete(g); else gens.add(g);
+    setPrefs({ generations: [...gens] });
+  });
+  for (const box of typeBoxes) box.addEventListener('change', () => {
+    setPrefs({ types: typeBoxes.filter((b) => b.checked).map((b) => b.value) });
+  });
+  document.getElementById('types-clear')!.addEventListener('click', () => setPrefs({ types: [] }));
+  q.addEventListener('input', filter);
+
+  // Export / import.
+  document.getElementById('export')!.addEventListener('click', () => {
+    const blob = new Blob([serialize(data)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pokedex-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  const fileInput = document.getElementById('import-file') as HTMLInputElement;
+  document.getElementById('import')!.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!file) return;
+    try {
+      const incoming = parseImport(await file.text());
+      const replace = confirm(
+        `This file has ${incoming.seen.length} seen, ${incoming.caught.length} caught and ${incoming.favorites.length} favorites.\n\n` +
+        'OK: replace your current progress with it.\nCancel: add it to your current progress.');
+      commit(replace ? { ...incoming, prefs: data.prefs } : merge(data, incoming));
+      paint();
+      say(replace ? 'Progress replaced from the imported file.' : 'Imported progress was added to yours.');
+    } catch (err) {
+      say(`Import failed: ${(err as Error).message}`);
+    }
+  });
+
+  // Keep tabs in sync: another tab saving progress updates this one.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    data = load(localStorage).data;
+    paint();
+  });
+
+  paint();
+</script>
+
 <style>
-  .intro { display: flex; flex-direction: column; gap: var(--s2); }
+  .intro { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; }
+  .intro-text { display: flex; flex-direction: column; gap: var(--s2); }
   .intro p { margin: 0; }
+  .totals { display: flex; gap: var(--s4); align-items: flex-end; flex-wrap: wrap; }
+  .meter { display: grid; grid-template-columns: auto auto; gap: 4px 12px; min-width: 170px; }
+  .meter-num { justify-self: end; font-size: 14px; color: var(--muted); }
+  .meter-num b { color: var(--ink); }
+  .bar { grid-column: 1 / -1; height: 8px; border-radius: var(--radius-pill); background: var(--tab-track); overflow: hidden; }
+  .fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width .2s; }
+  [data-meter="seen"] .fill { background: var(--ink-soft); }
+  .io { display: flex; gap: var(--s2); }
+
+  .btn, .types-pick > summary {
+    min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover, .types-pick > summary:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .notice { margin: 0; padding: 10px 14px; border-radius: var(--radius-inner); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--s3);
+  }
+  .search {
+    flex: 1 1 260px; min-height: 38px; padding: 0 14px; border-radius: var(--radius-pill);
+    border: 1px solid var(--line); background: var(--paper); font: inherit; font-size: 14px; color: var(--ink);
+  }
+  .seg { display: inline-flex; background: var(--tab-track); border-radius: var(--radius-pill); padding: 3px; }
+  .seg-btn {
+    border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted);
+    padding: 7px 12px; border-radius: var(--radius-pill); cursor: pointer;
+  }
+  .seg-btn[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+  .types-pick { position: relative; }
+  .types-pick > summary { list-style: none; }
+  .types-pick > summary::-webkit-details-marker { display: none; }
+  .types-menu {
+    position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 280px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: var(--s3);
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-inner);
+    box-shadow: 0 8px 24px rgb(29 36 51 / .12);
+  }
+  .type-opt { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .link-btn { grid-column: 1 / -1; justify-self: start; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--accent-ink); cursor: pointer; }
+  .gens { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .gen-chip {
+    min-width: 36px; min-height: 32px; padding: 0 8px; border-radius: var(--radius-pill); border: 1px solid var(--line);
+    background: var(--surface); font: inherit; font-size: 13px; font-weight: 800; color: var(--muted); cursor: pointer;
+  }
+  .gen-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+
   .gen { display: flex; flex-direction: column; gap: 14px; }
+  .gen-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
+  .gen-count { font-size: 14px; }
+  .gen-count b { color: var(--ink); }
   .region { font-weight: 800; font-size: 18px; color: var(--muted); }
   .grid {
     list-style: none; margin: 0; padding: 0;
@@ -63,9 +346,23 @@ const generations = [...new Set(cards.map((c) => c.generation))].sort((a, b) => 
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
     overflow: hidden; display: flex; flex-direction: column;
   }
-  .art { height: 112px; display: flex; align-items: center; justify-content: center; }
+  .poke-card.is-caught { border-color: var(--accent); }
+  .art { position: relative; height: 112px; display: flex; align-items: center; justify-content: center; }
   .art img { image-rendering: pixelated; }
+  .fav {
+    position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%;
+    border: 0; background: rgb(255 255 255 / .7); color: #c9c2b4; font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  .fav[aria-pressed="true"] { color: var(--star); }
   .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
   .name { font-family: var(--font-head); font-weight: 900; font-size: 18px; color: var(--ink); }
   .types { display: flex; gap: var(--s1); flex-wrap: wrap; }
+  .marks { display: flex; gap: 6px; margin-top: 4px; }
+  .mark {
+    flex: 1; min-height: 34px; padding: 0 6px; border-radius: var(--radius-pill); font: inherit; font-size: 12px; font-weight: 700;
+    cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+  }
+  .mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .empty { text-align: center; padding: var(--s6) 0; }
+  [hidden] { display: none !important; }
 </style>

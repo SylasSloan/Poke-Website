@@ -70,6 +70,15 @@ the design system. Every page board imports `Nav.dc.html`.
   - Shared layout with nav; global search (`/search-index.json`, 4,501
     entries) with a grouped dropdown and keyboard navigation.
   - A static home grid of all 1,025 species; `/design-system/` style guide.
+- **2026-12-14:** Phase 3 done (not yet tried in a browser by the user).
+  - `src/lib/storage.ts`: one `pokedex.v2` key with national dex numbers.
+    v1 keys (`pokemonProgress`, `pokemonFavoritesV1`, `selectedRegions`,
+    `selectedTypesV1`) migrate on first load and are kept as a backup.
+  - 12 unit tests in `tests/storage.test.ts` (`npm test`).
+  - Home grid: seen / caught / favorite buttons, totals, per-generation
+    caught counts, filters (text incl. abilities, status, types, generations,
+    all saved), export, import (v2 or v1 file; replace or merge), cross-tab sync.
+  - Fixed: `strictPort` must be set under `vite.server`; Astro ignored it.
   - Dev server pinned to `127.0.0.1:5500` with `strictPort`. VS Code Live
     Server was still holding 5500, so the user must stop it before running
     the new site (needed for migration).
