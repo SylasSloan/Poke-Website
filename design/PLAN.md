@@ -50,6 +50,26 @@ the design system. Every page board imports `Nav.dc.html`.
 - Move category icons: physical = orange burst, special = blue rings,
   status = grey half-circle.
 
+## Progress log
+
+- **2026-12-14:** Design approved. Phase 1 pipeline written and committed
+  (`pipeline/`).
+  - Run it with `python -m pipeline.seed_cache` (once), then
+    `python -m pipeline.build`, then `python -m pipeline.validate`.
+  - Use `--limit N --out .scratch/data` for a quick test build.
+  - The cache lives in `pipeline/.cache/` (git-ignored).
+- **Phase 1 follow-ups noticed:**
+  - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
+    Pad them per game when displaying them.
+  - PokeAPI now includes Japan-only version groups (`red-green-japan`,
+    `blue-japan`) and newer ones (`legends-za`, `mega-dimension`, `champions`).
+    Decide which ones get move tabs.
+  - Encounter version slugs include DLC versions (e.g.
+    `the-isle-of-armor-sword`). Map them to readable labels.
+  - Regional dex numbers are real now (e.g. Charizard: Johto 231/236,
+    Kalos Central 85, Blueberry 169, Lumiose 153). Replace the mockup
+    placeholders.
+
 ## Phases
 
 0. **Design** — done.
