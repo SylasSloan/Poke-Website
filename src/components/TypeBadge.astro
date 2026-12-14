@@ -1,0 +1,38 @@
+---
+// A Pokémon type as a coloured pill (or a 3-letter chip for chart headers).
+import { TYPE_COLOR, typeInk, typeName, typeAbbr, isType } from '../lib/types';
+
+interface Props {
+  type: string;
+  size?: 'md' | 'sm' | 'abbr';
+  href?: string;
+}
+
+const { type, size = 'md', href } = Astro.props;
+const known = isType(type);
+const style = known ? `--badge-bg: ${TYPE_COLOR[type]}; --badge-ink: ${typeInk(type)}` : '';
+const label = size === 'abbr' ? typeAbbr(type) : typeName(type);
+const Tag = href ? 'a' : 'span';
+---
+<Tag class:list={['type-badge', size]} style={style} href={href} title={size === 'abbr' ? typeName(type) : undefined}>{label}</Tag>
+
+<style>
+  .type-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    background: var(--badge-bg, var(--table-head));
+    color: var(--badge-ink, var(--ink));
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  a.type-badge:hover { color: var(--badge-ink); text-decoration: none; filter: brightness(0.95); }
+  .md { padding: 5px 14px; font-size: 14px; }
+  .sm { padding: 3px 10px; font-size: 12px; }
+  .abbr {
+    width: 38px; padding: 4px 0; border-radius: 6px;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+  }
+</style>

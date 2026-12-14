@@ -1,0 +1,76 @@
+---
+// Site-wide header: logo, main sections, global search box.
+// The search box is markup only for now; results arrive later in Phase 2.
+interface Props {
+  active?: 'pokedex' | 'stats' | 'types' | 'moves' | 'abilities' | 'items';
+}
+const { active } = Astro.props;
+const links = [
+  { id: 'pokedex', label: 'Pokédex', href: '/' },
+  { id: 'stats', label: 'Stats', href: '/stats/' },
+  { id: 'types', label: 'Types', href: '/types/' },
+  { id: 'moves', label: 'Moves', href: '/moves/' },
+  { id: 'abilities', label: 'Abilities', href: '/abilities/' },
+  { id: 'items', label: 'Items', href: '/items/' },
+];
+---
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" fill="#fff" stroke="#1d2433" stroke-width="2" /><path d="M1.5 14a12.5 12.5 0 0 1 25 0z" fill="#d6453d" stroke="#1d2433" stroke-width="2" /><circle cx="14" cy="14" r="4" fill="#fff" stroke="#1d2433" stroke-width="2" /></svg>
+      <span>Pokédex</span>
+    </a>
+    <nav aria-label="Main">
+      {links.map((l) => (
+        <a href={l.href} class:list={{ active: l.id === active }} aria-current={l.id === active ? 'page' : undefined}>{l.label}</a>
+      ))}
+    </nav>
+    <form class="search" role="search" action="/search/">
+      <label for="global-search" class="visually-hidden">Search Pokémon, moves, abilities and items</label>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5b6472" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      <input id="global-search" name="q" type="search" placeholder="Search everything" autocomplete="off" />
+      <kbd aria-hidden="true">/</kbd>
+    </form>
+  </div>
+</header>
+
+<style>
+  .site-header { background: var(--surface); border-bottom: 1px solid var(--line); position: relative; z-index: 20; }
+  .inner {
+    max-width: var(--page-width); margin: 0 auto; padding: var(--s2) var(--s5);
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) 28px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px; min-height: 48px;
+    font-family: var(--font-head); font-weight: 900; font-size: 20px; color: var(--ink);
+  }
+  .brand:hover { color: var(--ink); text-decoration: none; }
+  nav { display: flex; flex-wrap: wrap; gap: 0 var(--s1); flex: 1 1 440px; }
+  nav a {
+    display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--s3);
+    font-size: 15px; font-weight: 600; color: var(--ink);
+  }
+  nav a:hover { color: var(--accent-ink); text-decoration: none; }
+  nav a.active { font-weight: 700; color: var(--accent-ink); box-shadow: inset 0 -3px 0 var(--accent); }
+  .search { position: relative; flex: 0 1 320px; min-width: 240px; }
+  .search svg { position: absolute; left: 14px; top: 14px; }
+  .search input {
+    width: 100%; height: 44px; padding: 0 40px 0 38px;
+    border: 1px solid var(--line); border-radius: var(--radius-pill);
+    font: inherit; font-size: 14px; color: var(--ink); background: var(--paper);
+  }
+  .search kbd {
+    position: absolute; right: 12px; top: 11px; font: inherit; font-size: 12px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; background: var(--surface);
+  }
+</style>
+
+<script>
+  // "/" anywhere (outside a text field) jumps to search, as the design specifies.
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (e.key !== '/' || t.closest('input, textarea, select, [contenteditable="true"]')) return;
+    e.preventDefault();
+    document.getElementById('global-search')?.focus();
+  });
+</script>

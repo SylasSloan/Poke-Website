@@ -1,0 +1,27 @@
+---
+// The standard white card: 18-px radius, 1-px line, no shadow.
+interface Props {
+  as?: 'section' | 'article' | 'div';
+  title?: string;
+  padded?: boolean;
+  class?: string;
+}
+const { as: Tag = 'section', title, padded = true, class: extra } = Astro.props;
+---
+<Tag class:list={['card', { padded }, extra]}>
+  {title && <h2 class="card-title">{title}</h2>}
+  <slot />
+</Tag>
+
+<style>
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    min-width: 0;
+  }
+  .padded { padding: var(--s5); }
+</style>

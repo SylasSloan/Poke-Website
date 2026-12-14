@@ -1,0 +1,71 @@
+---
+// Home: the Pokédex grid. Phase 2 renders it statically from data/;
+// Phase 3 adds seen / caught / favorite tracking, filters and migration.
+import Base from '../layouts/Base.astro';
+import TypeBadge from '../components/TypeBadge.astro';
+import { getSpecies, defaultForm, dexNumber } from '../lib/data';
+import { TYPE_COLOR, isType } from '../lib/types';
+
+const GEN_REGION: Record<number, string> = {
+  1: 'Kanto', 2: 'Johto', 3: 'Hoenn', 4: 'Sinnoh', 5: 'Unova',
+  6: 'Kalos', 7: 'Alola', 8: 'Galar', 9: 'Paldea',
+};
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+const cards = getSpecies().map((s) => {
+  const p = defaultForm(s);
+  const first = p.types[0];
+  return {
+    id: s.id, slug: s.slug, name: s.name, generation: s.generation,
+    types: p.types, sprite: p.sprite,
+    tint: isType(first) ? `${TYPE_COLOR[first]}24` : 'var(--table-head)',
+  };
+});
+const generations = [...new Set(cards.map((c) => c.generation))].sort((a, b) => a - b);
+---
+<Base title="Pokédex" active="pokedex">
+  <header class="intro">
+    <h1>Your Pokédex</h1>
+    <p class="muted">All {cards.length.toLocaleString('en-US')} Pokémon. Tracking arrives in the next phase.</p>
+  </header>
+
+  {generations.map((gen) => (
+    <section class="gen" aria-labelledby={`gen-${gen}`}>
+      <h2 id={`gen-${gen}`}>Generation {ROMAN[gen]} <span class="region">· {GEN_REGION[gen] ?? ''}</span></h2>
+      <ul class="grid">
+        {cards.filter((c) => c.generation === gen).map((c) => (
+          <li class="poke-card">
+            <div class="art" style={`background: ${c.tint}`}>
+              {c.sprite && <img src={c.sprite} alt="" width="96" height="96" loading="lazy" decoding="async" />}
+            </div>
+            <div class="body">
+              <span class="label num">{dexNumber(c.id)}</span>
+              <a class="name" href={`/pokemon/${c.slug}/`}>{c.name}</a>
+              <span class="types">{c.types.map((t) => <TypeBadge type={t} size="sm" />)}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .intro { display: flex; flex-direction: column; gap: var(--s2); }
+  .intro p { margin: 0; }
+  .gen { display: flex; flex-direction: column; gap: 14px; }
+  .region { font-weight: 800; font-size: 18px; color: var(--muted); }
+  .grid {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--s4);
+  }
+  .poke-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .art { height: 112px; display: flex; align-items: center; justify-content: center; }
+  .art img { image-rendering: pixelated; }
+  .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .name { font-family: var(--font-head); font-weight: 900; font-size: 18px; color: var(--ink); }
+  .types { display: flex; gap: var(--s1); flex-wrap: wrap; }
+</style>

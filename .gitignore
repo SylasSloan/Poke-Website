@@ -7,3 +7,8 @@ __pycache__/
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Astro
+node_modules/
+dist/
+.astro/
