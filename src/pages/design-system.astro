@@ -1,0 +1,76 @@
+---
+// Living style guide: every shared component, rendered with real data.
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+import TypeBadge from '../components/TypeBadge.astro';
+import CategoryIcon from '../components/CategoryIcon.astro';
+import StatBar from '../components/StatBar.astro';
+import Tabs from '../components/Tabs.astro';
+import DataTable from '../components/DataTable.astro';
+import { TYPES } from '../lib/types';
+import { getMoves } from '../lib/data';
+
+const sample = ['flamethrower', 'aerial-ace', 'scary-face', 'dragon-claw', 'heat-wave']
+  .map((slug) => getMoves().find((m) => m.slug === slug))
+  .filter((m) => m !== undefined);
+const stats = [['HP', 78], ['Attack', 84], ['Defense', 78], ['Sp. Atk', 109], ['Sp. Def', 85], ['Speed', 100]] as const;
+---
+<Base title="Design system">
+  <header><h1>Design system</h1><p class="muted">Field Guide components, rendered by the real site code.</p></header>
+
+  <Card title="Type badges">
+    <div class="row">{TYPES.map((t) => <TypeBadge type={t} />)}</div>
+    <div class="row">{TYPES.map((t) => <TypeBadge type={t} size="sm" />)}</div>
+    <div class="row">{TYPES.map((t) => <TypeBadge type={t} size="abbr" />)}</div>
+  </Card>
+
+  <Card title="Tabs">
+    <Tabs label="Forms" tabs={['Charizard', 'Mega Charizard X', 'Mega Charizard Y']}>
+      <p slot="panel-0">Base form panel.</p>
+      <p slot="panel-1">Mega X panel.</p>
+      <p slot="panel-2">Mega Y panel.</p>
+    </Tabs>
+    <Tabs label="Generation" variant="underline" tabs={['Gen 7', 'Gen 8', 'Gen 9']} selected={2}>
+      <p slot="panel-0">Generation 7 panel.</p>
+      <p slot="panel-1">Generation 8 panel.</p>
+      <p slot="panel-2">Generation 9 panel.</p>
+    </Tabs>
+  </Card>
+
+  <Card title="Stat bars">
+    {stats.map(([label, v]) => (
+      <div class="stat"><span class="muted">{label}</span><strong class="num">{v}</strong><StatBar value={v} label={label} /></div>
+    ))}
+  </Card>
+
+  <Card title="Data table (click a header to sort)">
+    <DataTable sortable>
+      <table>
+        <thead><tr>
+          <th data-key="name">Move</th><th data-key="type">Type</th><th class="c">Cat.</th>
+          <th data-key="power" class="n">Power</th><th data-key="acc" class="n">Acc.</th><th data-key="pp" class="n">PP</th>
+        </tr></thead>
+        <tbody>
+          {sample.map((m) => (
+            <tr>
+              <td><a href={`/moves/${m.slug}/`}><strong>{m.name}</strong></a></td>
+              <td data-value={m.type}><TypeBadge type={m.type} size="sm" /></td>
+              <td class="c"><CategoryIcon category={m.category} /></td>
+              <td class:list={['n', { empty: m.power == null }]}>{m.power ?? '—'}</td>
+              <td class:list={['n', { empty: m.accuracy == null }]} data-value={m.accuracy ?? 999}>{m.accuracy ?? '∞'}</td>
+              <td class="n">{m.pp ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </DataTable>
+  </Card>
+</Base>
+
+<style>
+  header { display: flex; flex-direction: column; gap: var(--s2); }
+  header p { margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .stat { display: grid; grid-template-columns: 72px 40px 1fr; align-items: center; gap: var(--s3); font-size: 14px; }
+  .stat strong { text-align: right; }
+</style>

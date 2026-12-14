@@ -1,0 +1,73 @@
+---
+// Accessible tabs. Two looks from the design system:
+//   variant="segmented" (forms, games) and variant="underline" (generations).
+// Panels are passed as named slots: <div slot="panel-0">…</div>, <div slot="panel-1">…</div>.
+interface Props {
+  tabs: string[];
+  label: string;
+  variant?: 'segmented' | 'underline';
+  selected?: number;
+}
+const { tabs, label, variant = 'segmented', selected = 0 } = Astro.props;
+const uid = 'tabs-' + Math.random().toString(36).slice(2, 8);
+const panels = await Promise.all(
+  tabs.map((_, i) => (Astro.slots.has(`panel-${i}`) ? Astro.slots.render(`panel-${i}`) : '')),
+);
+---
+<div class="tabs" data-tabs>
+  <div role="tablist" aria-label={label} class:list={['list', variant]}>
+    {tabs.map((t, i) => (
+      <button type="button" role="tab" id={`${uid}-tab-${i}`} aria-controls={`${uid}-panel-${i}`}
+        aria-selected={i === selected ? 'true' : 'false'} tabindex={i === selected ? 0 : -1}>{t}</button>
+    ))}
+  </div>
+  {panels.map((html, i) => (
+    <div role="tabpanel" id={`${uid}-panel-${i}`} aria-labelledby={`${uid}-tab-${i}`} hidden={i !== selected} set:html={html} />
+  ))}
+</div>
+
+<style>
+  .list { display: flex; flex-wrap: wrap; }
+  .segmented { display: inline-flex; align-self: flex-start; gap: var(--s1); padding: var(--s1); background: var(--tab-track); border-radius: var(--radius-pill); }
+  .segmented [role='tab'] {
+    min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--radius-pill); cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: transparent;
+  }
+  .segmented [aria-selected='true'] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(29, 36, 51, 0.14); }
+  .underline { gap: 2px; border-bottom: 1px solid var(--line); }
+  .underline [role='tab'] {
+    min-height: 44px; padding: 0 14px; border: 0; background: transparent; cursor: pointer;
+    font: inherit; font-size: 15px; font-weight: 600; color: var(--ink-soft);
+  }
+  .underline [aria-selected='true'] { color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+  [role='tabpanel'] { padding-top: var(--s4); }
+</style>
+
+<script>
+  // Click and arrow-key behaviour for every [data-tabs] group on the page.
+  for (const group of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
+    const tabs = [...group.querySelectorAll<HTMLButtonElement>(':scope > [role="tablist"] > [role="tab"]')];
+    const select = (i: number, focus = false) => {
+      tabs.forEach((t, j) => {
+        const on = i === j;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute('aria-controls')!);
+        if (panel) panel.hidden = !on;
+      });
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(i));
+      t.addEventListener('keydown', (e) => {
+        const n = tabs.length;
+        if (e.key === 'ArrowRight') select((i + 1) % n, true);
+        else if (e.key === 'ArrowLeft') select((i - 1 + n) % n, true);
+        else if (e.key === 'Home') select(0, true);
+        else if (e.key === 'End') select(n - 1, true);
+        else return;
+        e.preventDefault();
+      });
+    });
+  }
+</script>

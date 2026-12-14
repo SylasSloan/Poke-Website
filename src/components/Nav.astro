@@ -28,8 +28,10 @@ const links = [
     <form class="search" role="search" action="/search/">
       <label for="global-search" class="visually-hidden">Search Pokémon, moves, abilities and items</label>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5b6472" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-      <input id="global-search" name="q" type="search" placeholder="Search everything" autocomplete="off" />
+      <input id="global-search" name="q" type="search" placeholder="Search everything" autocomplete="off"
+        role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" />
       <kbd aria-hidden="true">/</kbd>
+      <div id="search-results" class="results" role="listbox" aria-label="Search results" hidden></div>
     </form>
   </div>
 </header>
@@ -59,6 +61,21 @@ const links = [
     border: 1px solid var(--line); border-radius: var(--radius-pill);
     font: inherit; font-size: 14px; color: var(--ink); background: var(--paper);
   }
+  .results {
+    position: absolute; right: 0; top: 52px; width: 420px; max-width: 92vw; max-height: 70vh; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+    box-shadow: 0 12px 32px rgba(29, 36, 51, 0.12); padding: var(--s2);
+  }
+  .results :global(.group) { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 8px 12px 4px; }
+  .results :global(a) {
+    display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px;
+    border-radius: var(--radius-inner); color: var(--ink); text-decoration: none;
+  }
+  .results :global(a[aria-selected='true']) { background: var(--accent-soft); }
+  .results :global(.r-name) { flex: 1; font-weight: 600; }
+  .results :global(.r-tag) { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill); background: var(--table-head); color: #1a1a1a; }
+  .results :global(.r-meta) { min-width: 64px; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .results :global(.empty) { padding: 14px 12px; color: var(--muted); font-size: 14px; }
   .search kbd {
     position: absolute; right: 12px; top: 11px; font: inherit; font-size: 12px; color: var(--muted);
     border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; background: var(--surface);
@@ -66,11 +83,110 @@ const links = [
 </style>
 
 <script>
+  import { TYPE_COLOR, typeInk, isType, typeName } from '../lib/types';
+
+  type Row = [kind: number, name: string, url: string, tag: string, meta: string];
+  const GROUPS = ['Pokémon', 'Moves', 'Abilities', 'Items'];
+  const PER_GROUP = 4;
+
+  const input = document.getElementById('global-search') as HTMLInputElement;
+  const box = document.getElementById('search-results') as HTMLDivElement;
+  let index: Row[] | null = null;
+  let loading: Promise<Row[]> | null = null;
+  let links: HTMLAnchorElement[] = [];
+  let active = -1;
+
+  const load = () => (loading ??= fetch('/search-index.json').then((r) => r.json()).then((rows: Row[]) => (index = rows)));
+
+  function close() {
+    box.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    active = -1;
+  }
+
+  function highlight(i: number) {
+    links.forEach((a, j) => a.setAttribute('aria-selected', String(i === j)));
+    active = i;
+    if (links[i]) {
+      input.setAttribute('aria-activedescendant', links[i].id);
+      links[i].scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function render(q: string) {
+    box.replaceChildren();
+    links = [];
+    if (!q || !index) return close();
+    const needle = q.toLowerCase();
+    const buckets: Row[][] = [[], [], [], []];
+    // Names that start with the query rank above names that merely contain it.
+    for (const pass of [0, 1]) {
+      for (const row of index) {
+        const name = row[1].toLowerCase();
+        const hit = pass === 0 ? name.startsWith(needle) : !name.startsWith(needle) && name.includes(needle);
+        const b = buckets[row[0]];
+        if (hit && b.length < PER_GROUP) b.push(row);
+      }
+    }
+    buckets.forEach((rows, kind) => {
+      if (!rows.length) return;
+      const head = document.createElement('div');
+      head.className = 'group';
+      head.textContent = GROUPS[kind];
+      box.append(head);
+      for (const [, name, url, tag, meta] of rows) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.id = `sr-${links.length}`;
+        a.setAttribute('role', 'option');
+        const n = document.createElement('span');
+        n.className = 'r-name';
+        n.textContent = name;
+        const t = document.createElement('span');
+        t.className = 'r-tag';
+        t.textContent = isType(tag) ? typeName(tag) : tag;
+        if (isType(tag)) { t.style.background = TYPE_COLOR[tag]; t.style.color = typeInk(tag); }
+        const m = document.createElement('span');
+        m.className = 'r-meta';
+        m.textContent = meta;
+        a.append(n, t, m);
+        box.append(a);
+        links.push(a);
+      }
+    });
+    if (!links.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'No matches. Try a Pokémon, move, ability or item.';
+      box.append(empty);
+    }
+    box.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    highlight(links.length ? 0 : -1);
+  }
+
+  input.addEventListener('focus', () => { load(); });
+  input.addEventListener('input', async () => {
+    const q = input.value.trim();
+    if (!index) await load();
+    if (input.value.trim() === q) render(q);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && links.length) { e.preventDefault(); highlight((active + 1) % links.length); }
+    else if (e.key === 'ArrowUp' && links.length) { e.preventDefault(); highlight((active - 1 + links.length) % links.length); }
+    else if (e.key === 'Enter' && links[active]) { e.preventDefault(); window.location.href = links[active].href; }
+    else if (e.key === 'Escape') { close(); }
+  });
+  document.addEventListener('click', (e) => {
+    if (!(e.target as HTMLElement).closest('.search')) close();
+  });
+
   // "/" anywhere (outside a text field) jumps to search, as the design specifies.
   document.addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement;
     if (e.key !== '/' || t.closest('input, textarea, select, [contenteditable="true"]')) return;
     e.preventDefault();
-    document.getElementById('global-search')?.focus();
+    input.focus();
   });
 </script>

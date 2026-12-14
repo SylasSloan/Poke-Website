@@ -57,3 +57,34 @@ export function defaultForm(species: Species): Pokemon {
 export function dexNumber(id: number): string {
   return '#' + String(id).padStart(4, '0');
 }
+
+export interface Move {
+  slug: string;
+  name: string;
+  type: string;
+  category: string | null;
+  power: number | null;
+  accuracy: number | null;
+  pp: number | null;
+  shortEffect: string | null;
+  generation: number | null;
+}
+
+export interface Ability {
+  slug: string;
+  name: string;
+  shortEffect: string | null;
+  generation: number | null;
+}
+
+export interface Item {
+  slug: string;
+  name: string;
+  group: string;
+  shortEffect: string | null;
+  sprite: string | null;
+}
+
+export const getMoves = () => readJson<Move[]>('moves.json');
+export const getAbilities = () => readJson<Ability[]>('abilities.json');
+export const getItems = () => readJson<Item[]>('items.json');

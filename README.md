@@ -9,12 +9,30 @@ scratch. The plan, design decisions and progress are in
 
 - Design: approved.
 - Data pipeline: done. See below.
-- Website: not built yet (Phase 2 onward). Until then, the previous site is
-  available at the git tag `v1-legacy`:
+- Website: skeleton, design system, nav and global search are done (Phase 2).
+  Tracking, Pokémon pages and the database pages come next. The previous site
+  is available at the git tag `v1-legacy`:
 
   ```bash
   git worktree add ../pokemon-v1 v1-legacy
   ```
+
+## Running the site
+
+Needs Node.js (LTS or newer).
+
+```bash
+npm install
+npm run dev      # http://127.0.0.1:5500
+npm run build    # static site in dist/
+npm run check    # type-check
+```
+
+The dev server must use `127.0.0.1:5500`, the address the old site ran at,
+so it can find the progress the old site saved in your browser. Stop VS Code
+Live Server first if it is running; Astro refuses to start on any other port.
+
+`/design-system/` shows every shared component.
 
 ## Data pipeline
 

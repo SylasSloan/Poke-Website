@@ -63,6 +63,16 @@ the design system. Every page board imports `Nav.dc.html`.
   1351 forms, 938 moves, 315 abilities, 2223 items), passing validation. The
   old site, docs and pipeline were removed; the README was replaced with a
   short status page.
+- **2026-12-14:** Phase 2 done.
+  - Astro 7 + TypeScript skeleton; design tokens in `src/styles/global.css`.
+  - Components: TypeBadge, Card, CategoryIcon, StatBar, Tabs (segmented and
+    underline, keyboard accessible), DataTable (sortable).
+  - Shared layout with nav; global search (`/search-index.json`, 4,501
+    entries) with a grouped dropdown and keyboard navigation.
+  - A static home grid of all 1,025 species; `/design-system/` style guide.
+  - Dev server pinned to `127.0.0.1:5500` with `strictPort`. VS Code Live
+    Server was still holding 5500, so the user must stop it before running
+    the new site (needed for migration).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
