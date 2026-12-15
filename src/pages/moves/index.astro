@@ -1,0 +1,66 @@
+---
+// The move dex: every move, filterable by name/effect, type and category.
+import Base from '../../layouts/Base.astro';
+import MoveList from '../../components/MoveList.astro';
+import { getMoves } from '../../lib/data';
+import { TYPES, typeName } from '../../lib/types';
+
+const moves = [...getMoves()].sort((a, b) => a.name.localeCompare(b.name));
+const CATS = [['', 'All'], ['physical', 'Physical'], ['special', 'Special'], ['status', 'Status']];
+---
+<Base title="Moves" active="moves" description="Every Pokémon move with type, category, power, accuracy and effect.">
+  <header class="dex-head">
+    <h1>Moves</h1>
+    <p>Every move from every generation. Click a move to see which Pokémon learn it.</p>
+  </header>
+
+  <section class="filters" aria-label="Filters">
+    <div class="field" style="flex: 1 1 260px">
+      <label for="mv-q">Name or effect</label>
+      <input id="mv-q" class="input" type="search" placeholder="e.g. burn, flinch, Thunder" autocomplete="off" />
+    </div>
+    <div class="field" style="flex: 0 1 180px">
+      <label for="mv-type">Type</label>
+      <select id="mv-type" class="select">
+        <option value="">All types</option>
+        {TYPES.map((t) => <option value={t}>{typeName(t)}</option>)}
+      </select>
+    </div>
+    <div class="field">
+      <span class="field-label" id="mv-cat-label">Category</span>
+      <div class="seg-filter" role="group" aria-labelledby="mv-cat-label">
+        {CATS.map(([v, l]) => <button type="button" data-cat={v} aria-pressed={v === '' ? 'true' : 'false'}>{l}</button>)}
+      </div>
+    </div>
+    <span class="count-note" id="mv-count" aria-live="polite">{moves.length} moves</span>
+  </section>
+
+  <MoveList moves={moves} tall label="Moves" />
+  <p class="dex-empty" id="mv-empty" hidden>No moves match these filters.</p>
+</Base>
+
+<script>
+  const q = document.getElementById('mv-q') as HTMLInputElement;
+  const type = document.getElementById('mv-type') as HTMLSelectElement;
+  const catBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-cat]')];
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('table.move-list tbody tr')];
+  let cat = '';
+  const apply = () => {
+    const text = q.value.trim().toLowerCase();
+    let shown = 0;
+    for (const r of rows) {
+      const ok = (!text || r.dataset.text!.includes(text)) && (!type.value || r.dataset.type === type.value) && (!cat || r.dataset.cat === cat);
+      r.hidden = !ok;
+      if (ok) shown++;
+    }
+    document.getElementById('mv-count')!.textContent = `${shown} of ${rows.length} moves`;
+    document.getElementById('mv-empty')!.hidden = shown > 0;
+  };
+  for (const b of catBtns) b.addEventListener('click', () => {
+    cat = b.dataset.cat!;
+    for (const x of catBtns) x.setAttribute('aria-pressed', String(x === b));
+    apply();
+  });
+  q.addEventListener('input', apply);
+  type.addEventListener('change', apply);
+</script>

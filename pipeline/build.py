@@ -111,8 +111,13 @@ def main() -> None:
     item_list = c.list_all("item")
     if args.limit:
         item_list = item_list[: args.limit * 5]
-    items = sorted((T.item(i, pocket_by_category, vg_rank) for i in c.get_many([r["url"] for r in item_list], "items").values()),
-                   key=lambda i: i["name"])
+    # PokeAPI lists a few items twice under one slug (roseli-berry: ids 723 and
+    # 2279, the newer one without text). Keep the oldest id for each slug.
+    by_slug: dict[str, dict] = {}
+    for it in sorted((T.item(i, pocket_by_category, vg_rank) for i in c.get_many([r["url"] for r in item_list], "items").values()),
+                     key=lambda i: i["id"]):
+        by_slug.setdefault(it["slug"], it)
+    items = sorted(by_slug.values(), key=lambda i: i["name"])
 
     # Write -----------------------------------------------------------------
     pokemon_dir = out / "pokemon"

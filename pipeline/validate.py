@@ -6,6 +6,7 @@ Exits 1 if anything is wrong, so it can gate the site build.
 """
 from __future__ import annotations
 
+import re
 import json
 import sys
 from pathlib import Path
@@ -34,6 +35,19 @@ def main() -> int:
     pokemon = {p.stem: load(d / "pokemon", p.name) for p in (d / "pokemon").glob("*.json")}
     species_slugs = {s["slug"] for s in species}
     limited = meta.get("limited")
+
+    # Every entity's slug is unique: slugs become page URLs.
+    for name in ("moves.json", "abilities.json", "items.json", "species.json"):
+        slugs = [x["slug"] for x in load(d, name)]
+        dupes = sorted({s for s in slugs if slugs.count(s) > 1})
+        if dupes:
+            errors.append(f"{name}: duplicate slugs {dupes[:5]}")
+
+    # No placeholder descriptions ("This move can't be used...").
+    stale = [x["slug"] for name in ("moves.json", "items.json") for x in load(d, name)
+             if re.match(r"This (move|item) can[’']t be used", x.get("flavor") or "")]
+    if stale:
+        errors.append(f"placeholder flavor text kept for {stale[:5]}")
 
     # Type chart: 18 types, and the Gen 6+ chart's known totals.
     if [t["slug"] for t in types] != TYPES:

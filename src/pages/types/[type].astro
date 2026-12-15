@@ -1,0 +1,128 @@
+---
+// One type: its matchups attacking and defending, its Pokémon, its moves.
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import TypeBadge from '../../components/TypeBadge.astro';
+import MoveList from '../../components/MoveList.astro';
+import { typeChart, allForms, isListedForm, getMoves } from '../../lib/data';
+import { TYPES, TYPE_COLOR, typeName, type TypeSlug } from '../../lib/types';
+
+export function getStaticPaths() {
+  return TYPES.map((t) => ({ params: { type: t }, props: { type: t } }));
+}
+
+const { type } = Astro.props as { type: TypeSlug };
+const chart = typeChart();
+const name = typeName(type);
+const attack = (m: number) => TYPES.filter((d) => (chart[type]?.[d] ?? 1) === m);
+const defend = (m: number) => TYPES.filter((a) => (chart[a]?.[type] ?? 1) === m);
+const matchups = [
+  { title: `When ${name} attacks`, groups: [
+    { mult: '2', cls: 'x2', label: 'Super effective against', types: attack(2) },
+    { mult: '½', cls: 'x12', label: 'Not very effective against', types: attack(0.5) },
+    { mult: '0', cls: 'x0', label: 'No effect on', types: attack(0) },
+  ] },
+  { title: `When ${name} defends`, groups: [
+    { mult: '2', cls: 'x2', label: 'Takes double damage from', types: defend(2) },
+    { mult: '½', cls: 'x12', label: 'Takes half damage from', types: defend(0.5) },
+    { mult: '0', cls: 'x0', label: 'Takes no damage from', types: defend(0) },
+  ] },
+];
+const mons = allForms().filter((e) => isListedForm(e) && e.form.types.includes(type));
+const moves = getMoves().filter((m) => m.type === type).sort((a, b) => a.name.localeCompare(b.name));
+const species = new Set(mons.map((e) => e.species.id)).size;
+---
+<Base title={`${name} type`} active="types" description={`${name}-type matchups, Pokémon and moves.`}>
+  <nav aria-label="Breadcrumb" class="crumbs"><a href="/types/">Type chart</a> / <span aria-current="page">{name}</span></nav>
+
+  <header class="hero" style={`--tint: ${TYPE_COLOR[type]}`}>
+    <div class="mark"><TypeBadge type={type} /></div>
+    <div class="intro">
+      <h1>{name}</h1>
+      <p class="muted">{species} Pokémon species ({mons.length} including forms) and {moves.length} moves of this type.</p>
+      <div class="jumps">
+        <a class="pill" href="#matchups">Matchups</a>
+        <a class="pill" href="#pokemon">Pokémon</a>
+        <a class="pill" href="#moves">Moves</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="matchups" id="matchups">
+    {matchups.map((mu) => (
+      <Card title={mu.title}>
+        {mu.groups.filter((g) => g.types.length).map((g) => (
+          <div class="group">
+            <div class="group-label"><span class:list={['chip', g.cls]}>{g.mult}</span>{g.label}</div>
+            <div class="group-types">{g.types.map((t) => <TypeBadge type={t} href={`/types/${t}/`} />)}</div>
+          </div>
+        ))}
+      </Card>
+    ))}
+  </div>
+
+  <Card>
+    <div class="head">
+      <h2 id="pokemon">{name} Pokémon</h2>
+      <a href="/stats/">See all in the stats table →</a>
+    </div>
+    <ul class="mons">
+      {mons.map((e) => (
+        <li><a href={e.href} class="mon">
+          {e.form.sprite ? <img src={e.form.sprite} alt="" width="56" height="56" loading="lazy" /> : <span class="ph"></span>}
+          <span class="meta"><span class="num">#{String(e.species.id).padStart(4, '0')}</span><span class="nm">{e.name}</span></span>
+        </a></li>
+      ))}
+    </ul>
+  </Card>
+
+  <Card>
+    <h2 id="moves">{name} moves</h2>
+    <MoveList moves={moves} showType={false} label={`${name} moves`} />
+  </Card>
+</Base>
+
+<style>
+  .hero {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--s5); padding: var(--s5);
+    background: color-mix(in srgb, var(--tint) 14%, var(--surface)); border: 1px solid var(--line); border-radius: var(--radius-card);
+  }
+  .mark {
+    width: 112px; height: 112px; border-radius: 24px; display: flex; align-items: center; justify-content: center;
+    background: var(--tint);
+  }
+  .mark :global(.type-badge) { background: var(--surface); color: var(--ink); }
+  .intro { display: flex; flex-direction: column; gap: var(--s2); }
+  .intro p { margin: 0; }
+  .jumps { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--line);
+    border-radius: var(--radius-pill); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+  .matchups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; scroll-margin-top: var(--s4); }
+  .group { display: flex; flex-direction: column; gap: var(--s2); }
+  .group-label { display: flex; align-items: center; gap: var(--s2); font-size: 14px; font-weight: 700; color: var(--muted); }
+  .group-types { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 6px;
+    border-radius: 6px; font-weight: 800; color: var(--ink);
+  }
+  .x2 { background: var(--dmg-2); }
+  .x12 { background: var(--dmg-half); }
+  .x0 { background: var(--dmg-0); color: #fff; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+  .head a { font-weight: 700; font-size: 14px; }
+  h2 { scroll-margin-top: var(--s4); }
+  .mons { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s2); }
+  .mon {
+    display: flex; align-items: center; gap: var(--s2); padding: 4px 10px 4px 4px; border: 1px solid var(--line);
+    border-radius: var(--radius-inner); text-decoration: none; color: var(--ink);
+  }
+  .mon:hover { border-color: var(--accent); text-decoration: none; }
+  .mon img, .ph { width: 56px; height: 56px; flex: none; image-rendering: pixelated; }
+  .ph { border-radius: 10px; background: var(--table-head); }
+  .meta { display: flex; flex-direction: column; min-width: 0; }
+  .num { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .nm { font-weight: 700; font-size: 14px; }
+  @media (max-width: 760px) { .matchups { grid-template-columns: 1fr; } }
+</style>

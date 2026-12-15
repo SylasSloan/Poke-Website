@@ -11,6 +11,7 @@ const OTHER_METHOD: Record<string, string> = {
   'zygarde-cube': 'Zygarde Cube', 'light-ball-egg': 'Light Ball egg', 'stadium-surfing-pikachu': 'Stadium',
 };
 import type { GameMoves, MovesPayload, MoveRow } from './moves-render.ts';
+import type { LearnerPayload, LearnerGame } from './learners-render.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const cache = new Map<string, unknown>();
@@ -107,14 +108,23 @@ export interface Move {
   power: number | null;
   accuracy: number | null;
   pp: number | null;
+  priority: number;
+  effectChance: number | null;
+  target: string;
   shortEffect: string | null;
+  effect: string | null;
+  flavor: string | null;
   generation: number | null;
 }
 
 export interface Ability {
+  id: number;
   slug: string;
   name: string;
+  isMainSeries: boolean;
   shortEffect: string | null;
+  effect: string | null;
+  flavor: string | null;
   generation: number | null;
 }
 
@@ -122,14 +132,28 @@ export interface Item {
   id: number;
   slug: string;
   name: string;
+  category: string;
   group: string;
+  cost: number | null;
+  flingPower: number | null;
   shortEffect: string | null;
+  effect: string | null;
+  flavor: string | null;
   sprite: string | null;
+  heldBy: string[];
 }
 
 export const getMoves = () => readJson<Move[]>('moves.json');
 export const getAbilities = () => readJson<Ability[]>('abilities.json');
-export const getItems = () => readJson<Item[]>('items.json');
+// The 300 Dynamax Crystals (one per Max Raid den, named like "★And15", with
+// garbled "[VAR]" text in PokeAPI) are left out of the site: dex, pages, search.
+const HIDDEN_ITEM_CATEGORIES = new Set(['dynamax-crystals']);
+let itemList: Item[] | undefined;
+// PokeAPI item effects read "Held : ..."; drop the space before the colon.
+const tidy = (s: string | null) => s && s.replace(/[ \t]+:/g, ':');
+export const getItems = () => (itemList ??= readJson<Item[]>('items.json')
+  .filter((i) => !HIDDEN_ITEM_CATEGORIES.has(i.category))
+  .map((i) => ({ ...i, effect: tidy(i.effect), shortEffect: tidy(i.shortEffect) })));
 
 export interface TypeData { slug: string; name: string; generation: number; damageTo: Record<string, number> }
 export interface Pokedex { slug: string; name: string; isMainSeries: boolean; region: string | null; versionGroups: string[] }
@@ -225,4 +249,143 @@ export function movesPayload(forms: Pokemon[]): MovesPayload {
     .sort((a, b) => a.order - b.order)
     .map((g) => ({ slug: g.slug, name: g.name, gen: g.generation }));
   return { moves, games, forms: out };
+}
+
+// ---------------------------------------------------------------- whole-dex indexes (Phase 5)
+
+export interface FormEntry { form: Pokemon; species: Species; name: string; formLabel: string | null; href: string }
+
+let formsCache: FormEntry[] | undefined;
+/** Every form of every species, in national order, default form first. */
+export function allForms(): FormEntry[] {
+  formsCache ??= getSpecies().flatMap((sp) => sp.varieties.map((v) => {
+    const form = getPokemon(v.pokemon);
+    return {
+      form, species: sp,
+      name: form.isDefault ? sp.name : form.formName ?? sp.name,
+      formLabel: form.isDefault ? null : form.formName ?? form.slug,
+      href: form.isDefault ? `/pokemon/${sp.slug}/` : `/pokemon/${sp.slug}/?form=${form.slug}`,
+    };
+  }));
+  return formsCache;
+}
+
+/** Gigantamax forms copy their base form's stats, types and abilities, so lists skip them. */
+export const isListedForm = (e: FormEntry) => !e.form.isGmax;
+
+/**
+ * Forms that appear in "learned by" lists: default forms plus forms with a
+ * learnset of their own (regional forms...). Megas, Gigantamax and other
+ * battle-only forms repeat their base form's moves, so they are left out,
+ * and so is any form whose list for a game equals its default form's.
+ */
+function learnerForms(): FormEntry[] {
+  return allForms().filter((e) => e.form.isDefault || (!e.form.isMega && !e.form.isGmax && !e.form.isBattleOnly));
+}
+
+type RawLearners = Map<string, { l: [number, number][]; m: number[]; e: number[]; t: number[]; o: [string, number][] }>;
+let learnerCache: { forms: FormEntry[]; byMove: Map<string, RawLearners> } | undefined;
+
+function learnerIndex() {
+  if (learnerCache) return learnerCache;
+  const forms = learnerForms();
+  const byMove = new Map<string, RawLearners>();
+  const defaults = new Map(allForms().filter((e) => e.form.isDefault).map((e) => [e.species.slug, e.form]));
+  const slot = (move: string, vg: string) => {
+    let games = byMove.get(move);
+    if (!games) byMove.set(move, (games = new Map()));
+    let g = games.get(vg);
+    if (!g) games.set(vg, (g = { l: [], m: [], e: [], t: [], o: [] }));
+    return g;
+  };
+  forms.forEach((entry, i) => {
+    const base = defaults.get(entry.species.slug);
+    for (const [vg, l] of Object.entries(entry.form.learnset)) {
+      if (SKIPPED_MOVE_GAMES.has(vg)) continue;
+      if (!entry.form.isDefault && base && JSON.stringify(base.learnset[vg]) === JSON.stringify(l)) continue;
+      for (const [lv, m] of l.levelUp ?? []) slot(m, vg).l.push([i, lv]);
+      for (const [, m] of l.machine ?? []) slot(m, vg).m.push(i);
+      for (const m of l.egg ?? []) slot(m, vg).e.push(i);
+      for (const m of l.tutor ?? []) slot(m, vg).t.push(i);
+      for (const [how, m] of l.other ?? []) slot(m, vg).o.push([OTHER_METHOD[how] ?? titleCase(how), i]);
+    }
+  });
+  learnerCache = { forms, byMove };
+  return learnerCache;
+}
+
+/** Who learns a move, per game, in the compact shape learners-render.ts reads. */
+export function learnersPayload(move: string): LearnerPayload {
+  const { forms, byMove } = learnerIndex();
+  const games: RawLearners = byMove.get(move) ?? new Map();
+  // Learners are numbered in site order (species, then its forms with the
+  // regular form first), so a learner's index breaks ties when sorting by number.
+  const used = new Set<number>();
+  for (const g of games.values()) {
+    for (const [i] of g.l) used.add(i);
+    for (const i of [...g.m, ...g.e, ...g.t]) used.add(i);
+    for (const [, i] of g.o) used.add(i);
+  }
+  const order = [...used].sort((a, b) => a - b);
+  const local = new Map(order.map((i, j) => [i, j]));
+  const mons: LearnerPayload['mons'] = order.map((i) => {
+    const e = forms[i];
+    return [e.href, e.name, e.species.id, e.form.types, e.form.sprite ? e.form.id : 0];
+  });
+  const ref = (i: number) => local.get(i)!;
+  const uniq = (xs: number[]) => [...new Set(xs)].map(ref);
+  const data: Record<string, LearnerGame> = {};
+  for (const [vg, g] of games) {
+    data[vg] = {
+      l: g.l.map(([i, lv]) => [ref(i), lv] as [number, number]),
+      m: uniq(g.m), e: uniq(g.e), t: uniq(g.t),
+      o: g.o.map(([how, i]) => [how, ref(i)] as [string, number]),
+    };
+  }
+  const list = getVersionGroups()
+    .filter((g) => data[g.slug])
+    .sort((a, b) => a.order - b.order)
+    .map((g) => ({ slug: g.slug, name: g.name, gen: g.generation }));
+  return { mons, games: list, data };
+}
+
+let abilityCache: Map<string, { entry: FormEntry; hidden: boolean }[]> | undefined;
+/** Forms that can have each ability (Gigantamax skipped). */
+export function abilityHolders(slug: string) {
+  if (!abilityCache) {
+    abilityCache = new Map();
+    for (const e of allForms().filter(isListedForm)) {
+      for (const a of e.form.abilities) {
+        const list = abilityCache.get(a.slug) ?? [];
+        list.push({ entry: e, hidden: a.hidden });
+        abilityCache.set(a.slug, list);
+      }
+    }
+  }
+  return abilityCache.get(slug) ?? [];
+}
+
+export interface ItemUse { from: string; to: string; how: 'use' | 'held' }
+let itemEvoCache: Map<string, ItemUse[]> | undefined;
+/** Evolutions an item causes: used on the Pokémon, or held while it levels up / is traded. */
+export function evolutionsByItem(item: string): ItemUse[] {
+  if (!itemEvoCache) {
+    itemEvoCache = new Map();
+    const add = (k: string, u: ItemUse) => {
+      const list = itemEvoCache!.get(k) ?? [];
+      if (!list.some((x) => x.from === u.from && x.to === u.to && x.how === u.how)) list.push(u);
+      itemEvoCache!.set(k, list);
+    };
+    const walk = (n: EvoNode) => {
+      for (const c of n.evolvesTo) {
+        for (const d of c.details) {
+          if (d.trigger === 'use-item' && typeof d.item === 'string') add(d.item, { from: n.species, to: c.species, how: 'use' });
+          if (typeof d.held_item === 'string') add(d.held_item, { from: n.species, to: c.species, how: 'held' });
+        }
+        walk(c);
+      }
+    };
+    for (const c of readJson<{ id: number; chain: EvoNode }[]>('evolution-chains.json')) walk(c.chain);
+  }
+  return itemEvoCache.get(item) ?? [];
 }

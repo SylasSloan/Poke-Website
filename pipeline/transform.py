@@ -67,8 +67,25 @@ def clean_text(text: str | None) -> str | None:
     return re.sub(r"\s{2,}", " ", text).strip()
 
 
+def clean_markdown(text: str | None) -> str | None:
+    """Like clean_text, but keeps line breaks: PokeAPI's long effect texts are
+    markdown (paragraphs, "* " lists, pipe tables) and the site renders them."""
+    if text is None:
+        return None
+    text = text.replace("\u00ad", "").replace("\r", "")
+    text = text.replace("POK\u00e9MON", "Pok\u00e9mon").replace("POK\u00e9", "Pok\u00e9")
+    lines = [re.sub(r"[ \t\f]+", " ", line).strip() for line in text.split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
 def titleize(slug: str) -> str:
     return " ".join(w.capitalize() for w in slug.replace("--", "-").split("-") if w)
+
+
+# Scarlet/Violet give moves and items they dropped a stock text ("This move
+# can't be used. It's recommended that this move is forgotten..."). It says
+# nothing about the move, so an older game's text is used instead.
+PLACEHOLDER_FLAVOR = re.compile(r"^This (move|item) can[’']t be used", re.I)
 
 
 def latest_en_flavor(entries: list[dict], version_key: str, order: dict[str, int]) -> str | None:
@@ -76,15 +93,18 @@ def latest_en_flavor(entries: list[dict], version_key: str, order: dict[str, int
     for e in entries or []:
         if e.get("language", {}).get("name") != "en":
             continue
+        text = clean_text(e.get("flavor_text") or e.get("text"))
+        if not text or PLACEHOLDER_FLAVOR.match(text):
+            continue
         rank = order.get(e.get(version_key, {}).get("name"), 0)
         if rank >= best_rank:
-            best, best_rank = e.get("flavor_text") or e.get("text"), rank
-    return clean_text(best)
+            best, best_rank = text, rank
+    return best
 
 
 def effect_texts(raw: dict, chance: int | None = None) -> tuple[str | None, str | None]:
     short = clean_text(en(raw.get("effect_entries"), "short_effect"))
-    full = clean_text(en(raw.get("effect_entries"), "effect"))
+    full = clean_markdown(en(raw.get("effect_entries"), "effect"))
     if chance is not None:
         short = short.replace("$effect_chance", str(chance)) if short else short
         full = full.replace("$effect_chance", str(chance)) if full else full

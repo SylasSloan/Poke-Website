@@ -1,0 +1,100 @@
+---
+// One item: description, in-battle detail, then the Pokémon linked to it:
+// the Mega form it unlocks, the evolutions it causes, wild Pokémon holding it.
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import PokemonList from '../../components/PokemonList.astro';
+import { getItems, allForms, isListedForm, evolutionsByItem, speciesNamed, type Item, type FormEntry } from '../../lib/data';
+import { megaStoneFor, titleCase } from '../../lib/pokemon';
+
+export function getStaticPaths() {
+  return getItems().map((i) => ({ params: { slug: i.slug }, props: { item: i } }));
+}
+
+import { effectHtml } from '../../lib/effect-text';
+const { item } = Astro.props as { item: Item };
+const forms = allForms().filter(isListedForm);
+const bySlug = new Map(forms.map((e) => [e.form.slug, e]));
+const defaultOf = (species: string) => forms.find((e) => e.species.slug === species && e.form.isDefault);
+
+// Mega Stones: the forms whose stone this is.
+const stones = item.group === 'Mega Stones' ? getItems().filter((i) => i.group === 'Mega Stones') : [];
+const megas: FormEntry[] = stones.length
+  ? forms.filter((e) => e.form.isMega && megaStoneFor(e.form, stones)?.slug === item.slug)
+  : [];
+
+const evolutions = evolutionsByItem(item.slug).map((u) => ({ ...u, from: speciesNamed(u.from), to: speciesNamed(u.to) }));
+const holders = item.heldBy.map((s) => bySlug.get(s) ?? defaultOf(s)).filter((e): e is FormEntry => !!e);
+const summary = item.flavor ?? item.shortEffect ?? '';
+const facts: [string, string][] = [
+  ['Category', item.group],
+  ...(titleCase(item.category).toLowerCase() !== item.group.toLowerCase() ? [['Kind', titleCase(item.category)] as [string, string]] : []),
+  ...(item.cost ? [['Buy price', `₽${item.cost.toLocaleString('en-US')}`] as [string, string]] : []),
+  ...(item.flingPower ? [['Fling power', String(item.flingPower)] as [string, string]] : []),
+];
+---
+<Base title={item.name} active="items" description={`${item.name}: ${summary}`}>
+  <nav aria-label="Breadcrumb" class="crumbs"><a href="/items/">Items</a> / <span aria-current="page">{item.name}</span></nav>
+
+  <Card>
+    <div class="top">
+      <div class="sprite">{item.sprite ? <img src={item.sprite} alt="" width="60" height="60" /> : null}</div>
+      <div class="intro">
+        <div class="kicker">{item.group}</div>
+        <h1>{item.name}</h1>
+      </div>
+    </div>
+    {summary && <p class="flavor">{summary}</p>}
+    {item.effect && item.effect !== summary && <div class="effect"><strong>Effect:</strong> <Fragment set:html={effectHtml(item.effect)} /></div>}
+    <dl class="facts">{facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+  </Card>
+
+  {megas.length > 0 && (
+    <Card title="Mega Evolution">
+      <PokemonList rows={megas.map((e) => ({ entry: e, note: `Mega Evolves from ${e.species.name}` }))} noteLabel="How" />
+    </Card>
+  )}
+
+  {evolutions.length > 0 && (
+    <Card title="Evolutions">
+      <ul class="evos">
+        {evolutions.map((u) => (
+          <li>
+            <a href={`/pokemon/${u.from?.slug}/`}>{u.from?.name ?? u.from}</a>
+            <span class="arrow" aria-hidden="true">→</span>
+            <a href={`/pokemon/${u.to?.slug}/`}>{u.to?.name ?? u.to}</a>
+            <span class="muted">{u.how === 'use' ? 'when the item is used on it' : 'while holding it (level up or trade)'}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )}
+
+  {holders.length > 0 && (
+    <Card title="Held by wild Pokémon">
+      <PokemonList rows={holders.map((e) => ({ entry: e }))} />
+    </Card>
+  )}
+</Base>
+
+<style>
+  .top { display: flex; align-items: center; gap: var(--s4); }
+  .sprite {
+    width: 84px; height: 84px; flex: none; border-radius: 18px; background: var(--table-head);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sprite img { image-rendering: pixelated; }
+  .intro { display: flex; flex-direction: column; gap: 4px; }
+  .kicker { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
+  .flavor { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-soft); max-width: 720px; }
+  .effect { margin: 0; padding: 12px 14px; background: var(--paper); border-radius: var(--radius-inner); font-size: 14px; line-height: 1.55; max-width: 760px; }
+  .facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--s3); }
+  .facts div { border: 1px solid var(--line); border-radius: var(--radius-inner); padding: 10px 14px; }
+  .facts dt { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-weight: 800; font-size: 16px; }
+  .evos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); font-size: 15px; }
+  .evos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); }
+  .evos a { font-weight: 700; }
+  .arrow { color: var(--accent); font-weight: 800; }
+  .evos .muted { font-size: 13px; }
+</style>

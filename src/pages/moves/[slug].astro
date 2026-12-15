@@ -1,0 +1,129 @@
+---
+// One move: its numbers and effect, then every Pokémon that learns it, per game.
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import TypeBadge from '../../components/TypeBadge.astro';
+import CategoryIcon from '../../components/CategoryIcon.astro';
+import { getMoves, learnersPayload, type Move } from '../../lib/data';
+import { renderLearners, defaultLearnerGame } from '../../lib/learners-render';
+import { titleCase } from '../../lib/pokemon';
+import { isType } from '../../lib/types';
+
+export function getStaticPaths() {
+  return getMoves().map((m) => ({ params: { slug: m.slug }, props: { move: m } }));
+}
+
+import { effectHtml } from '../../lib/effect-text';
+const { move } = Astro.props as { move: Move };
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const TARGET: Record<string, string> = {
+  'selected-pokemon': 'One Pokémon', user: 'User', 'all-opponents': 'All opponents', 'entire-field': 'Entire field',
+  'all-other-pokemon': 'All other Pokémon', 'selected-pokemon-me-first': 'One opponent', 'users-field': "User's side",
+  'opponents-field': "Opponents' side", 'user-and-allies': 'User and allies', 'random-opponent': 'Random opponent',
+  'specific-move': 'Varies', 'all-pokemon': 'All Pokémon', ally: 'One ally', 'all-allies': 'All allies',
+  'user-or-ally': 'User or ally', 'fainting-pokemon': 'Fainting Pokémon',
+};
+const acc = move.accuracy != null ? String(move.accuracy) : move.category === 'status' ? '—' : '∞';
+const facts: [string, string][] = [
+  ['Power', move.power != null ? String(move.power) : '—'],
+  ['Accuracy', acc],
+  ['PP', move.pp != null ? String(move.pp) : '—'],
+  ...(move.effectChance ? [['Effect chance', `${move.effectChance}%`] as [string, string]] : []),
+  ...(move.priority ? [['Priority', move.priority > 0 ? `+${move.priority}` : String(move.priority)] as [string, string]] : []),
+  ['Target', TARGET[move.target] ?? titleCase(move.target)],
+  ['Introduced', move.generation ? `Generation ${ROMAN[move.generation]}` : '—'],
+];
+const payload = learnersPayload(move.slug);
+const first = defaultLearnerGame(payload);
+const json = JSON.stringify(payload).replace(/</g, '\\u003c');
+const description = move.flavor ?? move.shortEffect ?? '';
+---
+<Base title={move.name} active="moves" description={`${move.name}: ${move.shortEffect ?? 'move'} Every Pokémon that learns it, by game.`}>
+  <nav aria-label="Breadcrumb" class="crumbs"><a href="/moves/">Moves</a> / <span aria-current="page">{move.name}</span></nav>
+
+  <Card>
+    <div class="title">
+      <h1>{move.name}</h1>
+      <TypeBadge type={move.type} href={isType(move.type) ? `/types/${move.type}/` : undefined} />
+      {move.category && <span class="cat"><CategoryIcon category={move.category} showLabel /></span>}
+    </div>
+    {description && <p class="flavor">{description}</p>}
+    {move.effect && move.effect !== description && <div class="effect"><strong>In battle:</strong> <Fragment set:html={effectHtml(move.effect)} /></div>}
+    <dl class="facts">
+      {facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+    </dl>
+  </Card>
+
+  <Card>
+    <div class="head">
+      <h2>Learned by</h2>
+      {payload.games.length > 0 && (
+        <label class="game">Game
+          <select class="select" data-learner-game>
+            {[...payload.games].reverse().map((g) => <option value={g.slug} selected={g.slug === first?.slug}>{g.name}</option>)}
+          </select>
+        </label>
+      )}
+    </div>
+    <div data-learners aria-live="polite" set:html={first ? renderLearners(payload, first.slug) : '<p class="muted">No Pokémon learn this move in any game.</p>'} />
+    <p class="muted note">Mega, Gigantamax and other in-battle forms are left out: they learn the same moves as their regular form.</p>
+    <script type="application/json" data-learners-json set:html={json} />
+  </Card>
+</Base>
+
+<script>
+  import { renderLearners, type LearnerPayload } from '../../lib/learners-render';
+  const select = document.querySelector<HTMLSelectElement>('[data-learner-game]');
+  const box = document.querySelector<HTMLElement>('[data-learners]')!;
+  if (select) {
+    const payload: LearnerPayload = JSON.parse(document.querySelector('[data-learners-json]')!.textContent!);
+    select.addEventListener('change', () => { box.innerHTML = renderLearners(payload, select.value); });
+  }
+</script>
+
+<style>
+  .title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+  .cat { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+  .flavor { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-soft); max-width: 720px; }
+  .effect { margin: 0; padding: 12px 14px; background: var(--paper); border-radius: var(--radius-inner); font-size: 14px; line-height: 1.55; max-width: 720px; }
+  .facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s3); }
+  .facts div { border: 1px solid var(--line); border-radius: var(--radius-inner); padding: 10px 14px; }
+  .facts dt { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3); }
+  .game { display: inline-flex; max-width: 100%; align-items: center; gap: var(--s2); font-size: 13px; font-weight: 700; color: var(--muted); }
+  .note { margin: 0; font-size: 13px; }
+
+  /* Markup from learners-render.ts. */
+  [data-learners] :global(.lr-grid) { display: flex; flex-wrap: wrap; gap: var(--s5); align-items: flex-start; }
+  [data-learners] :global(.lr-col) { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  [data-learners] :global(.lr-block) { display: flex; flex-direction: column; gap: 10px; }
+  [data-learners] :global(.lr-block h3) { font-size: 18px; }
+  [data-learners] :global(.lr-count) { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--muted); }
+  [data-learners] :global(.lr-frame) { border: 1px solid var(--line); border-radius: var(--radius-inner); overflow-x: auto; }
+  [data-learners] :global(.lr-table) { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  [data-learners] :global(.lr-table th) {
+    text-align: left; padding: 8px 10px; background: var(--table-head); border-bottom: 1px solid var(--line);
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  [data-learners] :global(.lr-table td) { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); }
+  [data-learners] :global(.lr-table tbody tr:last-child td) { border-bottom: 0; }
+  [data-learners] :global(.n) { text-align: right; font-variant-numeric: tabular-nums; }
+  [data-learners] :global(.lr-mon) { font-weight: 700; }
+  [data-learners] :global(.lr-types) { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  [data-learners] :global(.lr-type) {
+    display: inline-flex; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700;
+    background: var(--badge-bg, var(--table-head)); color: var(--badge-ink, var(--ink));
+  }
+  [data-learners] :global(.lr-chips) { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--s2); }
+  [data-learners] :global(.lr-chip) {
+    display: flex; align-items: center; gap: var(--s2); padding: 2px 10px 2px 2px; border: 1px solid var(--line);
+    border-radius: var(--radius-inner); color: var(--ink); text-decoration: none; min-width: 0;
+  }
+  [data-learners] :global(.lr-chip:hover) { border-color: var(--accent); }
+  [data-learners] :global(.lr-chip img), [data-learners] :global(.lr-ph) { width: 40px; height: 40px; flex: none; image-rendering: pixelated; }
+  [data-learners] :global(.lr-ph) { display: inline-block; border-radius: 8px; background: var(--table-head); }
+  [data-learners] :global(.lr-chip > span) { display: flex; flex-direction: column; min-width: 0; }
+  [data-learners] :global(.lr-num) { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-learners] :global(.lr-name) { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>

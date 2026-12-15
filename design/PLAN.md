@@ -101,7 +101,27 @@ the design system. Every page board imports `Nav.dc.html`.
     numbers. Mega Rayquaza has no stone (Dragon Ascent) and says so.
   - Build: ~10 s, 89 MB total (avg ~87 KB a page; Magikarp's locations make
     it the largest at ~500 KB). Fine for static hosting with compression.
-  - Links to `/moves/`, `/abilities/`, `/items/`, `/types/` pages 404 until Phase 5.
+- **2026-12-15:** Phase 5 done: the database pages.
+  - `/stats/`: every Pokémon in one sortable table (pinned header), filters for
+    name, type and generation, and an option to include forms and Megas.
+  - `/types/`: the 18×18 chart (click a type to highlight it) and a dual-type
+    checker. `/types/<type>/`: matchups both ways, its Pokémon and its moves.
+  - `/moves/` (sortable, filterable) and `/moves/<slug>/` for all 938 moves:
+    numbers, effect, and "Learned by" per game. Like the Pokémon pages, each
+    page embeds a compact payload (`src/lib/learners-render.ts`) and renders
+    the first game at build time. It opens on the newest game with a full list
+    (Legends Z-A and Champions data in PokeAPI are partial).
+  - `/abilities/` and `/abilities/<slug>/` (Pokémon with it, hidden or not).
+  - `/items/` with merged category filters and `/items/<slug>/` (Mega Stone
+    users, evolutions it causes, wild holders). The 300 Dynamax Crystals
+    (garbled PokeAPI text) are left out.
+  - Effect texts are PokeAPI markdown. The pipeline now keeps their line
+    breaks (`clean_markdown`), and `src/lib/effect-text.ts` renders lists,
+    tables (Magnitude, Flail, Camouflage…), `code` and emphasis.
+  - Pipeline fixes: duplicate item slugs (roseli-berry) keep the oldest id;
+    Scarlet/Violet's "This move can't be used…" placeholder is skipped for
+    the newest real description (134 moves). `validate` checks both.
+  - 27 tests. Build: 4,225 pages, ~12 s, 163 MB; no broken internal links.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

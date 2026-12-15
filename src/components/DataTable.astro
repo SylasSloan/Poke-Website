@@ -1,44 +1,56 @@
 ---
 // The design system's dense data table. Wraps a plain <table> passed in the
-// default slot and gives it the house style. Add data-sortable to make every
+// default slot and gives it the house style. Add `sortable` to make every
 // header with data-key clickable (client-side sort; numbers sort numerically).
 //
 //   <DataTable sortable>
 //     <table>
-//       <thead><tr><th data-key="name">Name</th><th data-key="power" class="n">Power</th></tr></thead>
+//       <thead><tr><th data-key="name">Name</th><th data-key="power" data-first="desc" class="n">Power</th></tr></thead>
 //       <tbody><tr><td>Flamethrower</td><td class="n">90</td></tr></tbody>
 //     </table>
 //   </DataTable>
 //
 // Classes on cells: .n = number (right-aligned, tabular figures), .c = centred.
+// A cell's data-value, if present, is what it sorts by. data-first="desc" makes
+// a column sort high-to-low on its first click; aria-sort on a header marks
+// the order the rows are already in. `tall` caps the height so the header
+// stays pinned while the rows scroll. Rows hidden by a filter use [hidden].
 interface Props {
   sortable?: boolean;
   framed?: boolean;
+  tall?: boolean;
+  label?: string;
 }
-const { sortable = false, framed = true } = Astro.props;
+const { sortable = false, framed = true, tall = false, label } = Astro.props;
 ---
-<div class:list={['data-table', { framed }]} data-sortable={sortable ? '' : undefined}>
+<div class:list={['data-table', { framed, tall }]} data-sortable={sortable ? '' : undefined}
+  tabindex={tall ? 0 : undefined} role={tall ? 'region' : undefined} aria-label={tall ? label : undefined}>
   <slot />
 </div>
 
 <style>
   .data-table { overflow-x: auto; }
+  .tall { max-height: min(75vh, 900px); overflow: auto; }
   .framed { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-inner); }
   .data-table :global(table) { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
   .data-table :global(th) {
-    position: sticky; top: 0; text-align: left; padding: 8px 10px; background: var(--table-head);
+    position: sticky; top: 0; z-index: 1; text-align: left; padding: 8px 10px; background: var(--table-head);
     font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
     border-bottom: 1px solid var(--line); white-space: nowrap;
   }
   .data-table :global(td) { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); }
   .data-table :global(tbody tr:last-child td) { border-bottom: 0; }
   .data-table :global(tbody tr:hover td) { background: #fbf9f5; }
+  .data-table :global(td.sorted) { background: #faf7f1; }
+  .data-table :global(th.n) { text-align: right; }
   .data-table :global(.n) { text-align: right; font-variant-numeric: tabular-nums; }
   .data-table :global(.c) { text-align: center; }
   .data-table :global(td.empty) { color: var(--muted); }
   .data-table :global(th[data-key]) { cursor: pointer; user-select: none; }
+  .data-table :global(th[data-key]:hover) { color: var(--accent-ink); }
   .data-table :global(th[aria-sort='ascending'])::after { content: ' ▴'; color: var(--accent-ink); }
   .data-table :global(th[aria-sort='descending'])::after { content: ' ▾'; color: var(--accent-ink); }
+  .data-table :global(tr[hidden]) { display: none; }
 </style>
 
 <script>
@@ -47,26 +59,45 @@ const { sortable = false, framed = true } = Astro.props;
     const tbody = table?.tBodies[0];
     if (!table || !tbody) continue;
     const heads = [...table.querySelectorAll<HTMLTableCellElement>('thead th')];
+    // Sort keys are read once per row: every cell's value, by column.
+    const keyCache = new Map<HTMLTableRowElement, (string | number)[]>();
+    const key = (r: HTMLTableRowElement, col: number) => {
+      let k = keyCache.get(r);
+      if (!k) {
+        k = [...r.cells].map((cell) => {
+          const raw = cell.dataset.value ?? cell.textContent?.trim() ?? '';
+          const num = Number(raw);
+          return raw !== '' && !Number.isNaN(num) ? num : raw.toLowerCase();
+        });
+        keyCache.set(r, k);
+      }
+      return k[col];
+    };
+    const tint = (col: number) => {
+      for (const r of tbody.rows) [...r.cells].forEach((c, i) => c.classList.toggle('sorted', i === col));
+    };
+    const start = heads.findIndex((h) => h.hasAttribute('aria-sort'));
+    if (start >= 0) tint(start);
+
     heads.forEach((th, col) => {
       if (!th.dataset.key) return;
       th.tabIndex = 0;
       const sort = () => {
-        const asc = th.getAttribute('aria-sort') !== 'ascending';
+        const cur = th.getAttribute('aria-sort');
+        const asc = cur ? cur !== 'ascending' : th.dataset.first !== 'desc';
         heads.forEach((h) => h.removeAttribute('aria-sort'));
         th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
         const rows = [...tbody.rows];
-        const val = (r: HTMLTableRowElement) => {
-          const cell = r.cells[col];
-          const raw = cell?.dataset.value ?? cell?.textContent?.trim() ?? '';
-          const num = Number(raw);
-          return raw !== '' && !Number.isNaN(num) ? num : raw.toLowerCase();
-        };
         rows.sort((a, b) => {
-          const x = val(a), y = val(b);
+          const x = key(a, col), y = key(b, col);
+          // Blanks ("—") always sort last.
+          const xe = x === '—' || x === '', ye = y === '—' || y === '';
+          if (xe !== ye) return xe ? 1 : -1;
           const cmp = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
           return asc ? cmp : -cmp;
         });
         tbody.append(...rows);
+        tint(col);
       };
       th.addEventListener('click', sort);
       th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sort(); } });

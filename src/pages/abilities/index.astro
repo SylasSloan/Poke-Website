@@ -1,0 +1,65 @@
+---
+// The ability dex: every main-series ability, filterable by name or description.
+import Base from '../../layouts/Base.astro';
+import DataTable from '../../components/DataTable.astro';
+import { getAbilities, abilityHolders } from '../../lib/data';
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const abilities = getAbilities().filter((a) => a.isMainSeries).sort((a, b) => a.name.localeCompare(b.name));
+---
+<Base title="Abilities" active="abilities" description="Every Pokémon ability, what it does and which Pokémon have it.">
+  <header class="dex-head">
+    <h1>Abilities</h1>
+    <p>Every ability and what it does. Click one to see which Pokémon have it.</p>
+  </header>
+
+  <section class="filters" aria-label="Filters">
+    <div class="field" style="flex: 1 1 320px">
+      <label for="ab-q">Filter abilities</label>
+      <input id="ab-q" class="input" type="search" placeholder="Filter by name or description" autocomplete="off" />
+    </div>
+    <span class="count-note" id="ab-count" aria-live="polite">{abilities.length} abilities</span>
+  </section>
+
+  <DataTable sortable tall label="Abilities">
+    <table class="abilities">
+      <thead><tr>
+        <th scope="col" data-key="name" aria-sort="ascending">Ability</th>
+        <th scope="col">Description</th>
+        <th scope="col" data-key="count" data-first="desc" class="n">Pokémon</th>
+        <th scope="col" data-key="gen" class="n">Gen</th>
+      </tr></thead>
+      <tbody>
+        {abilities.map((a) => (
+          <tr data-text={`${a.name} ${a.shortEffect ?? ''} ${a.flavor ?? ''}`.toLowerCase()}>
+            <td class="name"><a href={`/abilities/${a.slug}/`}>{a.name}</a></td>
+            <td class="desc">{a.flavor ?? a.shortEffect ?? ''}</td>
+            <td class="n">{new Set(abilityHolders(a.slug).map((h) => h.entry.species.id)).size}</td>
+            <td class="n" data-value={a.generation ?? 99}>{a.generation ? ROMAN[a.generation] : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </DataTable>
+  <p class="dex-empty" id="ab-empty" hidden>No abilities match.</p>
+</Base>
+
+<script>
+  const q = document.getElementById('ab-q') as HTMLInputElement;
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('table.abilities tbody tr')];
+  q.addEventListener('input', () => {
+    const text = q.value.trim().toLowerCase();
+    let shown = 0;
+    for (const r of rows) {
+      r.hidden = !!text && !r.dataset.text!.includes(text);
+      if (!r.hidden) shown++;
+    }
+    document.getElementById('ab-count')!.textContent = `${shown} of ${rows.length} abilities`;
+    document.getElementById('ab-empty')!.hidden = shown > 0;
+  });
+</script>
+
+<style>
+  .name { font-weight: 700; white-space: nowrap; }
+  .desc { color: var(--ink-soft); min-width: 280px; }
+</style>

@@ -1,0 +1,118 @@
+---
+// Every Pokémon (and, with the checkbox, every form) in one sortable stats table.
+import Base from '../layouts/Base.astro';
+import DataTable from '../components/DataTable.astro';
+import TypeBadge from '../components/TypeBadge.astro';
+import { allForms, isListedForm } from '../lib/data';
+import { TYPES, typeName } from '../lib/types';
+import { STAT_KEYS, STAT_LABEL } from '../lib/pokemon';
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const SHORT: Record<string, string> = { hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
+const rows = allForms().filter(isListedForm).map((e) => ({
+  e,
+  total: STAT_KEYS.reduce((n, k) => n + e.form.stats[k], 0),
+  // Default forms come first within a number when sorted by #.
+  order: e.species.id + (e.form.isDefault ? 0 : 0.5),
+}));
+const speciesCount = rows.filter((r) => r.e.form.isDefault).length;
+const gens = [...new Set(rows.map((r) => r.e.species.generation))].sort((a, b) => a - b);
+---
+<Base title="Pokémon stats" active="stats" description="Base stats for every Pokémon and form, sortable by any stat.">
+  <header class="dex-head">
+    <h1>Pokémon stats</h1>
+    <p>Every Pokémon in one table. Click a column to sort; click again to reverse.</p>
+  </header>
+
+  <section class="filters" aria-label="Filters" data-stats-filters>
+    <div class="field" style="flex: 1 1 240px">
+      <label for="st-name">Name</label>
+      <input id="st-name" class="input" type="search" placeholder="e.g. Charizard" autocomplete="off" />
+    </div>
+    <div class="field" style="flex: 0 1 180px">
+      <label for="st-type">Type</label>
+      <select id="st-type" class="select">
+        <option value="">All types</option>
+        {TYPES.map((t) => <option value={t}>{typeName(t)}</option>)}
+      </select>
+    </div>
+    <div class="field" style="flex: 0 1 160px">
+      <label for="st-gen">Generation</label>
+      <select id="st-gen" class="select">
+        <option value="">All</option>
+        {gens.map((g) => <option value={g}>{ROMAN[g]}</option>)}
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" id="st-forms" />Include forms and Megas</label>
+    <span class="count-note" id="st-count" aria-live="polite">Showing {speciesCount.toLocaleString('en-US')} Pokémon</span>
+  </section>
+
+  <DataTable sortable tall label="Pokémon stats">
+    <table class="stats">
+      <thead><tr>
+        <th scope="col" data-key="num" class="n" aria-sort="ascending">#</th>
+        <th scope="col" data-key="name">Name</th>
+        <th scope="col">Type</th>
+        {STAT_KEYS.map((k) => <th scope="col" data-key={k} data-first="desc" class="n" title={STAT_LABEL[k]}>{SHORT[k]}</th>)}
+        <th scope="col" data-key="total" data-first="desc" class="n">Total</th>
+      </tr></thead>
+      <tbody>
+        {rows.map(({ e, total, order }) => (
+          <tr data-name={`${e.species.name} ${e.formLabel ?? ''}`.toLowerCase()} data-types={e.form.types.join(' ')}
+            data-gen={e.species.generation} data-form={e.form.isDefault ? undefined : ''} hidden={!e.form.isDefault}>
+            <td class="n num" data-value={order}>
+              {e.form.sprite ? <img src={e.form.sprite} alt="" width="40" height="40" loading="lazy" /> : <span class="ph"></span>}
+              {String(e.species.id).padStart(4, '0')}
+            </td>
+            <td data-value={e.name}>
+              <a href={e.href} class="mon">{e.species.name}</a>
+              {e.formLabel && <div class="form muted">{e.formLabel}</div>}
+            </td>
+            <td><span class="types">{e.form.types.map((t) => <TypeBadge type={t} size="sm" href={`/types/${t}/`} />)}</span></td>
+            {STAT_KEYS.map((k) => <td class="n">{e.form.stats[k]}</td>)}
+            <td class="n total">{total}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </DataTable>
+  <p class="dex-empty" id="st-empty" hidden>No Pokémon match these filters.</p>
+  <p class="muted note">Forms share their species' number and show the form name under it. Gigantamax forms are left out: their stats match the regular form.</p>
+</Base>
+
+<script>
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const name = $<HTMLInputElement>('st-name');
+  const type = $<HTMLSelectElement>('st-type');
+  const gen = $<HTMLSelectElement>('st-gen');
+  const forms = $<HTMLInputElement>('st-forms');
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('table.stats tbody tr')];
+  const apply = () => {
+    const q = name.value.trim().toLowerCase();
+    let shown = 0;
+    for (const r of rows) {
+      const ok = (forms.checked || r.dataset.form === undefined)
+        && (!q || r.dataset.name!.includes(q) || r.cells[0].textContent!.includes(q))
+        && (!type.value || r.dataset.types!.split(' ').includes(type.value))
+        && (!gen.value || r.dataset.gen === gen.value);
+      r.hidden = !ok;
+      if (ok) shown++;
+    }
+    $('st-count').textContent = `Showing ${shown.toLocaleString('en-US')} ${forms.checked ? 'Pokémon and forms' : 'Pokémon'}`;
+    $('st-empty').hidden = shown > 0;
+  };
+  for (const el of [name, type, gen, forms]) el.addEventListener(el === name ? 'input' : 'change', apply);
+  apply();
+</script>
+
+<style>
+  .stats td { vertical-align: middle; }
+  .num { width: 96px; white-space: nowrap; color: var(--muted); font-weight: 600; }
+  .num img, .ph { width: 40px; height: 40px; margin: -8px 4px -8px -6px; vertical-align: middle; image-rendering: pixelated; }
+  .ph { display: inline-block; }
+  .mon { font-weight: 700; }
+  .form { font-size: 12px; }
+  .types { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .total { font-weight: 800; }
+  .note { margin: 0; font-size: 13px; }
+</style>

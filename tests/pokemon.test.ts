@@ -153,3 +153,74 @@ test('move tables render the chosen game and fall back for forms without moves',
   assert.match(r.gens, /data-gen="1" aria-selected="true"/);
   assert.match(r.games, /Red · Blue/);
 });
+
+test('move pages open on the newest game with a normal way to learn the move', async () => {
+  const { defaultLearnerGame } = await import('../src/lib/learners-render.ts');
+  const p = {
+    mons: [['/pokemon/charizard/', 'Charizard', 6, ['fire', 'flying'], 6]] as [string, string, number, string[], number][],
+    games: [
+      { slug: 'red-blue', name: 'Red · Blue', gen: 1 },
+      { slug: 'scarlet-violet', name: 'Scarlet · Violet', gen: 9 },
+      { slug: 'champions', name: 'Champions', gen: 9 },
+    ],
+    data: {
+      'red-blue': { l: [[0, 46]] as [number, number][], m: [], e: [], t: [], o: [] },
+      'scarlet-violet': { l: [], m: [0], e: [], t: [], o: [] },
+      champions: { l: [], m: [], e: [], t: [], o: [['Training', 0]] as [string, number][] },
+    },
+  };
+  assert.equal(defaultLearnerGame(p)?.slug, 'scarlet-violet');
+  delete (p.data as Record<string, unknown>)['scarlet-violet'];
+  p.games.splice(1, 1);
+  assert.equal(defaultLearnerGame(p)?.slug, 'red-blue');
+});
+
+test('move pages skip a newest game whose learner list is only partial', async () => {
+  const { defaultLearnerGame } = await import('../src/lib/learners-render.ts');
+  const mon: [string, string, number, string[], number] = ['/x/', 'X', 1, ['fire'], 1];
+  const p = {
+    mons: Array.from({ length: 10 }, () => mon),
+    games: [{ slug: 'scarlet-violet', name: 'SV', gen: 9 }, { slug: 'legends-za', name: 'ZA', gen: 9 }],
+    data: {
+      'scarlet-violet': { l: [], m: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], e: [], t: [], o: [] },
+      'legends-za': { l: [], m: [0, 1], e: [], t: [], o: [] },
+    },
+  };
+  assert.equal(defaultLearnerGame(p)?.slug, 'scarlet-violet');
+});
+
+test('learner lists put a species before its forms with the same number', async () => {
+  const { renderLearners } = await import('../src/lib/learners-render.ts');
+  // Learners are numbered in site order: Geodude (0) before Alolan Geodude (1).
+  const p = {
+    mons: [
+      ['/pokemon/geodude/', 'Geodude', 74, ['rock', 'ground'], 74],
+      ['/pokemon/geodude/?form=geodude-alola', 'Alolan Geodude', 74, ['rock', 'electric'], 10109],
+      ['/pokemon/onix/', 'Onix', 95, ['rock', 'ground'], 95],
+    ] as [string, string, number, string[], number][],
+    games: [{ slug: 'scarlet-violet', name: 'SV', gen: 9 }],
+    data: { 'scarlet-violet': { l: [[2, 1], [1, 6], [0, 6]] as [number, number][], m: [2, 1, 0], e: [], t: [], o: [] } },
+  };
+  const html = renderLearners(p, 'scarlet-violet');
+  const order = [...html.matchAll(/>(Geodude|Alolan Geodude|Onix)</g)].map((m) => m[1]);
+  assert.deepEqual(order, ['Geodude', 'Alolan Geodude', 'Onix', 'Geodude', 'Alolan Geodude', 'Onix']);
+});
+
+test('effect texts render their markdown: lists, tables, code, emphasis', async () => {
+  const { effectHtml } = await import('../src/lib/effect-text.ts');
+  assert.equal(effectHtml('Plain text.'), 'Plain text.');
+  assert.equal(effectHtml('Uses <b> & "x"'), 'Uses &lt;b&gt; &amp; &quot;x&quot;');
+  assert.equal(effectHtml('Lead:\n\n* One\n* Two'), 'Lead:<ul><li>One</li><li>Two</li></ul>');
+  assert.equal(effectHtml('A.\n\n*Bug*: oops.'), 'A.<p><em>Bug</em>: oops.</p>');
+  // A multiplication is not emphasis, inside or outside backticks.
+  assert.equal(effectHtml('Power is `x * 40` and 64 * HP * 2.'), 'Power is <code>x * 40</code> and 64 * HP * 2.');
+  const t = effectHtml('Damage:\n\nMagnitude | Power\n--------: | -----\n4 | 10\n5 | 30\n\nAfter.');
+  assert.match(t, /^Damage:<div class="effect-table-wrap"><table class="effect-table">/);
+  assert.match(t, /<th class="n">Magnitude<\/th><th>Power<\/th>/);
+  assert.match(t, /<tr><td class="n">5<\/td><td>30<\/td><\/tr><\/tbody><\/table><\/div><p>After\.<\/p>$/);
+});
+
+test('effect texts in data keep their markdown line breaks', () => {
+  const magnitude = read('moves.json').find((m: { slug: string }) => m.slug === 'magnitude');
+  assert.match(magnitude.effect, /\nMagnitude \| Power \| Chance\n/);
+});

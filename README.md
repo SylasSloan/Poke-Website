@@ -9,9 +9,10 @@ scratch. The plan, design decisions and progress are in
 
 - Design: approved.
 - Data pipeline: done. See below.
-- Website: skeleton, design system, nav and global search are done (Phase 2).
-  Tracking, Pokémon pages and the database pages come next. The previous site
-  is available at the git tag `v1-legacy`:
+- Website: home grid with tracking, Pokémon pages and the database pages
+  (stats, types, moves, abilities, items) are done (Phases 2-5). Phase 6,
+  finishing (accessibility, speed, hosting, docs), comes next. The previous
+  site is available at the git tag `v1-legacy`:
 
   ```bash
   git worktree add ../pokemon-v1 v1-legacy

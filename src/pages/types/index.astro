@@ -1,0 +1,195 @@
+---
+// The 18×18 type chart (click a type to highlight its row and column) and a
+// dual-type checker that shows what a type pair takes from every attack.
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import TypeBadge from '../../components/TypeBadge.astro';
+import { typeChart } from '../../lib/data';
+import { TYPES, TYPE_COLOR, typeInk, typeName, typeAbbr } from '../../lib/types';
+import { multLabel } from '../../lib/pokemon';
+
+const chart = typeChart();
+// Only the 18 battle types; the chart object also feeds the checker script.
+const matrix = Object.fromEntries(TYPES.map((a) => [a, Object.fromEntries(TYPES.map((d) => [d, chart[a]?.[d] ?? 1]))]));
+const look = (m: number) => (m === 0 ? 'x0' : m === 0.5 ? 'x12' : m === 2 ? 'x2' : 'x1');
+const json = JSON.stringify(matrix);
+---
+<Base title="Type chart" active="types" description="The Pokémon type chart and a dual-type weakness checker.">
+  <header class="top">
+    <div class="dex-head">
+      <h1>Type chart</h1>
+      <p>Attacking type down the side, defending type across the top. Click a type to highlight it.</p>
+    </div>
+    <a href="#checker" class="jump">Dual-type checker →</a>
+  </header>
+
+  <section class="summary" aria-live="polite" data-summary hidden>
+    <span class="sel" data-sel></span>
+    <span><strong>Strong against:</strong> <span data-strong></span></span>
+    <span><strong>Weak against:</strong> <span data-weak></span></span>
+    <span><strong>No effect on:</strong> <span data-none></span></span>
+    <a data-link href="#">Type page →</a>
+  </section>
+
+  <div class="chart-wrap">
+    <table class="chart" data-chart>
+      <thead><tr>
+        <th scope="col" class="corner">DEF →<br />ATK ↓</th>
+        {TYPES.map((t) => (
+          <th scope="col"><button type="button" class="head" data-type={t} title={typeName(t)}
+            style={`--badge-bg:${TYPE_COLOR[t]};--badge-ink:${typeInk(t)}`}>{typeAbbr(t)}</button></th>
+        ))}
+      </tr></thead>
+      <tbody>
+        {TYPES.map((a) => (
+          <tr data-row={a}>
+            <th scope="row"><button type="button" class="row-head" data-type={a}
+              style={`--badge-bg:${TYPE_COLOR[a]};--badge-ink:${typeInk(a)}`}>{typeName(a)}</button></th>
+            {TYPES.map((d) => {
+              const m = matrix[a][d];
+              return <td class={look(m)} data-col={d} title={`${typeName(a)} → ${typeName(d)}: ${m}×`}>{m === 1 ? '' : multLabel(m)}</td>;
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <div class="legend">
+    <span><i class="x2">2</i>Super effective</span>
+    <span><i class="x12">½</i>Not very effective</span>
+    <span><i class="x0">0</i>No effect</span>
+    <span>Blank = normal damage.</span>
+  </div>
+
+  <Card>
+    <h2 id="checker">Dual-type checker</h2>
+    <p class="muted flat">Pick one or two types to see the damage a Pokémon with them takes from each attacking type.</p>
+    <div class="pickers">
+      <div class="field"><label for="dt-a">First type</label>
+        <select id="dt-a" class="select">{TYPES.map((t) => <option value={t} selected={t === 'fire'}>{typeName(t)}</option>)}</select>
+      </div>
+      <div class="field"><label for="dt-b">Second type</label>
+        <select id="dt-b" class="select"><option value="">None</option>{TYPES.map((t) => <option value={t} selected={t === 'flying'}>{typeName(t)}</option>)}</select>
+      </div>
+    </div>
+    <div class="groups" data-groups></div>
+  </Card>
+
+  <script type="application/json" data-matrix set:html={json} />
+  <template data-badges>{TYPES.map((t) => <TypeBadge type={t} href={`/types/${t}/`} />)}</template>
+</Base>
+
+<script>
+  import { TYPES, typeName } from '../../lib/types';
+  type Matrix = Record<string, Record<string, number>>;
+  const M: Matrix = JSON.parse(document.querySelector('[data-matrix]')!.textContent!);
+  const list = (xs: string[]) => xs.map(typeName).join(', ') || '—';
+
+  // ---- Chart highlight
+  const chart = document.querySelector<HTMLTableElement>('[data-chart]')!;
+  const summary = document.querySelector<HTMLElement>('[data-summary]')!;
+  let current = '';
+  const pick = (t: string) => {
+    current = current === t ? '' : t;
+    chart.dataset.sel = current;
+    for (const b of chart.querySelectorAll<HTMLButtonElement>('button[data-type]')) b.setAttribute('aria-pressed', String(b.dataset.type === current));
+    for (const td of chart.querySelectorAll<HTMLElement>('td')) {
+      td.classList.toggle('hl', !!current && (td.dataset.col === current || td.parentElement!.dataset.row === current));
+    }
+    summary.hidden = !current;
+    if (!current) return;
+    const row = M[current];
+    summary.querySelector('[data-sel]')!.textContent = typeName(current);
+    summary.querySelector<HTMLElement>('[data-sel]')!.style.cssText = chart.querySelector<HTMLElement>(`.row-head[data-type="${current}"]`)!.style.cssText;
+    summary.querySelector('[data-strong]')!.textContent = list(TYPES.filter((d) => row[d] === 2));
+    summary.querySelector('[data-weak]')!.textContent = list(TYPES.filter((d) => row[d] === 0.5));
+    summary.querySelector('[data-none]')!.textContent = list(TYPES.filter((d) => row[d] === 0));
+    const link = summary.querySelector<HTMLAnchorElement>('[data-link]')!;
+    link.href = `/types/${current}/`;
+    link.textContent = `${typeName(current)} type page →`;
+  };
+  chart.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-type]');
+    if (b) pick(b.dataset.type!);
+  });
+
+  // ---- Dual-type checker
+  const a = document.getElementById('dt-a') as HTMLSelectElement;
+  const b = document.getElementById('dt-b') as HTMLSelectElement;
+  const groups = document.querySelector<HTMLElement>('[data-groups]')!;
+  const badge = (t: string) => document.querySelector<HTMLTemplateElement>('[data-badges]')!.content.querySelector(`a[href="/types/${t}/"]`)!.outerHTML;
+  const BANDS: [number, string, string][] = [
+    [4, '4×', 'x4'], [2, '2×', 'x2'], [0.5, '½×', 'x12'], [0.25, '¼×', 'x14'], [0, '0×', 'x0'],
+  ];
+  const check = () => {
+    const defs = [a.value, b.value].filter((t, i, all) => t && all.indexOf(t) === i);
+    const mult = (atk: string) => defs.reduce((m, d) => m * M[atk][d], 1);
+    groups.innerHTML = BANDS.map(([m, label, cls]) => {
+      const ts = TYPES.filter((t) => mult(t) === m);
+      if (!ts.length) return '';
+      return `<div class="group"><span class="chip ${cls}">${label}</span><span class="group-types">${ts.map(badge).join('')}</span></div>`;
+    }).join('') || '<p class="muted flat">Every type does normal damage.</p>';
+  };
+  a.addEventListener('change', check);
+  b.addEventListener('change', check);
+  check();
+</script>
+
+<style>
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--s3); }
+  .jump { font-weight: 700; }
+  .summary {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); padding: 14px 20px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); font-size: 14px;
+  }
+  .sel {
+    display: inline-flex; padding: 6px 16px; border-radius: var(--radius-pill); font-size: 15px; font-weight: 800;
+    background: var(--badge-bg); color: var(--badge-ink);
+  }
+  .summary[hidden] { display: none; }
+  .summary a { margin-left: auto; font-weight: 700; }
+  .chart-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--s4); }
+  .chart { border-collapse: separate; border-spacing: 3px; margin: 0 auto; }
+  .corner { font-size: 10px; font-weight: 800; color: var(--muted); text-align: left; line-height: 1.3; }
+  .head, .row-head {
+    border: 0; cursor: pointer; font: inherit; font-weight: 800; background: var(--badge-bg); color: var(--badge-ink);
+  }
+  .head { width: 44px; min-height: 30px; border-radius: 6px; font-size: 11px; letter-spacing: 0.04em; }
+  .row-head { width: 92px; min-height: 30px; border-radius: var(--radius-pill); font-size: 12px; }
+  .head[aria-pressed='true'], .row-head[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 1px; }
+  .chart td {
+    width: 44px; height: 32px; text-align: center; border-radius: 6px; font-weight: 800; font-variant-numeric: tabular-nums;
+    background: #f8f6f1;
+  }
+  .chart td.x2 { background: var(--dmg-2); }
+  .chart td.x12 { background: var(--dmg-half); }
+  .chart td.x0 { background: var(--dmg-0); color: #fff; }
+  .chart[data-sel]:not([data-sel='']) td:not(.hl) { opacity: 0.35; }
+  .chart td.hl { box-shadow: inset 0 0 0 2px #1d243340; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); align-items: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i, .chip {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 6px;
+    border-radius: 6px; font-style: normal; font-weight: 800; color: var(--ink);
+  }
+  .x2 { background: var(--dmg-2); }
+  .x12 { background: var(--dmg-half); }
+  .x0 { background: var(--dmg-0); color: #fff !important; }
+  .x4 { background: var(--dmg-4); color: #fff !important; }
+  .x14 { background: var(--dmg-quarter); color: #fff !important; }
+  .flat { margin: 0; }
+  .pickers { display: flex; flex-wrap: wrap; gap: var(--s4); }
+  .pickers .field { flex: 0 1 200px; }
+  .groups { display: flex; flex-direction: column; gap: var(--s3); }
+  .groups :global(.group) { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+  .groups :global(.chip) {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 28px; padding: 0 8px;
+    border-radius: 6px; font-weight: 800; color: var(--ink);
+  }
+  .groups :global(.x2) { background: var(--dmg-2); }
+  .groups :global(.x12) { background: var(--dmg-half); }
+  .groups :global(.x0) { background: var(--dmg-0); color: #fff; }
+  .groups :global(.x4) { background: var(--dmg-4); color: #fff; }
+  .groups :global(.x14) { background: var(--dmg-quarter); color: #fff; }
+  .groups :global(.group-types) { display: flex; flex-wrap: wrap; gap: 6px; }
+</style>

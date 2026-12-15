@@ -1,0 +1,96 @@
+---
+// The item dex: every item, grouped into a few categories, filterable by name or effect.
+import Base from '../../layouts/Base.astro';
+import DataTable from '../../components/DataTable.astro';
+import { getItems } from '../../lib/data';
+
+const items = [...getItems()].sort((a, b) => a.name.localeCompare(b.name));
+// Most useful groups first; the long tail ("Other", "Mail") last.
+const ORDER = ['Held items', 'Mega Stones', 'Poké Balls', 'Medicine', 'Berries', 'Evolution', 'Battle items', 'Training', 'TMs and TRs', 'Z-Crystals', 'Key items', 'Mail', 'Other'];
+const present = new Set(items.map((i) => i.group));
+const groups = [...ORDER.filter((g) => present.has(g)), ...[...present].filter((g) => !ORDER.includes(g)).sort()];
+const count = (g: string) => items.filter((i) => i.group === g).length;
+---
+<Base title="Items" active="items" description="Every Pokémon item, grouped by what it's for.">
+  <header class="dex-head">
+    <h1>Items</h1>
+    <p>Every item, grouped by what it's for. Click one for its page.</p>
+  </header>
+
+  <section class="filters" aria-label="Filters">
+    <div class="field" style="flex: 1 1 300px">
+      <label for="it-q">Filter items</label>
+      <input id="it-q" class="input" type="search" placeholder="Filter by name or effect" autocomplete="off" />
+    </div>
+    <span class="count-note" id="it-count" aria-live="polite">{items.length.toLocaleString('en-US')} items</span>
+    <div class="seg-filter cats" role="group" aria-label="Category">
+      <button type="button" data-group="" aria-pressed="true">All</button>
+      {groups.map((g) => <button type="button" data-group={g} aria-pressed="false">{g} <span class="n">{count(g)}</span></button>)}
+    </div>
+  </section>
+
+  <DataTable sortable tall label="Items">
+    <table class="items">
+      <thead><tr>
+        <th scope="col" data-key="name" aria-sort="ascending">Item</th>
+        <th scope="col" data-key="group">Category</th>
+        <th scope="col">Effect</th>
+      </tr></thead>
+      <tbody>
+        {items.map((i) => (
+          <tr data-group={i.group} data-text={`${i.name} ${i.shortEffect ?? ''} ${i.flavor ?? ''}`.toLowerCase()}>
+            <td class="name" data-value={i.name}>
+              <a href={`/items/${i.slug}/`}>
+                {i.sprite ? <img src={i.sprite} alt="" width="30" height="30" loading="lazy" /> : <span class="ph"></span>}
+                {i.name}
+              </a>
+            </td>
+            <td><span class="group">{i.group}</span></td>
+            <td class="effect">{i.shortEffect ?? i.flavor ?? ''}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </DataTable>
+  <p class="dex-empty" id="it-empty" hidden>No items match.</p>
+  <p class="muted note">Categories come from PokeAPI's item categories, merged into these groups.</p>
+</Base>
+
+<script>
+  const q = document.getElementById('it-q') as HTMLInputElement;
+  const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-group]')].filter((b) => b.tagName === 'BUTTON');
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('table.items tbody tr')];
+  let group = '';
+  const apply = () => {
+    const text = q.value.trim().toLowerCase();
+    let shown = 0;
+    for (const r of rows) {
+      const ok = (!group || r.dataset.group === group) && (!text || r.dataset.text!.includes(text));
+      r.hidden = !ok;
+      if (ok) shown++;
+    }
+    document.getElementById('it-count')!.textContent = `${shown.toLocaleString('en-US')} of ${rows.length.toLocaleString('en-US')} items`;
+    document.getElementById('it-empty')!.hidden = shown > 0;
+  };
+  for (const b of btns) b.addEventListener('click', () => {
+    group = b.dataset.group!;
+    for (const x of btns) x.setAttribute('aria-pressed', String(x === b));
+    apply();
+  });
+  q.addEventListener('input', apply);
+</script>
+
+<style>
+  .cats { flex-basis: 100%; }
+  .cats .n { font-weight: 600; color: var(--muted); font-size: 12px; }
+  .name { white-space: nowrap; font-weight: 600; }
+  .name a { display: inline-flex; align-items: center; gap: var(--s2); }
+  .name img, .ph { width: 30px; height: 30px; margin: -6px 0; image-rendering: pixelated; flex: none; }
+  .ph { display: inline-block; }
+  .group {
+    display: inline-flex; padding: 2px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700;
+    background: var(--table-head); color: var(--ink-soft); white-space: nowrap;
+  }
+  .effect { color: var(--ink-soft); min-width: 280px; }
+  .note { margin: 0; font-size: 13px; }
+</style>

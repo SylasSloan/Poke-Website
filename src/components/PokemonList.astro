@@ -1,0 +1,52 @@
+---
+// A compact table of Pokémon: number, sprite + name (form name under it),
+// types, and an optional last column (ability slot, how an item is used...).
+import DataTable from './DataTable.astro';
+import TypeBadge from './TypeBadge.astro';
+import type { FormEntry } from '../lib/data';
+
+interface Row { entry: FormEntry; note?: string; noteHidden?: boolean }
+interface Props { rows: Row[]; noteLabel?: string }
+const { rows, noteLabel } = Astro.props;
+---
+<DataTable sortable>
+  <table>
+    <thead><tr>
+      <th scope="col" data-key="num" class="n" aria-sort="ascending">#</th>
+      <th scope="col" data-key="name">Pokémon</th>
+      <th scope="col">Type</th>
+      {noteLabel && <th scope="col" data-key="note">{noteLabel}</th>}
+    </tr></thead>
+    <tbody>
+      {rows.map(({ entry: e, note, noteHidden }) => (
+        <tr>
+          <td class="n muted" data-value={e.species.id + (e.form.isDefault ? 0 : 0.5)}>{String(e.species.id).padStart(4, '0')}</td>
+          <td data-value={e.name}>
+            <a class="mon" href={e.href}>
+              {e.form.sprite ? <img src={e.form.sprite} alt="" width="40" height="40" loading="lazy" /> : <span class="ph"></span>}
+              <span><span class="nm">{e.species.name}</span>{e.formLabel && <span class="form">{e.formLabel}</span>}</span>
+            </a>
+          </td>
+          <td><span class="types">{e.form.types.map((t) => <TypeBadge type={t} size="sm" href={`/types/${t}/`} />)}</span></td>
+          {noteLabel && <td>{noteHidden ? <span class="hidden-tag">{note}</span> : note}</td>}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</DataTable>
+
+<style>
+  td { vertical-align: middle; }
+  .mon { display: inline-flex; align-items: center; gap: var(--s2); color: var(--ink); text-decoration: none; }
+  .mon:hover .nm { color: var(--accent-ink); }
+  .mon img, .ph { width: 40px; height: 40px; margin: -8px 0; flex: none; image-rendering: pixelated; }
+  .ph { display: inline-block; }
+  .mon > span { display: flex; flex-direction: column; }
+  .nm { font-weight: 700; }
+  .form { font-size: 12px; color: var(--muted); }
+  .types { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .hidden-tag {
+    display: inline-flex; padding: 2px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700;
+    background: var(--accent-soft); color: var(--accent-ink);
+  }
+</style>
