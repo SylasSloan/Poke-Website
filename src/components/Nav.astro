@@ -1,4 +1,5 @@
 ---
+import { url } from '../lib/url';
 // Site-wide header: logo, main sections, global search box.
 // The search box is markup only for now; results arrive later in Phase 2.
 interface Props {
@@ -6,17 +7,17 @@ interface Props {
 }
 const { active } = Astro.props;
 const links = [
-  { id: 'pokedex', label: 'Pokédex', href: '/' },
-  { id: 'stats', label: 'Stats', href: '/stats/' },
-  { id: 'types', label: 'Types', href: '/types/' },
-  { id: 'moves', label: 'Moves', href: '/moves/' },
-  { id: 'abilities', label: 'Abilities', href: '/abilities/' },
-  { id: 'items', label: 'Items', href: '/items/' },
+  { id: 'pokedex', label: 'Pokédex', href: url('/') },
+  { id: 'stats', label: 'Stats', href: url('/stats/') },
+  { id: 'types', label: 'Types', href: url('/types/') },
+  { id: 'moves', label: 'Moves', href: url('/moves/') },
+  { id: 'abilities', label: 'Abilities', href: url('/abilities/') },
+  { id: 'items', label: 'Items', href: url('/items/') },
 ];
 ---
 <header class="site-header">
   <div class="inner">
-    <a class="brand" href="/">
+    <a class="brand" href={url('/')}>
       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" fill="#fff" stroke="#1d2433" stroke-width="2" /><path d="M1.5 14a12.5 12.5 0 0 1 25 0z" fill="#d6453d" stroke="#1d2433" stroke-width="2" /><circle cx="14" cy="14" r="4" fill="#fff" stroke="#1d2433" stroke-width="2" /></svg>
       <span>Pokédex</span>
     </a>
@@ -83,6 +84,7 @@ const links = [
 </style>
 
 <script>
+  import { url } from '../lib/url';
   import { TYPE_COLOR, typeInk, isType, typeName } from '../lib/types';
 
   type Row = [kind: number, name: string, url: string, tag: string, meta: string];
@@ -96,7 +98,7 @@ const links = [
   let links: HTMLAnchorElement[] = [];
   let active = -1;
 
-  const load = () => (loading ??= fetch('/search-index.json').then((r) => r.json()).then((rows: Row[]) => (index = rows)));
+  const load = () => (loading ??= fetch(url('/search-index.json')).then((r) => r.json()).then((rows: Row[]) => (index = rows)));
 
   function close() {
     box.hidden = true;

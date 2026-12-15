@@ -4,6 +4,7 @@
 import type { EvoNode } from '../../lib/data';
 import { speciesNamed, defaultForm, dexNumber, itemNamed, moveNamed } from '../../lib/data';
 import { evoConditions, titleCase } from '../../lib/pokemon';
+import { url } from '../../lib/url';
 
 interface Props { node: EvoNode; current: string }
 const { node, current } = Astro.props;
@@ -16,7 +17,7 @@ const names = {
 };
 ---
 <div class="evo-node">
-  <a class:list={['mon', { current: node.species === current }]} href={`/pokemon/${node.species}/`}
+  <a class:list={['mon', { current: node.species === current }]} href={url(`/pokemon/${node.species}/`)}
     aria-current={node.species === current ? 'page' : undefined}>
     {sprite ? <img src={sprite} alt="" width="72" height="72" loading="lazy" /> : <span class="ph"></span>}
     <span class="num">{sp ? dexNumber(sp.id) : ''}</span>

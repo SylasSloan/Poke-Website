@@ -12,6 +12,7 @@ export function getStaticPaths() {
 }
 
 import { effectHtml } from '../../lib/effect-text';
+import { url } from '../../lib/url';
 const { item } = Astro.props as { item: Item };
 const forms = allForms().filter(isListedForm);
 const bySlug = new Map(forms.map((e) => [e.form.slug, e]));
@@ -34,7 +35,7 @@ const facts: [string, string][] = [
 ];
 ---
 <Base title={item.name} active="items" description={`${item.name}: ${summary}`}>
-  <nav aria-label="Breadcrumb" class="crumbs"><a href="/items/">Items</a> / <span aria-current="page">{item.name}</span></nav>
+  <nav aria-label="Breadcrumb" class="crumbs"><a href={url('/items/')}>Items</a> / <span aria-current="page">{item.name}</span></nav>
 
   <Card>
     <div class="top">
@@ -60,9 +61,9 @@ const facts: [string, string][] = [
       <ul class="evos">
         {evolutions.map((u) => (
           <li>
-            <a href={`/pokemon/${u.from?.slug}/`}>{u.from?.name ?? u.from}</a>
+            <a href={url(`/pokemon/${u.from?.slug}/`)}>{u.from?.name ?? u.from}</a>
             <span class="arrow" aria-hidden="true">→</span>
-            <a href={`/pokemon/${u.to?.slug}/`}>{u.to?.name ?? u.to}</a>
+            <a href={url(`/pokemon/${u.to?.slug}/`)}>{u.to?.name ?? u.to}</a>
             <span class="muted">{u.how === 'use' ? 'when the item is used on it' : 'while holding it (level up or trade)'}</span>
           </li>
         ))}

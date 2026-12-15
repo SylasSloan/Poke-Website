@@ -4,6 +4,7 @@ import TypeBadge from '../TypeBadge.astro';
 import { typeChart } from '../../lib/data';
 import { TYPES, typeName } from '../../lib/types';
 import { typeDefenses, multLabel } from '../../lib/pokemon';
+import { url } from '../../lib/url';
 
 interface Props { types: string[] }
 const { types } = Astro.props;
@@ -14,8 +15,8 @@ const words = (m: number) => (m === 1 ? 'normal damage' : `${multLabel(m)}× dam
 <ul class="defs">
   {cells.map((c) => (
     <li>
-      <TypeBadge type={c.type} size="abbr" href={`/types/${c.type}/`} />
-      <span class:list={['cell', look(c.mult)]} aria-label={`${typeName(c.type)}: ${words(c.mult)}`}>{multLabel(c.mult)}</span>
+      <TypeBadge type={c.type} size="abbr" href={url(`/types/${c.type}/`)} />
+      <span class:list={['cell', look(c.mult)]}><span aria-hidden="true">{multLabel(c.mult)}</span><span class="visually-hidden">{`${typeName(c.type)}: ${words(c.mult)}`}</span></span>
     </li>
   ))}
 </ul>

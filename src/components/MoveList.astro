@@ -5,6 +5,7 @@ import DataTable from './DataTable.astro';
 import TypeBadge from './TypeBadge.astro';
 import CategoryIcon from './CategoryIcon.astro';
 import type { Move } from '../lib/data';
+import { url } from '../lib/url';
 
 interface Props { moves: Move[]; showType?: boolean; tall?: boolean; label?: string }
 const { moves, showType = true, tall = false, label = 'Moves' } = Astro.props;
@@ -27,7 +28,7 @@ const acc = (m: Move) => (m.accuracy != null ? String(m.accuracy) : m.category =
     <tbody>
       {moves.map((m) => (
         <tr data-name={m.name.toLowerCase()} data-text={`${m.name} ${m.shortEffect ?? ''}`.toLowerCase()} data-type={m.type} data-cat={m.category ?? ''}>
-          <td class="name"><a href={`/moves/${m.slug}/`}>{m.name}</a></td>
+          <td class="name"><a href={url(`/moves/${m.slug}/`)}>{m.name}</a></td>
           {showType && <td data-value={m.type}><TypeBadge type={m.type} size="sm" /></td>}
           <td class="c" data-value={CAT_ORDER[m.category ?? ''] ?? 9}><CategoryIcon category={m.category} /></td>
           <td class="n">{m.power ?? '—'}</td>

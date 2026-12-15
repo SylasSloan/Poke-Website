@@ -6,6 +6,7 @@ import TypeBadge from '../components/TypeBadge.astro';
 import { allForms, isListedForm } from '../lib/data';
 import { TYPES, typeName } from '../lib/types';
 import { STAT_KEYS, STAT_LABEL } from '../lib/pokemon';
+import { url } from '../lib/url';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const SHORT: Record<string, string> = { hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
@@ -68,7 +69,7 @@ const gens = [...new Set(rows.map((r) => r.e.species.generation))].sort((a, b) =
               <a href={e.href} class="mon">{e.species.name}</a>
               {e.formLabel && <div class="form muted">{e.formLabel}</div>}
             </td>
-            <td><span class="types">{e.form.types.map((t) => <TypeBadge type={t} size="sm" href={`/types/${t}/`} />)}</span></td>
+            <td><span class="types">{e.form.types.map((t) => <TypeBadge type={t} size="sm" href={url(`/types/${t}/`)} />)}</span></td>
             {STAT_KEYS.map((k) => <td class="n">{e.form.stats[k]}</td>)}
             <td class="n total">{total}</td>
           </tr>
@@ -102,7 +103,8 @@ const gens = [...new Set(rows.map((r) => r.e.species.generation))].sort((a, b) =
     $('st-empty').hidden = shown > 0;
   };
   for (const el of [name, type, gen, forms]) el.addEventListener(el === name ? 'input' : 'change', apply);
-  apply();
+  // The page is built unfiltered; filter on load only if the browser restored a value.
+  if (name.value || type.value || gen.value || forms.checked) apply();
 </script>
 
 <style>

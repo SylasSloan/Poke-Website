@@ -5,6 +5,7 @@
 // in the browser when the reader switches form, generation or game.
 
 import { TYPE_COLOR, typeInk, typeName, isType } from './types.ts';
+import { url } from './url.ts';
 
 /** [slug, name, type, category, power, accuracy, pp] */
 export type MoveRow = [string, string, string, string | null, number | null, number | null, number | null];
@@ -59,7 +60,7 @@ function row(first: string, m: MoveRow): string {
     : '<span class="muted">—</span>';
   // Moves that never miss have no accuracy in PokeAPI; status moves with no power show a dash.
   const accText = acc == null ? (cat === 'status' ? '—' : '∞') : String(acc);
-  return `<tr><td class="n first">${first}</td><td class="mv-name"><a href="/moves/${esc(slug)}/">${esc(name)}</a></td>` +
+  return `<tr><td class="n first">${first}</td><td class="mv-name"><a href="${url(`/moves/${esc(slug)}/`)}">${esc(name)}</a></td>` +
     `<td>${badge}</td><td class="c">${icon}</td><td class="n">${power ?? '—'}</td><td class="n">${accText}</td><td class="n">${pp ?? '—'}</td></tr>`;
 }
 

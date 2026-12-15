@@ -10,6 +10,7 @@ export function getStaticPaths() {
 }
 
 import { effectHtml } from '../../lib/effect-text';
+import { url } from '../../lib/url';
 const { ability } = Astro.props as { ability: Ability };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const holders = abilityHolders(ability.slug);
@@ -17,7 +18,7 @@ const rows = holders.map((h) => ({ entry: h.entry, note: h.hidden ? 'Hidden' : '
 const summary = ability.flavor ?? ability.shortEffect ?? '';
 ---
 <Base title={ability.name} active="abilities" description={`${ability.name}: ${summary} Every Pokémon that can have it.`}>
-  <nav aria-label="Breadcrumb" class="crumbs"><a href="/abilities/">Abilities</a> / <span aria-current="page">{ability.name}</span></nav>
+  <nav aria-label="Breadcrumb" class="crumbs"><a href={url('/abilities/')}>Abilities</a> / <span aria-current="page">{ability.name}</span></nav>
 
   <Card>
     <div class="kicker">Ability{ability.generation ? ` · Generation ${ROMAN[ability.generation]}` : ''}</div>

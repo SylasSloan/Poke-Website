@@ -12,6 +12,7 @@ const OTHER_METHOD: Record<string, string> = {
 };
 import type { GameMoves, MovesPayload, MoveRow } from './moves-render.ts';
 import type { LearnerPayload, LearnerGame } from './learners-render.ts';
+import { url } from './url.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const cache = new Map<string, unknown>();
@@ -264,7 +265,7 @@ export function allForms(): FormEntry[] {
       form, species: sp,
       name: form.isDefault ? sp.name : form.formName ?? sp.name,
       formLabel: form.isDefault ? null : form.formName ?? form.slug,
-      href: form.isDefault ? `/pokemon/${sp.slug}/` : `/pokemon/${sp.slug}/?form=${form.slug}`,
+      href: form.isDefault ? url(`/pokemon/${sp.slug}/`) : url(`/pokemon/${sp.slug}/?form=${form.slug}`),
     };
   }));
   return formsCache;

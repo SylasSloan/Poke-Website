@@ -17,6 +17,7 @@ import {
   type Species,
 } from '../../lib/data';
 import { megaStoneFor, regionalDex } from '../../lib/pokemon';
+import { url } from '../../lib/url';
 
 export function getStaticPaths() {
   const all = getSpecies();
@@ -50,11 +51,11 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
 <Base title={species.name} description={description} active="pokedex">
   <div class="bar">
     <nav aria-label="Breadcrumb" class="crumbs">
-      <a href="/">Pokédex</a> / Generation {ROMAN[species.generation]} / <span aria-current="page">{species.name}</span>
+      <a href={url('/')}>Pokédex</a> / Generation {ROMAN[species.generation]} / <span aria-current="page">{species.name}</span>
     </nav>
     <div class="pager">
-      {prev && <a class="pill" href={`/pokemon/${prev.slug}/`} rel="prev">‹ {dexNumber(prev.id)} {prev.name}</a>}
-      {next && <a class="pill" href={`/pokemon/${next.slug}/`} rel="next">{dexNumber(next.id)} {next.name} ›</a>}
+      {prev && <a class="pill" href={url(`/pokemon/${prev.slug}/`)} rel="prev">‹ {dexNumber(prev.id)} {prev.name}</a>}
+      {next && <a class="pill" href={url(`/pokemon/${next.slug}/`)} rel="next">{dexNumber(next.id)} {next.name} ›</a>}
     </div>
   </div>
 
@@ -74,7 +75,7 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
   <div id="overview" class="anchor" data-species={species.id}>
     {forms.map((f, i) => (
       <div data-form-panel={f.slug} hidden={i !== defaultIdx}>
-        <Hero species={species} form={f} displayName={formLabel(i)} flavor={flavor} />
+        <Hero species={species} form={f} displayName={formLabel(i)} flavor={flavor} primary={i === defaultIdx} />
       </div>
     ))}
   </div>
@@ -121,9 +122,9 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
           {megas.map((m) => (
             <span>
               {m.stone
-                ? <a href={`/items/${m.stone.slug}/`}>{m.stone.name}</a>
+                ? <a href={url(`/items/${m.stone.slug}/`)}>{m.stone.name}</a>
                 : m.form.slug === 'rayquaza-mega'
-                  ? <>Knowing <a href="/moves/dragon-ascent/">Dragon Ascent</a></>
+                  ? <>Knowing <a href={url('/moves/dragon-ascent/')}>Dragon Ascent</a></>
                   : 'Its Mega Stone'}
               {' → '}{m.form.formName}
             </span>

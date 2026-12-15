@@ -1,55 +1,132 @@
 # Pokédex
 
-A Pokédex website with seen / caught / favorite tracking, being rebuilt from
-scratch. The plan, design decisions and progress are in
-[design/PLAN.md](design/PLAN.md). The approved mockups are in
-[design/mockups/](design/mockups/).
+A Pokédex website with seen / caught / favorite tracking. Every Pokémon,
+move, ability, item and type gets its own page, and the home page is a
+grid for tracking your progress. All data comes from
+[PokeAPI](https://pokeapi.co).
 
-## Status
+- **Pokédex (home):** all 1,025 species. Mark each one seen, caught or
+  favorite. Filter by name, ability, status, type and generation. Totals
+  and per-generation counts. Export and import your progress.
+- **Pokémon pages:** forms and Megas as tabs, base stats with Lv 50 / 100
+  ranges, type defenses, evolutions, moves per game, locations, Pokédex
+  entries and sprites.
+- **Stats:** one sortable table of every Pokémon, forms optional.
+- **Types:** the type chart, a dual-type checker, and a page per type.
+- **Moves, Abilities, Items:** a searchable list of each, and a page for
+  every entry (who learns a move in each game, who has an ability, what an
+  item does and who holds it).
+- **Search:** the box in the nav bar finds anything. Press `/` to focus it.
 
-- Design: approved.
-- Data pipeline: done. See below.
-- Website: home grid with tracking, Pokémon pages and the database pages
-  (stats, types, moves, abilities, items) are done (Phases 2-5). Phase 6,
-  finishing (accessibility, speed, hosting, docs), comes next. The previous
-  site is available at the git tag `v1-legacy`:
+## Running it
 
-  ```bash
-  git worktree add ../pokemon-v1 v1-legacy
-  ```
-
-## Running the site
-
-Needs Node.js (LTS or newer).
+Needs Node.js 22.23 or newer.
 
 ```bash
 npm install
-npm run dev      # http://127.0.0.1:5500
-npm run build    # static site in dist/
+npm run dev      # http://127.0.0.1:5500, live reload
+npm test         # unit tests (storage, migration, page helpers)
 npm run check    # type-check
-npm test         # storage / migration tests
+npm run build    # static site in dist/ (about 4,200 pages, ~15 s)
+npm run preview  # serve dist/
 ```
 
-The dev server must use `127.0.0.1:5500`, the address the old site ran at,
-so it can find the progress the old site saved in your browser. Stop VS Code
-Live Server first if it is running; Astro refuses to start on any other port.
+The dev server always uses `127.0.0.1:5500` and refuses any other port.
+That's where the old version of the site ran (under VS Code Live Server),
+and browsers keep saved progress per address, so the same address lets the
+new site find and migrate it. Stop Live Server before `npm run dev`.
 
-`/design-system/` shows every shared component.
+`/design-system/` shows every shared component and the colour tokens.
 
-## Data pipeline
+## Your saved progress
 
-All data comes from [PokeAPI](https://pokeapi.co). It is built by Python 3
-and needs `requests`.
+Progress is saved in your browser's `localStorage` under one key,
+`pokedex.v2`:
+
+```json
+{ "version": 2, "seen": [1, 4], "caught": [1], "favorites": [25], "prefs": {} }
+```
+
+The numbers are national Pokédex numbers. The first time the site loads, it
+moves anything the old site saved (`pokemonProgress`, `pokemonFavoritesV1`,
+`selectedRegions`, `selectedTypesV1`) into this key. The old keys are left
+in place as a backup.
+
+**Moving to another address** (for example the hosted site): browsers
+don't share saved data between addresses. Use **Export** on the home page
+where your progress is, then **Import** on the new site. Import accepts
+files from this site and from the old one, and can replace or merge.
+
+## Hosting
+
+`npm run build` writes a plain static site to `dist/`. Any static host
+works. To serve it below a sub-path, build with the base path set:
 
 ```bash
-python -m pipeline.build      # fetch (cached) and write data/
-python -m pipeline.validate   # check completeness and references
+SITE_BASE=/Poke-Website/ npm run build
 ```
 
-- Responses are cached in `pipeline/.cache/`, so reruns only download what's
-  new.
-- `python -m pipeline.build --limit 12 --out .scratch/data` makes a quick
-  test build.
-- `python -m pipeline.build --offline` uses the cache only.
+Every internal link goes through `url()` in `src/lib/url.ts`, so links
+pick up the base path.
 
-Full documentation will be written once the site is built.
+`.github/workflows/pages.yml` deploys to GitHub Pages
+(`https://sylassloan.github.io/Poke-Website/`) on every push to `main`. It
+needs a one-time setup: in the repository's **Settings → Pages**, set
+**Source** to **GitHub Actions**.
+
+## Updating the data
+
+The site reads the JSON in `data/`, which is committed. A Python pipeline
+rebuilds it from PokeAPI. It needs Python 3 and `requests`.
+
+```bash
+python -m pipeline.build       # fetch from PokeAPI (cached) and write data/
+python -m pipeline.validate    # check counts, references and known values
+```
+
+- Responses are cached in `pipeline/.cache/` (not committed), so a rerun
+  only downloads what is new. `--offline` uses the cache only.
+- `python -m pipeline.build --limit 12 --out .scratch/data` makes a quick
+  small build for testing.
+- Data comes only from PokeAPI. Don't scrape other Pokémon sites.
+
+## How the code is organised
+
+```text
+pipeline/            Python: PokeAPI client with cache, transform, validate
+data/                the normalized dataset the site is built from
+src/
+  layouts/Base.astro shared page shell (head, nav)
+  components/        TypeBadge, Card, DataTable, Tabs, StatBar, Nav (search)…
+  components/pokemon/ sections of a Pokémon page
+  pages/             one file per route; [slug].astro files make one page per entry
+  lib/
+    data.ts          loads data/ at build time and joins it
+    storage.ts       pokedex.v2 storage, migration, import / export
+    pokemon.ts       stat ranges, type defenses, evolution text, TM labels…
+    moves-render.ts  move tables on Pokémon pages (build time and in the browser)
+    learners-render.ts  "Learned by" lists on move pages
+    effect-text.ts   renders PokeAPI's markdown effect texts
+    url.ts           internal links with the base path
+  styles/global.css  design tokens and shared styles
+tests/               node:test unit tests
+design/              plan, decisions and the approved mockups
+```
+
+Pokémon and move pages hold every game's move lists. Rendering all of
+them as HTML would make the site about 100 MB larger. Instead, each page
+embeds a compact JSON payload, renders the first game at build time, and
+renders other games in the browser when you pick them.
+
+The design (the "Field Guide" colours, type, spacing and components) and
+the reasoning behind the main decisions are in
+[design/PLAN.md](design/PLAN.md).
+
+## The old site
+
+The first version of the site, with its own data scripts, is kept at the
+git tag `v1-legacy`:
+
+```bash
+git worktree add ../pokemon-v1 v1-legacy
+```

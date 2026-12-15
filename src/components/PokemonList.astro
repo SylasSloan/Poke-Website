@@ -4,6 +4,7 @@
 import DataTable from './DataTable.astro';
 import TypeBadge from './TypeBadge.astro';
 import type { FormEntry } from '../lib/data';
+import { url } from '../lib/url';
 
 interface Row { entry: FormEntry; note?: string; noteHidden?: boolean }
 interface Props { rows: Row[]; noteLabel?: string }
@@ -27,7 +28,7 @@ const { rows, noteLabel } = Astro.props;
               <span><span class="nm">{e.species.name}</span>{e.formLabel && <span class="form">{e.formLabel}</span>}</span>
             </a>
           </td>
-          <td><span class="types">{e.form.types.map((t) => <TypeBadge type={t} size="sm" href={`/types/${t}/`} />)}</span></td>
+          <td><span class="types">{e.form.types.map((t) => <TypeBadge type={t} size="sm" href={url(`/types/${t}/`)} />)}</span></td>
           {noteLabel && <td>{noteHidden ? <span class="hidden-tag">{note}</span> : note}</td>}
         </tr>
       ))}

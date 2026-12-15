@@ -6,6 +6,7 @@ import Base from '../layouts/Base.astro';
 import TypeBadge from '../components/TypeBadge.astro';
 import { getSpecies, getAbilities, defaultForm, dexNumber } from '../lib/data';
 import { TYPES, TYPE_COLOR, isType } from '../lib/types';
+import { url } from '../lib/url';
 
 const GEN_REGION: Record<number, string> = {
   1: 'Kanto', 2: 'Johto', 3: 'Hoenn', 4: 'Sinnoh', 5: 'Unova',
@@ -100,7 +101,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
               </div>
               <div class="body">
                 <span class="label num">{dexNumber(c.id)}</span>
-                <a class="name" href={`/pokemon/${c.slug}/`}>{c.name}</a>
+                <a class="name" href={url(`/pokemon/${c.slug}/`)}>{c.name}</a>
                 <span class="types">{c.types.map((t) => <TypeBadge type={t} size="sm" />)}</span>
                 <span class="marks">
                   <button type="button" class="mark" data-act="seen" aria-pressed="false" aria-label={`Seen ${c.name}`}>Seen</button>

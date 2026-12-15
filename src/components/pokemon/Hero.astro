@@ -6,14 +6,17 @@ import type { Pokemon, Species } from '../../lib/data';
 import { dexNumber, getAbilities } from '../../lib/data';
 import { TYPE_COLOR, isType } from '../../lib/types';
 import { formatHeight, formatWeight, evYieldText, growthRateName, genderText, eggGroupName } from '../../lib/pokemon';
+import { url } from '../../lib/url';
 
 interface Props {
   species: Species;
   form: Pokemon;
   displayName: string;
   flavor: string | null;
+  /** The form shown on load: its art is the page's largest image, so fetch it first. */
+  primary?: boolean;
 }
-const { species, form, displayName, flavor } = Astro.props;
+const { species, form, displayName, flavor, primary = false } = Astro.props;
 const abilityName = new Map(getAbilities().map((a) => [a.slug, a.name]));
 const first = form.types[0];
 const tint = isType(first) ? `${TYPE_COLOR[first]}22` : 'var(--table-head)';
@@ -23,7 +26,8 @@ const num = String(species.id).padStart(4, '0');
   <div class="top">
     <figure class="art" style={`background: ${tint}`}>
       {form.art
-        ? <img src={form.art} data-normal={form.art} data-shiny={form.artShiny ?? undefined} alt={`${displayName} official artwork`} width="240" height="240" />
+        ? <img src={form.art} data-normal={form.art} data-shiny={form.artShiny ?? undefined} alt={`${displayName} official artwork`} width="240" height="240"
+            fetchpriority={primary ? 'high' : undefined} loading={primary ? undefined : 'lazy'} />
         : <span class="muted">No artwork</span>}
       {form.artShiny && (
         <button type="button" class="shiny" aria-pressed="false" data-shiny-toggle>✦ Shiny</button>
@@ -32,7 +36,7 @@ const num = String(species.id).padStart(4, '0');
     <div class="intro">
       <div class="kicker">{dexNumber(species.id)}{species.genus && ` · ${species.genus}`}</div>
       <h1>{displayName}</h1>
-      <div class="types">{form.types.map((t) => <TypeBadge type={t} href={`/types/${t}/`} />)}</div>
+      <div class="types">{form.types.map((t) => <TypeBadge type={t} href={url(`/types/${t}/`)} />)}</div>
       {flavor && <p class="flavor">{flavor}</p>}
       <div class="track" data-track-group>
         <button type="button" class="mark" data-track="seen" aria-pressed="false">Seen</button>
@@ -51,7 +55,7 @@ const num = String(species.id).padStart(4, '0');
         <tr><th scope="row">Weight</th><td>{formatWeight(form.weight)}</td></tr>
         <tr><th scope="row">Abilities</th><td>
           {form.abilities.map((a, i) => (
-            <span class="ability">{i > 0 && <br />}<a href={`/abilities/${a.slug}/`}>{abilityName.get(a.slug) ?? a.slug}</a>{a.hidden && <span class="muted"> (hidden)</span>}</span>
+            <span class="ability">{i > 0 && <br />}<a href={url(`/abilities/${a.slug}/`)}>{abilityName.get(a.slug) ?? a.slug}</a>{a.hidden && <span class="muted"> (hidden)</span>}</span>
           ))}
         </td></tr>
       </tbody></table>

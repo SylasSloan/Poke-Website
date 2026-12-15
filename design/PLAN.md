@@ -122,6 +122,27 @@ the design system. Every page board imports `Nav.dc.html`.
     Scarlet/Violet's "This move can't be used…" placeholder is skipped for
     the newest real description (134 moves). `validate` checks both.
   - 27 tests. Build: 4,225 pages, ~12 s, 163 MB; no broken internal links.
+- **2026-12-15:** Phase 6 (finish), all but going live.
+  - Lighthouse (Edge, mobile) on home, a Pokémon page, stats, types, a type,
+    moves, a move, abilities, items and an item: accessibility, best
+    practices and SEO 100 on all; performance 84-100.
+  - Fixes from it: favicon (every page logged a 404); type-defense cells now
+    carry visually hidden text, not aria-label on a span; the open form's
+    artwork loads first (fetchpriority) with a preconnect to the sprite host
+    (Charizard 74 → 92); sortable tables tint the sorted column through a
+    `<col>` rather than every cell; the stats page no longer refilters on
+    load.
+  - Remaining cost is layout of the 1,922-row items table (~1.5 s at 4×
+    CPU throttling, ~0.4 s on a normal machine). Acceptable for now.
+  - Base path: every internal link goes through `src/lib/url.ts`;
+    `SITE_BASE=/Poke-Website/` builds for GitHub Pages. Checked: all links
+    in a base-path build resolve.
+  - Hosting: `.github/workflows/pages.yml` (check, test, build, deploy on
+    push to `main`). **Not live yet:** it needs Settings → Pages → Source
+    "GitHub Actions", and `redesign` merged to `main`. Both are the user's
+    call. On the new address, progress moves over with Export / Import.
+  - README rewritten from scratch. The old code was already removed (tag
+    `v1-legacy`); the editor recommendation for Live Server was dropped.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
@@ -149,4 +170,4 @@ the design system. Every page board imports `Nav.dc.html`.
 4. **Pokémon pages.**
 5. **Database pages** — stats, types, moves, abilities, items.
 6. **Finish** — accessibility and speed checks, hosting, docs rewritten from
-   scratch, old code removed.
+   scratch, old code removed. Done except switching hosting on.

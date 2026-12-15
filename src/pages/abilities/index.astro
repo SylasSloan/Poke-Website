@@ -3,6 +3,7 @@
 import Base from '../../layouts/Base.astro';
 import DataTable from '../../components/DataTable.astro';
 import { getAbilities, abilityHolders } from '../../lib/data';
+import { url } from '../../lib/url';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const abilities = getAbilities().filter((a) => a.isMainSeries).sort((a, b) => a.name.localeCompare(b.name));
@@ -32,7 +33,7 @@ const abilities = getAbilities().filter((a) => a.isMainSeries).sort((a, b) => a.
       <tbody>
         {abilities.map((a) => (
           <tr data-text={`${a.name} ${a.shortEffect ?? ''} ${a.flavor ?? ''}`.toLowerCase()}>
-            <td class="name"><a href={`/abilities/${a.slug}/`}>{a.name}</a></td>
+            <td class="name"><a href={url(`/abilities/${a.slug}/`)}>{a.name}</a></td>
             <td class="desc">{a.flavor ?? a.shortEffect ?? ''}</td>
             <td class="n">{new Set(abilityHolders(a.slug).map((h) => h.entry.species.id)).size}</td>
             <td class="n" data-value={a.generation ?? 99}>{a.generation ? ROMAN[a.generation] : '—'}</td>

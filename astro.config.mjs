@@ -11,4 +11,8 @@ export default defineConfig({
   // Astro's own `server` block has no such option; it is set on Vite.
   vite: { server: { strictPort: true }, preview: { strictPort: true } },
   output: 'static',
+  // Hosting below a sub-path (GitHub Pages serves /<repo>/): build with
+  // SITE_BASE=/Poke-Website/ and every link goes through src/lib/url.ts.
+  base: process.env.SITE_BASE || '/',
+  site: process.env.SITE_URL || undefined,
 });

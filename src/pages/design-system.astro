@@ -9,6 +9,7 @@ import Tabs from '../components/Tabs.astro';
 import DataTable from '../components/DataTable.astro';
 import { TYPES } from '../lib/types';
 import { getMoves } from '../lib/data';
+import { url } from '../lib/url';
 
 const sample = ['flamethrower', 'aerial-ace', 'scary-face', 'dragon-claw', 'heat-wave']
   .map((slug) => getMoves().find((m) => m.slug === slug))
@@ -53,7 +54,7 @@ const stats = [['HP', 78], ['Attack', 84], ['Defense', 78], ['Sp. Atk', 109], ['
         <tbody>
           {sample.map((m) => (
             <tr>
-              <td><a href={`/moves/${m.slug}/`}><strong>{m.name}</strong></a></td>
+              <td><a href={url(`/moves/${m.slug}/`)}><strong>{m.name}</strong></a></td>
               <td data-value={m.type}><TypeBadge type={m.type} size="sm" /></td>
               <td class="c"><CategoryIcon category={m.category} /></td>
               <td class:list={['n', { empty: m.power == null }]}>{m.power ?? '—'}</td>

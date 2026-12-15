@@ -14,6 +14,7 @@ export function getStaticPaths() {
 }
 
 import { effectHtml } from '../../lib/effect-text';
+import { url } from '../../lib/url';
 const { move } = Astro.props as { move: Move };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const TARGET: Record<string, string> = {
@@ -39,12 +40,12 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
 const description = move.flavor ?? move.shortEffect ?? '';
 ---
 <Base title={move.name} active="moves" description={`${move.name}: ${move.shortEffect ?? 'move'} Every Pokémon that learns it, by game.`}>
-  <nav aria-label="Breadcrumb" class="crumbs"><a href="/moves/">Moves</a> / <span aria-current="page">{move.name}</span></nav>
+  <nav aria-label="Breadcrumb" class="crumbs"><a href={url('/moves/')}>Moves</a> / <span aria-current="page">{move.name}</span></nav>
 
   <Card>
     <div class="title">
       <h1>{move.name}</h1>
-      <TypeBadge type={move.type} href={isType(move.type) ? `/types/${move.type}/` : undefined} />
+      <TypeBadge type={move.type} href={isType(move.type) ? url(`/types/${move.type}/`) : undefined} />
       {move.category && <span class="cat"><CategoryIcon category={move.category} showLabel /></span>}
     </div>
     {description && <p class="flavor">{description}</p>}

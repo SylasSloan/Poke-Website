@@ -2,6 +2,7 @@
 // Every page: document head, fonts, global styles and the shared nav.
 import Nav from '../components/Nav.astro';
 import '../styles/global.css';
+import { url } from '../lib/url';
 
 interface Props {
   title: string;
@@ -17,6 +18,8 @@ const { title, description = 'A Pokédex with seen, caught and favorite tracking
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title === 'Pokédex' ? title : `${title} · Pokédex`}</title>
     <meta name="description" content={description} />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="preconnect" href="https://raw.githubusercontent.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />

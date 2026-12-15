@@ -3,6 +3,7 @@
 import Base from '../../layouts/Base.astro';
 import DataTable from '../../components/DataTable.astro';
 import { getItems } from '../../lib/data';
+import { url } from '../../lib/url';
 
 const items = [...getItems()].sort((a, b) => a.name.localeCompare(b.name));
 // Most useful groups first; the long tail ("Other", "Mail") last.
@@ -40,7 +41,7 @@ const count = (g: string) => items.filter((i) => i.group === g).length;
         {items.map((i) => (
           <tr data-group={i.group} data-text={`${i.name} ${i.shortEffect ?? ''} ${i.flavor ?? ''}`.toLowerCase()}>
             <td class="name" data-value={i.name}>
-              <a href={`/items/${i.slug}/`}>
+              <a href={url(`/items/${i.slug}/`)}>
                 {i.sprite ? <img src={i.sprite} alt="" width="30" height="30" loading="lazy" /> : <span class="ph"></span>}
                 {i.name}
               </a>

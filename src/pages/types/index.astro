@@ -7,6 +7,7 @@ import TypeBadge from '../../components/TypeBadge.astro';
 import { typeChart } from '../../lib/data';
 import { TYPES, TYPE_COLOR, typeInk, typeName, typeAbbr } from '../../lib/types';
 import { multLabel } from '../../lib/pokemon';
+import { url } from '../../lib/url';
 
 const chart = typeChart();
 // Only the 18 battle types; the chart object also feeds the checker script.
@@ -76,10 +77,11 @@ const json = JSON.stringify(matrix);
   </Card>
 
   <script type="application/json" data-matrix set:html={json} />
-  <template data-badges>{TYPES.map((t) => <TypeBadge type={t} href={`/types/${t}/`} />)}</template>
+  <template data-badges>{TYPES.map((t) => <TypeBadge type={t} href={url(`/types/${t}/`)} />)}</template>
 </Base>
 
 <script>
+  import { url } from '../../lib/url';
   import { TYPES, typeName } from '../../lib/types';
   type Matrix = Record<string, Record<string, number>>;
   const M: Matrix = JSON.parse(document.querySelector('[data-matrix]')!.textContent!);
@@ -105,7 +107,7 @@ const json = JSON.stringify(matrix);
     summary.querySelector('[data-weak]')!.textContent = list(TYPES.filter((d) => row[d] === 0.5));
     summary.querySelector('[data-none]')!.textContent = list(TYPES.filter((d) => row[d] === 0));
     const link = summary.querySelector<HTMLAnchorElement>('[data-link]')!;
-    link.href = `/types/${current}/`;
+    link.href = url(`/types/${current}/`);
     link.textContent = `${typeName(current)} type page →`;
   };
   chart.addEventListener('click', (e) => {
@@ -117,7 +119,7 @@ const json = JSON.stringify(matrix);
   const a = document.getElementById('dt-a') as HTMLSelectElement;
   const b = document.getElementById('dt-b') as HTMLSelectElement;
   const groups = document.querySelector<HTMLElement>('[data-groups]')!;
-  const badge = (t: string) => document.querySelector<HTMLTemplateElement>('[data-badges]')!.content.querySelector(`a[href="/types/${t}/"]`)!.outerHTML;
+  const badge = (t: string) => document.querySelector<HTMLTemplateElement>('[data-badges]')!.content.querySelector(`a[href$="/types/${t}/"]`)!.outerHTML;
   const BANDS: [number, string, string][] = [
     [4, '4×', 'x4'], [2, '2×', 'x2'], [0.5, '½×', 'x12'], [0.25, '¼×', 'x14'], [0, '0×', 'x0'],
   ];

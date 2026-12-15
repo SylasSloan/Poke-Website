@@ -6,6 +6,7 @@ import TypeBadge from '../../components/TypeBadge.astro';
 import MoveList from '../../components/MoveList.astro';
 import { typeChart, allForms, isListedForm, getMoves } from '../../lib/data';
 import { TYPES, TYPE_COLOR, typeName, type TypeSlug } from '../../lib/types';
+import { url } from '../../lib/url';
 
 export function getStaticPaths() {
   return TYPES.map((t) => ({ params: { type: t }, props: { type: t } }));
@@ -33,7 +34,7 @@ const moves = getMoves().filter((m) => m.type === type).sort((a, b) => a.name.lo
 const species = new Set(mons.map((e) => e.species.id)).size;
 ---
 <Base title={`${name} type`} active="types" description={`${name}-type matchups, Pokémon and moves.`}>
-  <nav aria-label="Breadcrumb" class="crumbs"><a href="/types/">Type chart</a> / <span aria-current="page">{name}</span></nav>
+  <nav aria-label="Breadcrumb" class="crumbs"><a href={url('/types/')}>Type chart</a> / <span aria-current="page">{name}</span></nav>
 
   <header class="hero" style={`--tint: ${TYPE_COLOR[type]}`}>
     <div class="mark"><TypeBadge type={type} /></div>
@@ -54,7 +55,7 @@ const species = new Set(mons.map((e) => e.species.id)).size;
         {mu.groups.filter((g) => g.types.length).map((g) => (
           <div class="group">
             <div class="group-label"><span class:list={['chip', g.cls]}>{g.mult}</span>{g.label}</div>
-            <div class="group-types">{g.types.map((t) => <TypeBadge type={t} href={`/types/${t}/`} />)}</div>
+            <div class="group-types">{g.types.map((t) => <TypeBadge type={t} href={url(`/types/${t}/`)} />)}</div>
           </div>
         ))}
       </Card>
@@ -64,7 +65,7 @@ const species = new Set(mons.map((e) => e.species.id)).size;
   <Card>
     <div class="head">
       <h2 id="pokemon">{name} Pokémon</h2>
-      <a href="/stats/">See all in the stats table →</a>
+      <a href={url('/stats/')}>See all in the stats table →</a>
     </div>
     <ul class="mons">
       {mons.map((e) => (
