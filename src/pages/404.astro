@@ -1,0 +1,35 @@
+---
+// Not found. GitHub Pages serves dist/404.html for any missing address, so a
+// mistyped link still gets the nav, the search box and a way back.
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+import { url } from '../lib/url';
+
+const links: [string, string][] = [
+  ['Pokédex', '/'], ['Stats', '/stats/'], ['Type chart', '/types/'],
+  ['Moves', '/moves/'], ['Abilities', '/abilities/'], ['Items', '/items/'],
+];
+---
+<Base title="Page not found" description="This page doesn't exist.">
+  <Card>
+    <div class="kicker">404</div>
+    <h1>Page not found</h1>
+    <p class="lead">There's no page at this address. Search above (press <kbd>/</kbd>), or go to:</p>
+    <ul class="links">
+      {links.map(([label, path]) => <li><a class="pill" href={url(path)}>{label}</a></li>)}
+    </ul>
+  </Card>
+</Base>
+
+<style>
+  .kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: var(--accent-ink); }
+  h1 { margin: 4px 0 8px; }
+  .lead { margin: 0 0 var(--s4); color: var(--ink-soft); }
+  kbd { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; background: var(--paper); }
+  .links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .pill {
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line);
+    border-radius: var(--radius-pill); background: var(--surface); font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .pill:hover { border-color: var(--accent); color: var(--accent-ink); text-decoration: none; }
+</style>
