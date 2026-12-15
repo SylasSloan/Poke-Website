@@ -365,5 +365,14 @@ const fmt = (n: number) => n.toLocaleString('en-US');
   }
   .mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
   .empty { text-align: center; padding: var(--s6) 0; }
+  /* Phones: two cards a row instead of one, so the grid stays scannable. */
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .art { height: 92px; }
+    .body { padding: 8px 10px 10px; gap: 4px; }
+    .name { font-size: 16px; }
+    .marks { gap: 4px; }
+    .mark { padding: 0 4px; }
+  }
   [hidden] { display: none !important; }
 </style>
