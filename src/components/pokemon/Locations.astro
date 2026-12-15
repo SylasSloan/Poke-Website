@@ -1,0 +1,79 @@
+---
+// Where to find a form in each game, newest first. Raw encounters are merged
+// into one row per area and method (summarizeEncounters). Versions of one
+// game that share every row ("Red" and "Blue") share one table.
+import type { Pokemon } from '../../lib/data';
+import { getVersionGroups } from '../../lib/data';
+import { summarizeEncounters, versionNames, type EncounterRow } from '../../lib/pokemon';
+
+interface Props { form: Pokemon; displayName: string }
+const { form, displayName } = Astro.props;
+const groups = getVersionGroups();
+const vname = versionNames(groups);
+
+interface Block { label: string; rows: EncounterRow[] }
+const blocks: Block[] = [];
+for (const g of [...groups].sort((a, b) => b.order - a.order)) {
+  const per = g.versions
+    .filter((v) => form.encounters[v]?.length)
+    .map((v) => ({ v, rows: summarizeEncounters(form.encounters[v]) }));
+  // Group versions with identical tables, keeping version order.
+  const merged: { versions: string[]; rows: EncounterRow[]; key: string }[] = [];
+  for (const p of per) {
+    const key = JSON.stringify(p.rows);
+    const hit = merged.find((m) => m.key === key);
+    if (hit) hit.versions.push(p.v);
+    else merged.push({ versions: [p.v], rows: p.rows, key });
+  }
+  for (const m of merged) {
+    blocks.push({ label: m.versions.map((v) => vname.get(v) ?? v).join(' · '), rows: m.rows });
+  }
+}
+---
+{blocks.length === 0
+  ? <p class="muted none">No wild encounters are recorded for {displayName}. It may only be obtained by evolving, breeding, trading or an in-battle change.</p>
+  : (
+    <div class="games">
+      {blocks.map((b, i) => (
+        <details open={i === 0}>
+          <summary><span>{b.label}</span><span class="count muted">{b.rows.length} {b.rows.length === 1 ? 'place' : 'places'}</span></summary>
+          <div class="frame">
+            <table>
+              <thead><tr>
+                <th scope="col">Location</th><th scope="col">Method</th>
+                <th scope="col" class="n">Levels</th><th scope="col" class="n">Chance</th><th scope="col">Conditions</th>
+              </tr></thead>
+              <tbody>
+                {b.rows.map((r) => (
+                  <tr><td class="area">{r.area}</td><td>{r.method}</td><td class="n">{r.levels}</td><td class="n">{r.chance}</td><td class="muted">{r.conditions}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      ))}
+    </div>
+  )}
+
+<style>
+  .none { margin: 0; }
+  .games { display: flex; flex-direction: column; gap: var(--s2); }
+  details { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-inner); overflow: hidden; }
+  summary {
+    display: flex; justify-content: space-between; gap: var(--s3); padding: 10px 14px; cursor: pointer;
+    font-weight: 700; background: var(--surface);
+  }
+  summary:hover { background: #fbf9f5; }
+  details[open] summary { border-bottom: 1px solid var(--line); }
+  .count { font-size: 13px; font-weight: 600; }
+  .frame { overflow-x: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  th {
+    text-align: left; padding: 8px 10px; background: var(--table-head); border-bottom: 1px solid var(--line);
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+  }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); }
+  tbody tr:last-child td { border-bottom: 0; }
+  .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .area { font-weight: 600; }
+</style>

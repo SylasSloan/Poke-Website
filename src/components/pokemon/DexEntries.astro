@@ -1,0 +1,33 @@
+---
+// Every English Pokédex entry, newest first; games with the same text share a row.
+import type { Species } from '../../lib/data';
+import { getVersionGroups } from '../../lib/data';
+import { versionNames } from '../../lib/pokemon';
+
+interface Props { species: Species }
+const { species } = Astro.props;
+const vname = versionNames(getVersionGroups());
+const entries = [...species.flavor].reverse().map((f) => ({
+  games: f.versions.map((v) => vname.get(v) ?? v).join(' · '),
+  text: f.text.replace(/\s+/g, ' ').trim(),
+}));
+---
+{entries.length === 0
+  ? <p class="muted">No Pokédex entries yet.</p>
+  : (
+    <table class="entries"><tbody>
+      {entries.map((e) => <tr><th scope="row">{e.games}</th><td>{e.text}</td></tr>)}
+    </tbody></table>
+  )}
+
+<style>
+  .entries { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  th, td { padding: 10px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  tr:last-child th, tr:last-child td { border-bottom: 0; }
+  th { width: 28%; padding-right: var(--s4); text-align: left; font-weight: 700; color: var(--muted); }
+  td { line-height: 1.55; color: var(--ink-soft); }
+  @media (max-width: 640px) {
+    tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+    th, td { display: block; width: auto; padding: 2px 0; border: 0; }
+  }
+</style>

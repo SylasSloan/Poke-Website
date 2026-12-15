@@ -82,6 +82,26 @@ the design system. Every page board imports `Nav.dc.html`.
   - Dev server pinned to `127.0.0.1:5500` with `strictPort`. VS Code Live
     Server was still holding 5500, so the user must stop it before running
     the new site (needed for migration).
+- **2026-12-15:** Phase 4 built (not yet tried in a browser by the user).
+  - `/pokemon/<slug>/` for all 1,025 species (`src/pages/pokemon/[slug].astro`).
+    Forms are tabs (`?form=` in the URL); every form-specific block is
+    prerendered per form and toggled.
+  - Sections: hero (art + shiny toggle, tracking buttons on `pokedex.v2`),
+    Pokédex data / training / breeding, base stats with Lv 50/100 min–max,
+    real regional dex numbers, type defenses, evolution tree (branches) with
+    Mega stones, moves, locations, dex entries, sprites.
+  - Moves: each page embeds a compact JSON of its forms' learnsets;
+    `src/lib/moves-render.ts` renders the first tab at build time and the rest
+    in the browser. Prerendering every game would have been ~100 MB of HTML.
+  - Pure helpers in `src/lib/pokemon.ts`; 10 more tests in
+    `tests/pokemon.test.ts` (22 total).
+  - Phase 1 follow-ups resolved: TM labels padded per game (TM001 in
+    Scarlet/Violet and Legends Z-A); Japan-only Red/Green and Blue get no
+    move tabs; encounter versions get readable names; regional dex uses real
+    numbers. Mega Rayquaza has no stone (Dragon Ascent) and says so.
+  - Build: ~10 s, 89 MB total (avg ~87 KB a page; Magikarp's locations make
+    it the largest at ~500 KB). Fine for static hosting with compression.
+  - Links to `/moves/`, `/abilities/`, `/items/`, `/types/` pages 404 until Phase 5.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

@@ -1,0 +1,48 @@
+---
+// Damage a form takes from each attacking type: 18 cells under 3-letter headers.
+import TypeBadge from '../TypeBadge.astro';
+import { typeChart } from '../../lib/data';
+import { TYPES, typeName } from '../../lib/types';
+import { typeDefenses, multLabel } from '../../lib/pokemon';
+
+interface Props { types: string[] }
+const { types } = Astro.props;
+const cells = typeDefenses(typeChart(), TYPES, types);
+const look = (m: number) => (m === 0 ? 'x0' : m === 0.25 ? 'x14' : m === 0.5 ? 'x12' : m === 2 ? 'x2' : m === 4 ? 'x4' : 'x1');
+const words = (m: number) => (m === 1 ? 'normal damage' : `${multLabel(m)}× damage`);
+---
+<ul class="defs">
+  {cells.map((c) => (
+    <li>
+      <TypeBadge type={c.type} size="abbr" href={`/types/${c.type}/`} />
+      <span class:list={['cell', look(c.mult)]} aria-label={`${typeName(c.type)}: ${words(c.mult)}`}>{multLabel(c.mult)}</span>
+    </li>
+  ))}
+</ul>
+<div class="legend" aria-hidden="true">
+  <span><i class="x0"></i>0×</span>
+  <span><i class="x14"></i>¼×</span>
+  <span><i class="x12"></i>½×</span>
+  <span><i class="x2"></i>2×</span>
+  <span><i class="x4"></i>4×</span>
+  <span>Blank = normal damage</span>
+</div>
+
+<style>
+  .defs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+  .defs li { display: flex; flex-direction: column; gap: 3px; }
+  .defs li :global(.type-badge) { width: auto; }
+  .cell {
+    display: flex; align-items: center; justify-content: center; height: 34px; border-radius: 6px;
+    font-size: 15px; font-weight: 800; background: var(--paper);
+  }
+  .x0 { background: var(--dmg-0); color: #fff; }
+  .x14 { background: var(--dmg-quarter); color: #fff; }
+  .x12 { background: var(--dmg-half); color: var(--ink); }
+  .x2 { background: var(--dmg-2); color: var(--ink); }
+  .x4 { background: var(--dmg-4); color: #fff; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; }
+  @media (max-width: 640px) { .defs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+</style>

@@ -1,0 +1,61 @@
+---
+// One node of an evolution chain and, to its right, each branch it evolves into.
+// Recursive: a linear chain draws in a row, a branching one (Eevee) stacks.
+import type { EvoNode } from '../../lib/data';
+import { speciesNamed, defaultForm, dexNumber, itemNamed, moveNamed } from '../../lib/data';
+import { evoConditions, titleCase } from '../../lib/pokemon';
+
+interface Props { node: EvoNode; current: string }
+const { node, current } = Astro.props;
+const sp = speciesNamed(node.species);
+const sprite = sp ? defaultForm(sp).sprite : null;
+const names = {
+  item: (s: string) => itemNamed(s)?.name ?? titleCase(s),
+  move: (s: string) => moveNamed(s)?.name ?? titleCase(s),
+  species: (s: string) => speciesNamed(s)?.name ?? titleCase(s),
+};
+---
+<div class="evo-node">
+  <a class:list={['mon', { current: node.species === current }]} href={`/pokemon/${node.species}/`}
+    aria-current={node.species === current ? 'page' : undefined}>
+    {sprite ? <img src={sprite} alt="" width="72" height="72" loading="lazy" /> : <span class="ph"></span>}
+    <span class="num">{sp ? dexNumber(sp.id) : ''}</span>
+    <span class="name">{sp?.name ?? titleCase(node.species)}</span>
+  </a>
+  {node.evolvesTo.length > 0 && (
+    <div class:list={['branches', { many: node.evolvesTo.length > 1 }]}>
+      {node.evolvesTo.map((child) => (
+        <div class="branch">
+          <span class="how"><span class="arrow" aria-hidden="true">→</span><span>{evoConditions(child.details, names) || 'Evolves'}</span></span>
+          <Astro.self node={child} current={current} />
+        </div>
+      ))}
+    </div>
+  )}
+</div>
+
+<style>
+  .evo-node { display: flex; align-items: center; gap: 16px; }
+  .branches { display: flex; flex-direction: column; gap: 12px; }
+  .branches.many { padding-left: 12px; border-left: 1px dashed var(--line); }
+  .branch { display: flex; align-items: center; gap: 16px; }
+  .mon {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 14px; min-width: 112px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-decoration: none;
+  }
+  .mon:hover { border-color: var(--accent); text-decoration: none; }
+  .mon.current { border-color: var(--accent); background: var(--accent-soft); }
+  .mon img { image-rendering: pixelated; }
+  .ph { width: 72px; height: 72px; border-radius: 12px; background: var(--table-head); }
+  .num { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .name { font-family: var(--font-head); font-weight: 900; font-size: 17px; color: var(--ink); }
+  .how {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 150px;
+    font-size: 12px; font-weight: 700; color: var(--muted); text-align: center;
+  }
+  .arrow { font-size: 20px; color: var(--accent); line-height: 1; }
+  @media (max-width: 640px) {
+    .evo-node, .branch { flex-direction: column; align-items: flex-start; }
+    .arrow { transform: rotate(90deg); }
+  }
+</style>

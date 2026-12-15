@@ -1,0 +1,59 @@
+---
+// Game sprites by generation, normal and shiny. Images load lazily.
+import type { Pokemon } from '../../lib/data';
+import { getVersionGroups } from '../../lib/data';
+import { versionNames, titleCase } from '../../lib/pokemon';
+
+interface Props { form: Pokemon; displayName: string }
+const { form, displayName } = Astro.props;
+const groups = getVersionGroups();
+const vg = new Map(groups.map((g) => [g.slug, g.name]));
+const vn = versionNames(groups);
+// Sprite keys are version groups ("red-blue"), versions ("gold") or other sets.
+const label = (key: string) => vg.get(key) ?? vn.get(key) ?? titleCase(key);
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const gens = Object.entries(form.spritesByGen)
+  .map(([g, sets]) => ({
+    gen: Number(g),
+    sets: Object.entries(sets).filter(([, s]) => s.normal || s.shiny).map(([k, s]) => ({ label: label(k), ...s })),
+  }))
+  .filter((g) => g.sets.length)
+  .sort((a, b) => a.gen - b.gen);
+---
+{gens.length === 0
+  ? <p class="muted">No game sprites for {displayName}.</p>
+  : (
+    <div class="gens">
+      {gens.map((g) => (
+        <div class="gen">
+          <h3>Generation {ROMAN[g.gen] ?? g.gen}</h3>
+          <ul class="sets">
+            {g.sets.map((s) => (
+              <li>
+                <div class="pair">
+                  {s.normal && <img src={s.normal} alt={`${displayName}, ${s.label}`} width="96" height="96" loading="lazy" />}
+                  {s.shiny && <img src={s.shiny} alt={`Shiny ${displayName}, ${s.label}`} width="96" height="96" loading="lazy" />}
+                </div>
+                <span>{s.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p class="muted note">Left: normal. Right: shiny (from Generation II on).</p>
+    </div>
+  )}
+
+<style>
+  .gens { display: flex; flex-direction: column; gap: var(--s5); }
+  .gen { display: flex; flex-direction: column; gap: var(--s3); }
+  .sets { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }
+  .sets li {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: var(--radius-inner); font-size: 12px; font-weight: 600; color: var(--muted);
+    text-align: center; max-width: 220px;
+  }
+  .pair { display: flex; }
+  .pair img { image-rendering: pixelated; }
+  .note { margin: 0; font-size: 13px; }
+</style>

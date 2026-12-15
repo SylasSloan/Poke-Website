@@ -24,4 +24,7 @@ const { as: Tag = 'section', title, padded = true, class: extra } = Astro.props;
     min-width: 0;
   }
   .padded { padding: var(--s5); }
+  /* Flex children default to min-width: auto, which lets a wide table stretch
+     the page; 0 makes them shrink so the table scrolls inside its own frame. */
+  .card > :global(*) { min-width: 0; }
 </style>

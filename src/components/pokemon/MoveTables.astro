@@ -1,0 +1,136 @@
+---
+// The Moves section: generation tabs, game tabs, then the level-up table beside
+// TM / egg / tutor tables. The first view is prerendered; switching form, gen
+// or game re-renders from the JSON payload embedded below (moves-render.ts).
+import type { MovesPayload } from '../../lib/moves-render';
+import { renderMoves } from '../../lib/moves-render';
+
+interface Props { payload: MovesPayload; form: string }
+const { payload, form } = Astro.props;
+const first = renderMoves(payload, form);
+// JSON inside <script>: escape "<" so "</script>" in data can never end the tag.
+const json = JSON.stringify(payload).replace(/</g, '\\u003c');
+---
+<div class="moves" data-moves data-form={form} data-game={first.game?.slug ?? ''}>
+  <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="cat-physical" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#d9480f" /><path d="M11 4l1.6 4.4L17 7l-2.6 3.6L18 13l-4.5.4L13 18l-2-3.6L9 18l-.5-4.6L4 13l3.6-2.4L5 7l4.4 1.4z" fill="#ffd8a8" /></symbol>
+    <symbol id="cat-special" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#3b5bdb" /><circle cx="11" cy="11" r="6" fill="none" stroke="#dbe4ff" stroke-width="2" /><circle cx="11" cy="11" r="2.2" fill="#dbe4ff" /></symbol>
+    <symbol id="cat-status" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#5c677d" /><path d="M11 4a7 7 0 0 1 0 14z" fill="#e9ecef" /></symbol>
+  </svg>
+  <div role="tablist" aria-label="Generation" class="gen-tabs" data-gen-tabs set:html={first.gens} />
+  <div class="game-row">
+    <div role="tablist" aria-label="Game" class="game-tabs" data-game-tabs set:html={first.games} />
+    <span class="muted hint">Moves differ by game, so each game gets its own tab.</span>
+  </div>
+  <div role="tabpanel" aria-live="polite" data-moves-body set:html={first.body} />
+  <p class="key">“Evo” = learned when it evolves. “—” = no value. “∞” = never misses. Click any move for its page and every Pokémon that learns it.</p>
+  <script type="application/json" data-moves-json set:html={json} />
+</div>
+
+<script>
+  import { renderMoves, renderGameTabs, gamesFor, formGames, renderGame, defaultGame, type MovesPayload } from '../../lib/moves-render';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-moves]')) {
+    const payload: MovesPayload = JSON.parse(root.querySelector('[data-moves-json]')!.textContent!);
+    const genTabs = root.querySelector<HTMLElement>('[data-gen-tabs]')!;
+    const gameTabs = root.querySelector<HTMLElement>('[data-game-tabs]')!;
+    const body = root.querySelector<HTMLElement>('[data-moves-body]')!;
+
+    const show = (form: string, game?: string) => {
+      const r = renderMoves(payload, form, game);
+      genTabs.innerHTML = r.gens;
+      gameTabs.innerHTML = r.games;
+      body.innerHTML = r.body;
+      root.dataset.form = form;
+      root.dataset.game = r.game?.slug ?? '';
+    };
+    const pickGen = (gen: number) => {
+      // Opening a generation shows its newest game that has a level-up list.
+      const form = root.dataset.form!;
+      const list = gamesFor(payload, form).filter((g) => g.gen === gen);
+      show(form, defaultGame(list, formGames(payload, form))?.slug);
+    };
+    const pickGame = (slug: string) => {
+      const form = root.dataset.form!;
+      const list = gamesFor(payload, form);
+      const g = list.find((x) => x.slug === slug);
+      if (!g) return;
+      gameTabs.innerHTML = renderGameTabs(list, g.gen, slug);
+      body.innerHTML = renderGame(payload, formGames(payload, form)[slug]);
+      root.dataset.game = slug;
+    };
+
+    // Clicks and arrow keys on either tab row.
+    const wire = (list: HTMLElement, pick: (btn: HTMLButtonElement) => void) => {
+      list.addEventListener('click', (e) => {
+        const btn = (e.target as Element).closest<HTMLButtonElement>('[role="tab"]');
+        if (btn) pick(btn);
+      });
+      list.addEventListener('keydown', (e) => {
+        const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+        const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+        if (i < 0) return;
+        const n = tabs.length;
+        const next = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n
+          : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+        if (next < 0) return;
+        e.preventDefault();
+        pick(tabs[next]);
+        // The row was re-rendered: focus the new copy of the chosen tab.
+        list.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+      });
+    };
+    wire(genTabs, (b) => pickGen(Number(b.dataset.gen)));
+    wire(gameTabs, (b) => pickGame(b.dataset.game!));
+
+    // The page's form tabs announce changes; keep the same game if the new form has it.
+    document.addEventListener('formchange', (e) => {
+      show((e as CustomEvent<string>).detail, root.dataset.game);
+    });
+  }
+</script>
+
+<style>
+  .sprite { position: absolute; }
+  .moves { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+  .moves > * { min-width: 0; }
+  .gen-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); }
+  .gen-tabs :global([role='tab']) {
+    min-height: 44px; padding: 0 14px; border: 0; background: transparent; cursor: pointer;
+    font: inherit; font-size: 15px; font-weight: 600; color: var(--ink-soft);
+  }
+  .gen-tabs :global([aria-selected='true']) { color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+  .game-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+  .game-tabs { display: inline-flex; flex-wrap: wrap; gap: var(--s1); padding: var(--s1); background: var(--table-head); border-radius: var(--radius-card); }
+  .game-tabs :global([role='tab']) {
+    min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--radius-pill); cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: transparent;
+  }
+  .game-tabs :global([aria-selected='true']) { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(29, 36, 51, 0.14); }
+  .hint { font-size: 13px; }
+  .key { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Table markup comes from moves-render.ts, so these styles are global but namespaced. */
+  .moves :global(.mv-grid) { display: flex; flex-wrap: wrap; gap: var(--s5); align-items: flex-start; }
+  .moves :global(.mv-col) { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .moves :global(.mv-block) { display: flex; flex-direction: column; gap: 10px; }
+  .moves :global(.mv-block h3) { font-size: 18px; }
+  .moves :global(.mv-frame) { border: 1px solid var(--line); border-radius: var(--radius-inner); overflow-x: auto; }
+  .moves :global(.mv-table) { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  .moves :global(.mv-table th) {
+    text-align: left; padding: 8px 10px; background: var(--table-head); border-bottom: 1px solid var(--line);
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+  }
+  .moves :global(.mv-table td) { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); }
+  .moves :global(.mv-table tbody tr:last-child td) { border-bottom: 0; }
+  .moves :global(.mv-table tbody tr:hover td) { background: #fbf9f5; }
+  .moves :global(.mv-table .n) { text-align: right; font-variant-numeric: tabular-nums; }
+  .moves :global(.mv-table .c) { text-align: center; }
+  .moves :global(.mv-table td.first) { width: 56px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .moves :global(.mv-name) { font-weight: 600; }
+  .moves :global(.mv-cat) { display: inline-block; vertical-align: middle; }
+  .moves :global(.mv-type) {
+    display: inline-flex; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700;
+    background: var(--badge-bg, var(--table-head)); color: var(--badge-ink, var(--ink)); white-space: nowrap;
+  }
+</style>

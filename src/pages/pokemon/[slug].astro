@@ -1,0 +1,279 @@
+---
+// One page per species. Forms (Megas, regional forms, Gigantamax...) are tabs:
+// every form-specific block is rendered once per form with data-form-panel,
+// and the script below shows the chosen one (also kept in ?form=).
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import Hero from '../../components/pokemon/Hero.astro';
+import BaseStats from '../../components/pokemon/BaseStats.astro';
+import TypeDefenses from '../../components/pokemon/TypeDefenses.astro';
+import EvoTree from '../../components/pokemon/EvoTree.astro';
+import MoveTables from '../../components/pokemon/MoveTables.astro';
+import Locations from '../../components/pokemon/Locations.astro';
+import DexEntries from '../../components/pokemon/DexEntries.astro';
+import Sprites from '../../components/pokemon/Sprites.astro';
+import {
+  getSpecies, getPokemon, dexNumber, evolutionChain, getItems, getVersionGroups, getPokedexes, movesPayload,
+  type Species,
+} from '../../lib/data';
+import { megaStoneFor, regionalDex } from '../../lib/pokemon';
+
+export function getStaticPaths() {
+  const all = getSpecies();
+  return all.map((s, i) => ({
+    params: { slug: s.slug },
+    props: { species: s, prev: all[i - 1] ?? null, next: all[i + 1] ?? null },
+  }));
+}
+
+interface Props { species: Species; prev: Species | null; next: Species | null }
+const { species, prev, next } = Astro.props;
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const forms = species.varieties.map((v) => getPokemon(v.pokemon));
+const defaultIdx = Math.max(0, forms.findIndex((f) => f.isDefault));
+const formLabel = (i: number) => (i === defaultIdx ? species.name : forms[i].formName ?? species.name);
+
+const flavor = species.flavor.length ? species.flavor[species.flavor.length - 1].text.replace(/\s+/g, ' ').trim() : null;
+const chain = evolutionChain(species.evolutionChain);
+const stones = getItems().filter((i) => i.group === 'Mega Stones');
+const megas = forms.filter((f) => f.isMega).map((f) => ({ form: f, stone: megaStoneFor(f, stones) }));
+const dexRows = regionalDex(species.dexNumbers, getVersionGroups(), getPokedexes());
+const payload = movesPayload(forms);
+
+const sections = [
+  ['overview', 'Overview'], ['stats', 'Stats'], ['moves', 'Moves'],
+  ['locations', 'Locations'], ['dex-entries', 'Dex entries'], ['sprites', 'Sprites'],
+];
+const description = `${species.name} (${dexNumber(species.id)}): stats, type defenses, evolution, moves by game, locations and Pokédex entries.`;
+---
+<Base title={species.name} description={description} active="pokedex">
+  <div class="bar">
+    <nav aria-label="Breadcrumb" class="crumbs">
+      <a href="/">Pokédex</a> / Generation {ROMAN[species.generation]} / <span aria-current="page">{species.name}</span>
+    </nav>
+    <div class="pager">
+      {prev && <a class="pill" href={`/pokemon/${prev.slug}/`} rel="prev">‹ {dexNumber(prev.id)} {prev.name}</a>}
+      {next && <a class="pill" href={`/pokemon/${next.slug}/`} rel="next">{dexNumber(next.id)} {next.name} ›</a>}
+    </div>
+  </div>
+
+  <nav aria-label="On this page" class="jump">
+    {sections.map(([id, label]) => <a class="pill small" href={`#${id}`}>{label}</a>)}
+  </nav>
+
+  {forms.length > 1 && (
+    <div role="tablist" aria-label="Forms" class="forms" data-form-tabs>
+      {forms.map((f, i) => (
+        <button type="button" role="tab" data-form={f.slug} aria-selected={i === defaultIdx ? 'true' : 'false'}
+          tabindex={i === defaultIdx ? 0 : -1}>{formLabel(i)}</button>
+      ))}
+    </div>
+  )}
+
+  <div id="overview" class="anchor" data-species={species.id}>
+    {forms.map((f, i) => (
+      <div data-form-panel={f.slug} hidden={i !== defaultIdx}>
+        <Hero species={species} form={f} displayName={formLabel(i)} flavor={flavor} />
+      </div>
+    ))}
+  </div>
+
+  <div class="row" id="stats">
+    <Card title="Base stats" class="grow-2">
+      {forms.map((f, i) => (
+        <div data-form-panel={f.slug} hidden={i !== defaultIdx} class="panel"><BaseStats form={f} /></div>
+      ))}
+    </Card>
+    <Card title="Regional dex" class="grow-1">
+      {dexRows.length === 0
+        ? <p class="muted flat">Not in any regional Pokédex.</p>
+        : (
+          <table class="kv"><tbody>
+            {dexRows.map((r) => (
+              <tr><th scope="row">{r.games}<br /><span class="sub">{r.dex}</span></th><td class="num strong">{r.num}</td></tr>
+            ))}
+          </tbody></table>
+        )}
+    </Card>
+  </div>
+
+  <Card>
+    <div class="head">
+      <h2>Type defenses</h2>
+      {forms.map((f, i) => (
+        <span class="muted small-text" data-form-panel={f.slug} hidden={i !== defaultIdx}>Damage {formLabel(i)} takes from each attacking type</span>
+      ))}
+    </div>
+    {forms.map((f, i) => (
+      <div data-form-panel={f.slug} hidden={i !== defaultIdx} class="panel"><TypeDefenses types={f.types} /></div>
+    ))}
+  </Card>
+
+  <Card title="Evolution">
+    <div class="evo">
+      {chain && chain.evolvesTo.length > 0
+        ? <EvoTree node={chain} current={species.slug} />
+        : <p class="muted flat">{species.name} does not evolve.</p>}
+      {megas.length > 0 && (
+        <div class="megas">
+          <span><strong>Mega Evolves</strong> {megas.some((m) => m.stone) ? 'while holding' : 'in battle'}</span>
+          {megas.map((m) => (
+            <span>
+              {m.stone
+                ? <a href={`/items/${m.stone.slug}/`}>{m.stone.name}</a>
+                : m.form.slug === 'rayquaza-mega'
+                  ? <>Knowing <a href="/moves/dragon-ascent/">Dragon Ascent</a></>
+                  : 'Its Mega Stone'}
+              {' → '}{m.form.formName}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  </Card>
+
+  <Card>
+    <h2 id="moves" class="anchor">Moves</h2>
+    <MoveTables payload={payload} form={forms[defaultIdx].slug} />
+  </Card>
+
+  <Card>
+    <h2 id="locations" class="anchor">Locations</h2>
+    {forms.map((f, i) => (
+      <div data-form-panel={f.slug} hidden={i !== defaultIdx} class="panel"><Locations form={f} displayName={formLabel(i)} /></div>
+    ))}
+  </Card>
+
+  <Card>
+    <h2 id="dex-entries" class="anchor">Dex entries</h2>
+    <DexEntries species={species} />
+  </Card>
+
+  <Card>
+    <h2 id="sprites" class="anchor">Sprites</h2>
+    {forms.map((f, i) => (
+      <div data-form-panel={f.slug} hidden={i !== defaultIdx} class="panel"><Sprites form={f} displayName={formLabel(i)} /></div>
+    ))}
+  </Card>
+</Base>
+
+<script>
+  import { load, save, toggleSeen, toggleCaught, toggleFavorite, KEY, type SaveData } from '../../lib/storage';
+
+  // ---- Forms: tabs switch every [data-form-panel] block; ?form= keeps the choice in the URL.
+  const tabList = document.querySelector<HTMLElement>('[data-form-tabs]');
+  const tabs = tabList ? [...tabList.querySelectorAll<HTMLButtonElement>('[role="tab"]')] : [];
+  const defaultIndex = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+  function pickForm(slug: string, focus = false) {
+    const tab = tabs.find((t) => t.dataset.form === slug);
+    if (!tab) return;
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('[data-form-panel]')) el.hidden = el.dataset.formPanel !== slug;
+    if (focus) tab.focus();
+    const url = new URL(location.href);
+    if (tabs.indexOf(tab) === defaultIndex) url.searchParams.delete('form');
+    else url.searchParams.set('form', slug);
+    history.replaceState(null, '', url);
+    document.dispatchEvent(new CustomEvent('formchange', { detail: slug }));
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pickForm(t.dataset.form!));
+    t.addEventListener('keydown', (e) => {
+      const n = tabs.length;
+      const j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n
+        : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+      if (j < 0) return;
+      e.preventDefault();
+      pickForm(tabs[j].dataset.form!, true);
+    });
+  });
+  const wanted = new URLSearchParams(location.search).get('form');
+  if (wanted && tabs.some((t) => t.dataset.form === wanted)) pickForm(wanted);
+
+  // ---- Shiny artwork toggle (one per form's hero).
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-shiny-toggle]')) {
+    btn.addEventListener('click', () => {
+      const img = btn.parentElement!.querySelector<HTMLImageElement>('img[data-normal]');
+      const on = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(on));
+      if (img) img.src = (on ? img.dataset.shiny : img.dataset.normal) ?? img.src;
+    });
+  }
+
+  // ---- Seen / caught / favorite: the same pokedex.v2 store as the home grid.
+  const id = Number(document.querySelector<HTMLElement>('[data-species]')!.dataset.species);
+  let data: SaveData = load(localStorage).data;
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-track]')];
+  function paint() {
+    for (const b of buttons) {
+      const list = b.dataset.track === 'seen' ? data.seen : b.dataset.track === 'caught' ? data.caught : data.favorites;
+      b.setAttribute('aria-pressed', String(list.includes(id)));
+    }
+  }
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      const act = b.dataset.track;
+      data = act === 'seen' ? toggleSeen(data, id) : act === 'caught' ? toggleCaught(data, id) : toggleFavorite(data, id);
+      save(localStorage, data);
+      paint();
+    });
+  }
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    data = load(localStorage).data;
+    paint();
+  });
+  paint();
+</script>
+
+<style>
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+  .crumbs { font-size: 14px; color: var(--muted); }
+  .crumbs a { font-weight: 600; }
+  .crumbs [aria-current] { color: var(--ink); font-weight: 600; }
+  .pager, .jump { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .jump { gap: 6px; margin-top: calc(-1 * var(--s2)); }
+  .pill {
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line);
+    border-radius: var(--radius-pill); background: var(--surface); font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .pill:hover { border-color: var(--accent); color: var(--accent-ink); text-decoration: none; }
+  .pill.small { min-height: 36px; font-size: 13px; }
+  .forms {
+    display: inline-flex; align-self: flex-start; flex-wrap: wrap; gap: var(--s1); padding: var(--s1);
+    background: var(--tab-track); border-radius: var(--radius-card);
+  }
+  .forms [role='tab'] {
+    min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--radius-pill); cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: transparent;
+  }
+  .forms [aria-selected='true'] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(29, 36, 51, 0.14); }
+  .anchor { scroll-margin-top: var(--s4); }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; scroll-margin-top: var(--s4); }
+  .row > :global(.grow-2) { flex: 1 1 640px; }
+  .row > :global(.grow-1) { flex: 1 1 360px; }
+  .panel { display: contents; }
+  .panel[hidden] { display: none; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+  .small-text { font-size: 13px; }
+  .flat { margin: 0; }
+  .kv { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  .kv th { font-weight: 600; color: var(--muted); text-align: left; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+  .kv td { padding: 7px 0; border-bottom: 1px solid var(--line-soft); text-align: right; vertical-align: top; }
+  .kv tr:last-child th, .kv tr:last-child td { border-bottom: 0; }
+  .sub { font-weight: 400; font-size: 12px; }
+  .strong { font-weight: 700; }
+  .evo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) 20px; overflow-x: auto; }
+  .megas {
+    display: flex; flex-direction: column; gap: 6px; padding-left: var(--s4); border-left: 1px dashed var(--line);
+    font-size: 13px; color: var(--muted);
+  }
+  .megas strong { color: var(--ink); }
+  .megas a { font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>

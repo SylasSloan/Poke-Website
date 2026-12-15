@@ -1,0 +1,122 @@
+---
+// The top card of a Pokémon page for one form: artwork, name, types, Pokédex
+// text, tracking buttons, then the Pokédex data / Training / Breeding boxes.
+import TypeBadge from '../TypeBadge.astro';
+import type { Pokemon, Species } from '../../lib/data';
+import { dexNumber, getAbilities } from '../../lib/data';
+import { TYPE_COLOR, isType } from '../../lib/types';
+import { formatHeight, formatWeight, evYieldText, growthRateName, genderText, eggGroupName } from '../../lib/pokemon';
+
+interface Props {
+  species: Species;
+  form: Pokemon;
+  displayName: string;
+  flavor: string | null;
+}
+const { species, form, displayName, flavor } = Astro.props;
+const abilityName = new Map(getAbilities().map((a) => [a.slug, a.name]));
+const first = form.types[0];
+const tint = isType(first) ? `${TYPE_COLOR[first]}22` : 'var(--table-head)';
+const num = String(species.id).padStart(4, '0');
+---
+<section class="hero">
+  <div class="top">
+    <figure class="art" style={`background: ${tint}`}>
+      {form.art
+        ? <img src={form.art} data-normal={form.art} data-shiny={form.artShiny ?? undefined} alt={`${displayName} official artwork`} width="240" height="240" />
+        : <span class="muted">No artwork</span>}
+      {form.artShiny && (
+        <button type="button" class="shiny" aria-pressed="false" data-shiny-toggle>✦ Shiny</button>
+      )}
+    </figure>
+    <div class="intro">
+      <div class="kicker">{dexNumber(species.id)}{species.genus && ` · ${species.genus}`}</div>
+      <h1>{displayName}</h1>
+      <div class="types">{form.types.map((t) => <TypeBadge type={t} href={`/types/${t}/`} />)}</div>
+      {flavor && <p class="flavor">{flavor}</p>}
+      <div class="track" data-track-group>
+        <button type="button" class="mark" data-track="seen" aria-pressed="false">Seen</button>
+        <button type="button" class="mark" data-track="caught" aria-pressed="false">Caught</button>
+        <button type="button" class="mark fav" data-track="favorite" aria-pressed="false">★ Favorite</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="boxes">
+    <div class="box">
+      <h2 class="label">Pokédex data</h2>
+      <table class="kv"><tbody>
+        <tr><th scope="row">National №</th><td class="num">{num}</td></tr>
+        <tr><th scope="row">Height</th><td>{formatHeight(form.height)}</td></tr>
+        <tr><th scope="row">Weight</th><td>{formatWeight(form.weight)}</td></tr>
+        <tr><th scope="row">Abilities</th><td>
+          {form.abilities.map((a, i) => (
+            <span class="ability">{i > 0 && <br />}<a href={`/abilities/${a.slug}/`}>{abilityName.get(a.slug) ?? a.slug}</a>{a.hidden && <span class="muted"> (hidden)</span>}</span>
+          ))}
+        </td></tr>
+      </tbody></table>
+    </div>
+    <div class="box">
+      <h2 class="label">Training</h2>
+      <table class="kv"><tbody>
+        <tr><th scope="row">EV yield</th><td>{evYieldText(form.evYield)}</td></tr>
+        <tr><th scope="row">Catch rate</th><td class="num">{species.captureRate ?? '—'}</td></tr>
+        <tr><th scope="row">Base exp.</th><td class="num">{form.baseExperience ?? '—'}</td></tr>
+        <tr><th scope="row">Growth rate</th><td>{growthRateName(species.growthRate)}</td></tr>
+      </tbody></table>
+    </div>
+    <div class="box">
+      <h2 class="label">Breeding</h2>
+      <table class="kv"><tbody>
+        <tr><th scope="row">Egg groups</th><td>{species.eggGroups.map(eggGroupName).join(', ') || '—'}</td></tr>
+        <tr><th scope="row">Gender</th><td>{genderText(species.genderRate)}</td></tr>
+        <tr><th scope="row">Egg cycles</th><td class="num">{species.hatchCounter ?? '—'}</td></tr>
+        <tr><th scope="row">Base friendship</th><td class="num">{species.baseHappiness ?? '—'}</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+    padding: var(--s5); display: flex; flex-direction: column; gap: var(--s5);
+  }
+  .top { display: flex; flex-wrap: wrap; gap: 28px; }
+  .art {
+    position: relative; margin: 0; flex: 0 0 260px; height: 260px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .art img { width: 240px; height: 240px; object-fit: contain; }
+  .shiny {
+    position: absolute; bottom: 10px; left: 10px; min-height: 32px; padding: 0 12px;
+    border-radius: var(--radius-pill); border: 1px solid var(--line); background: rgb(255 255 255 / .85);
+    font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .shiny[aria-pressed='true'] { border-color: var(--star); color: #8a6500; background: #fff7dc; }
+  .intro { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .kicker { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
+  h1 { font-size: 48px; line-height: 1.05; }
+  .types { display: flex; gap: var(--s2); }
+  .flavor { margin: 0; line-height: 1.55; color: var(--ink-soft); max-width: 560px; }
+  .track { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s1); }
+  .mark {
+    min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .mark[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .mark[aria-pressed='true']:not(.fav)::before { content: '✓ '; }
+  .fav[aria-pressed='true'] { border-color: var(--star); background: #fff7dc; color: #8a6500; }
+  .boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
+  .box { border: 1px solid var(--line); border-radius: var(--radius-inner); padding: 14px 16px; }
+  .box h2 { margin: 0 0 6px; font-family: var(--font-body); }
+  .kv { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  .kv th { font-weight: 600; color: var(--muted); text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; white-space: nowrap; }
+  .kv td { padding: 7px 0; border-bottom: 1px solid var(--line-soft); text-align: right; }
+  .kv tr:last-child th, .kv tr:last-child td { border-bottom: 0; }
+  @media (max-width: 900px) { .boxes { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) {
+    h1 { font-size: 36px; }
+    .art { flex-basis: 100%; }
+  }
+</style>
