@@ -86,6 +86,11 @@ python -m pipeline.validate    # check counts, references and known values
 
 - Responses are cached in `pipeline/.cache/` (not committed), so a rerun
   only downloads what is new. `--offline` uses the cache only.
+- PokeAPI lists some sprite files that don't exist (whole games are
+  missing from its sprite repository). The build lists each sprite folder
+  through the GitHub API (cached too) and leaves out missing files, so the
+  site shows no broken images. Set `GITHUB_TOKEN` if GitHub's limit of 60
+  requests an hour without one gets in the way.
 - `python -m pipeline.build --limit 12 --out .scratch/data` makes a quick
   small build for testing.
 - Data comes only from PokeAPI. Don't scrape other Pokémon sites.

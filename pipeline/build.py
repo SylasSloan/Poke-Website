@@ -19,6 +19,7 @@ from pathlib import Path
 
 from . import transform as T
 from .client import Client
+from .sprites import SpriteIndex
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -118,6 +119,14 @@ def main() -> None:
                      key=lambda i: i["id"]):
         by_slug.setdefault(it["slug"], it)
     items = sorted(by_slug.values(), key=lambda i: i["name"])
+
+    # Drop sprite URLs whose file isn't in PokeAPI/sprites (see sprites.py).
+    sprites = SpriteIndex(offline=args.offline)
+    for p in pokemon_records:
+        sprites.prune_pokemon(p)
+    for it in items:
+        it["sprite"] = sprites.check(it.get("sprite"))
+    print(f"Sprites: dropped {sprites.dropped} missing files", flush=True)
 
     # Write -----------------------------------------------------------------
     pokemon_dir = out / "pokemon"
