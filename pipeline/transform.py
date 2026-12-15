@@ -62,6 +62,8 @@ def clean_text(text: str | None) -> str | None:
     if text is None:
         return None
     text = text.replace("­\n", "").replace("­ ", "").replace("­", "")
+    text = re.sub(r"\n\s*\n: *", " ", text)  # a definition with no term (after a blank line)
+    text = re.sub(r"\s*\n: *", ": ", text)  # definition lists: "Held\n: ..." -> "Held: ..."
     text = re.sub(r"[\f\n\r\t]+", " ", text)
     text = text.replace("POKéMON", "Pokémon").replace("POKé", "Poké")
     return re.sub(r"\s{2,}", " ", text).strip()
@@ -75,7 +77,11 @@ def clean_markdown(text: str | None) -> str | None:
     text = text.replace("\u00ad", "").replace("\r", "")
     text = text.replace("POK\u00e9MON", "Pok\u00e9mon").replace("POK\u00e9", "Pok\u00e9")
     lines = [re.sub(r"[ \t\f]+", " ", line).strip() for line in text.split("\n")]
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    # Definition lists ("Held\n: Heals the holder...") read as "Held: Heals...".
+    # A definition after a blank line (Fast Ball) has no term: drop its colon.
+    text = re.sub(r"\n\n: *", "\n\n", text)
+    return re.sub(r"\n: *", ": ", text)
 
 
 def titleize(slug: str) -> str:

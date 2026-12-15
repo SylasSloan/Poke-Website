@@ -49,6 +49,12 @@ def main() -> int:
     if stale:
         errors.append(f"placeholder flavor text kept for {stale[:5]}")
 
+    # Markdown definition lists are joined ("Held: ...", never "Held : ...").
+    spaced = [x["slug"] for name in ("moves.json", "abilities.json", "items.json") for x in load(d, name)
+              if re.search(r"\s:\s", (x.get("effect") or "") + " " + (x.get("shortEffect") or ""))]
+    if spaced:
+        errors.append(f"unjoined definition-list colons in {spaced[:5]}")
+
     # Type chart: 18 types, and the Gen 6+ chart's known totals.
     if [t["slug"] for t in types] != TYPES:
         errors.append("types.json is not the 18 types in standard order")

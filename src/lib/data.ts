@@ -150,11 +150,7 @@ export const getAbilities = () => readJson<Ability[]>('abilities.json');
 // garbled "[VAR]" text in PokeAPI) are left out of the site: dex, pages, search.
 const HIDDEN_ITEM_CATEGORIES = new Set(['dynamax-crystals']);
 let itemList: Item[] | undefined;
-// PokeAPI item effects read "Held : ..."; drop the space before the colon.
-const tidy = (s: string | null) => s && s.replace(/[ \t]+:/g, ':');
-export const getItems = () => (itemList ??= readJson<Item[]>('items.json')
-  .filter((i) => !HIDDEN_ITEM_CATEGORIES.has(i.category))
-  .map((i) => ({ ...i, effect: tidy(i.effect), shortEffect: tidy(i.shortEffect) })));
+export const getItems = () => (itemList ??= readJson<Item[]>('items.json').filter((i) => !HIDDEN_ITEM_CATEGORIES.has(i.category)));
 
 export interface TypeData { slug: string; name: string; generation: number; damageTo: Record<string, number> }
 export interface Pokedex { slug: string; name: string; isMainSeries: boolean; region: string | null; versionGroups: string[] }
