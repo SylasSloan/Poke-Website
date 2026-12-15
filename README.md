@@ -5,6 +5,8 @@ move, ability, item and type gets its own page, and the home page is a
 grid for tracking your progress. All data comes from
 [PokeAPI](https://pokeapi.co).
 
+**Live:** https://sylassloan.github.io/Poke-Website/
+
 - **Pokédex (home):** all 1,025 species. Mark each one seen, caught or
   favorite. Filter by name, ability, status, type and generation. Totals
   and per-generation counts. Export and import your progress.

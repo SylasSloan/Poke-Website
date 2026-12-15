@@ -143,6 +143,28 @@ the design system. Every page board imports `Nav.dc.html`.
     call. On the new address, progress moves over with Export / Import.
   - README rewritten from scratch. The old code was already removed (tag
     `v1-legacy`); the editor recommendation for Live Server was dropped.
+- **2026-12-15:** Live. The user approved going live: Pages turned on
+  (Source: GitHub Actions) and `redesign` fast-forwarded into `main`.
+  The site is at https://sylassloan.github.io/Poke-Website/ and redeploys on
+  every push to `main`. Fixes since:
+  - CI: `node --test tests/` fails on Node 24, so tests run by file pattern.
+  - Item effects were markdown definition lists ("Held
+: ..."); the
+    pipeline joins them ("Held: ...") and drops a term-less one (Fast Ball).
+  - ~1 in 7 sprite URLs from PokeAPI 404 (ORAS, USUM, BDSP, SV, Gen 8 icon
+    folders). `pipeline/sprites.py` lists each folder via the GitHub API
+    (cached) and drops missing files: 3,627 removed; a 600-image sample of
+    the built site is all 200. Koraidon / Miraidon ride modes have no art.
+  - Title case: "Lake of Rage", "SOS from Bubbling Spot", "S.S. Anne".
+    Encounter conditions group by family ("Weather: Normal, Fog") and drop
+    "before or after Hall of Fame".
+  - Phones: two home cards a row; base stats fit; filter labels don't wrap.
+  - Moves / items with no PokeAPI text say so (Starmobile torques, Strange
+    Ball); move meta descriptions read properly.
+  - Browser smoke test on the live site (search, tracking + reload, form
+    tabs, move game picker, stats sort / filter, type checker, items filter):
+    all pass, no console errors. Live Lighthouse: accessibility, best
+    practices, SEO 100; performance 87-98.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
@@ -170,4 +192,4 @@ the design system. Every page board imports `Nav.dc.html`.
 4. **Pokémon pages.**
 5. **Database pages** — stats, types, moves, abilities, items.
 6. **Finish** — accessibility and speed checks, hosting, docs rewritten from
-   scratch, old code removed. Done except switching hosting on.
+   scratch, old code removed. Done; live on GitHub Pages since 2026-12-15.
