@@ -91,8 +91,18 @@ export function eggGroupName(slug: string): string {
   return EGG[slug] ?? titleCase(slug);
 }
 
+// Title case for PokeAPI slugs: "hall-of-fame" -> "Hall of Fame",
+// "ss-anne" -> "S.S. Anne", "sos-from-bubbling" -> "SOS from Bubbling".
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+const SPECIAL_WORDS: Record<string, string> = { sos: 'SOS', tm: 'TM', hm: 'HM', tr: 'TR', pp: 'PP', hp: 'HP', npc: 'NPC', pwt: 'PWT', ss: 'S.S.' };
+
 export function titleCase(slug: string): string {
-  return slug.split('-').map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
+  return slug.split('-').map((w, i) => {
+    if (!w) return w;
+    if (SPECIAL_WORDS[w]) return SPECIAL_WORDS[w];
+    if (i > 0 && SMALL_WORDS.has(w)) return w;
+    return w[0].toUpperCase() + w.slice(1);
+  }).join(' ');
 }
 
 // ---------------------------------------------------------------- games
@@ -325,8 +335,33 @@ export function summarizeEncounters(list: Encounter[]): EncounterRow[] {
     method: METHOD[r.method] ?? r.method,
     levels: r.lo === r.hi ? String(r.lo) : `${r.lo}–${r.hi}`,
     chance: r.cmin === r.cmax ? `${r.cmin}%` : `${r.cmin}–${r.cmax}%`,
-    conditions: [...r.cond].join(', '),
+    conditions: conditionText([...r.cond]),
   }));
+}
+
+// Families of encounter conditions, shown once: "Weather: Normal, Fog".
+const FAMILIES: [string, string][] = [
+  ['Weather ', 'Weather'], ['Time ', 'Time'], ['Season ', 'Season'], ['Story Progress ', 'Story'],
+  ['Max Den Rating ', 'Den rating'], ['Max Den Rarity ', 'Den rarity'], ['Coins ', 'Coins'],
+];
+
+/** Encounter conditions as one line, grouped by family; "any time" pairs dropped. */
+export function conditionText(conds: string[]): string {
+  let list = conds;
+  // Before and after the Hall of Fame together means "any time in the story".
+  if (list.includes('Story Progress Before Hall of Fame') && list.includes('Story Progress Hall of Fame')) {
+    list = list.filter((c) => c !== 'Story Progress Before Hall of Fame' && c !== 'Story Progress Hall of Fame');
+  }
+  const groups = new Map<string, string[]>();
+  const out: string[] = [];
+  for (const c of list) {
+    const fam = FAMILIES.find(([prefix]) => c.startsWith(prefix));
+    if (!fam) { out.push(c); continue; }
+    const value = c.slice(fam[0].length);
+    if (!groups.has(fam[1])) { groups.set(fam[1], []); out.push(fam[1]); }
+    groups.get(fam[1])!.push(value);
+  }
+  return out.map((x) => (groups.has(x) ? `${x}: ${groups.get(x)!.join(', ')}` : x)).join(' · ');
 }
 
 // ---------------------------------------------------------------- regional dex

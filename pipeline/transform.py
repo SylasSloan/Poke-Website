@@ -84,8 +84,14 @@ def clean_markdown(text: str | None) -> str | None:
     return re.sub(r"\n: *", ": ", text)
 
 
+# Same rules as titleCase() in src/lib/pokemon.ts: "hall-of-fame" -> "Hall of Fame".
+SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}
+SPECIAL_WORDS = {"sos": "SOS", "tm": "TM", "hm": "HM", "tr": "TR", "pp": "PP", "hp": "HP", "npc": "NPC", "pwt": "PWT", "ss": "S.S."}
+
+
 def titleize(slug: str) -> str:
-    return " ".join(w.capitalize() for w in slug.replace("--", "-").split("-") if w)
+    words = [w for w in slug.replace("--", "-").split("-") if w]
+    return " ".join(SPECIAL_WORDS.get(w) or (w if i and w in SMALL_WORDS else w.capitalize()) for i, w in enumerate(words))
 
 
 # Scarlet/Violet give moves and items they dropped a stock text ("This move

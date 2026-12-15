@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {
   statRange, typeDefenses, multLabel, formatHeight, formatWeight, genderText, evYieldText,
   growthRateName, eggGroupName, versionNames, tmLabel, compareMachines, megaStoneFor,
-  evoCondition, evoConditions, summarizeEncounters, regionalDex,
+  evoCondition, evoConditions, summarizeEncounters, regionalDex, conditionText, titleCase,
 } from '../src/lib/pokemon.ts';
 import { renderGame, renderMoves, gamesFor, defaultGame, formGames, type MovesPayload } from '../src/lib/moves-render.ts';
 
@@ -100,7 +100,7 @@ test('summarizeEncounters merges rows per area and method', () => {
     { area: 'Cave', method: 'Sos', minLevel: 9, maxLevel: 9, chance: 5, conditions: [] },
   ]);
   assert.deepEqual(rows, [
-    { area: 'Route 1', method: 'Walk', levels: '2–5', chance: '10–20%', conditions: 'Time Morning' },
+    { area: 'Route 1', method: 'Walk', levels: '2–5', chance: '10–20%', conditions: 'Time: Morning' },
     { area: 'Cave', method: 'SOS', levels: '9', chance: '5%', conditions: '' },
   ]);
 });
@@ -223,4 +223,19 @@ test('effect texts render their markdown: lists, tables, code, emphasis', async 
 test('effect texts in data keep their markdown line breaks', () => {
   const magnitude = read('moves.json').find((m: { slug: string }) => m.slug === 'magnitude');
   assert.match(magnitude.effect, /\nMagnitude \| Power \| Chance\n/);
+});
+
+test('encounter conditions group by family and drop "any time" pairs', () => {
+  assert.equal(conditionText(['Weather Normal', 'Story Progress Before Hall of Fame', 'Weather Fog', 'Story Progress Hall of Fame']),
+    'Weather: Normal, Fog');
+  assert.equal(conditionText(['Story Progress Before Hall of Fame', 'Max Den Rating 2 Star', 'Max Den Rating 3 Star', 'Swarm Yes']),
+    'Story: Before Hall of Fame · Den rating: 2 Star, 3 Star · Swarm Yes');
+  assert.equal(conditionText([]), '');
+});
+
+test('titleCase keeps small words lowercase and knows a few acronyms', () => {
+  assert.equal(titleCase('hall-of-fame'), 'Hall of Fame');
+  assert.equal(titleCase('the-isle-of-armor'), 'The Isle of Armor');
+  assert.equal(titleCase('ss-anne'), 'S.S. Anne');
+  assert.equal(titleCase('sos-from-bubbling-spot'), 'SOS from Bubbling Spot');
 });
