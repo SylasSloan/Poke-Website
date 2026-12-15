@@ -165,6 +165,14 @@ the design system. Every page board imports `Nav.dc.html`.
     tabs, move game picker, stats sort / filter, type checker, items filter):
     all pass, no console errors. Live Lighthouse: accessibility, best
     practices, SEO 100; performance 87-98.
+  - Import / export tested in a browser on the live site: an old-site
+    (v1) file replaces, a v2 file merges, a broken file changes nothing,
+    export downloads the same data. All pass.
+  - A 404 page (nav, search, section links); GitHub Pages serves it.
+  - Stats table uses `table-layout: fixed`: blocking time ~230 ms (was
+    300-500).
+  - These browser checks ran from throwaway scripts (puppeteer-core driving
+    Edge), not from the repo. Worth adding as an e2e suite later.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
