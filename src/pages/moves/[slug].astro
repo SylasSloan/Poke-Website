@@ -39,7 +39,7 @@ const first = defaultLearnerGame(payload);
 const json = JSON.stringify(payload).replace(/</g, '\\u003c');
 const description = move.flavor ?? move.shortEffect ?? '';
 ---
-<Base title={move.name} active="moves" description={`${move.name}: ${move.shortEffect ?? 'move'} Every Pokémon that learns it, by game.`}>
+<Base title={move.name} active="moves" description={`${move.name}${description ? `: ${description.replace(/\.?$/, '.')}` : ', a Pokémon move.'} Every Pokémon that learns it, by game.`}>
   <nav aria-label="Breadcrumb" class="crumbs"><a href={url('/moves/')}>Moves</a> / <span aria-current="page">{move.name}</span></nav>
 
   <Card>
@@ -48,7 +48,9 @@ const description = move.flavor ?? move.shortEffect ?? '';
       <TypeBadge type={move.type} href={isType(move.type) ? url(`/types/${move.type}/`) : undefined} />
       {move.category && <span class="cat"><CategoryIcon category={move.category} showLabel /></span>}
     </div>
-    {description && <p class="flavor">{description}</p>}
+    {description
+      ? <p class="flavor">{description}</p>
+      : !move.effect && <p class="flavor muted">PokeAPI has no description of this move yet.</p>}
     {move.effect && move.effect !== description && <div class="effect"><strong>In battle:</strong> <Fragment set:html={effectHtml(move.effect)} /></div>}
     <dl class="facts">
       {facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}

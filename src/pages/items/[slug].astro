@@ -34,7 +34,7 @@ const facts: [string, string][] = [
   ...(item.flingPower ? [['Fling power', String(item.flingPower)] as [string, string]] : []),
 ];
 ---
-<Base title={item.name} active="items" description={`${item.name}: ${summary}`}>
+<Base title={item.name} active="items" description={summary ? `${item.name}: ${summary}` : `${item.name}, a Pokémon item.`}>
   <nav aria-label="Breadcrumb" class="crumbs"><a href={url('/items/')}>Items</a> / <span aria-current="page">{item.name}</span></nav>
 
   <Card>
@@ -45,7 +45,9 @@ const facts: [string, string][] = [
         <h1>{item.name}</h1>
       </div>
     </div>
-    {summary && <p class="flavor">{summary}</p>}
+    {summary
+      ? <p class="flavor">{summary}</p>
+      : !item.effect && <p class="flavor muted">PokeAPI has no description of this item yet.</p>}
     {item.effect && item.effect !== summary && <div class="effect"><strong>Effect:</strong> <Fragment set:html={effectHtml(item.effect)} /></div>}
     <dl class="facts">{facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
   </Card>
