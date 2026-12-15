@@ -108,7 +108,14 @@ const gens = [...new Set(rows.map((r) => r.e.species.generation))].sort((a, b) =
 </script>
 
 <style>
-  .stats td { vertical-align: middle; }
+  /* Fixed layout: column widths come from the header, so the browser doesn't
+     measure ~1,350 rows to size them (most of this page's load time). */
+  .stats { table-layout: fixed; min-width: 860px; }
+  .stats th:nth-child(1) { width: 108px; }
+  .stats th:nth-child(2) { width: 22%; }
+  .stats th:nth-child(3) { width: 18%; }
+  .stats th:last-child { width: 76px; }
+  .stats td { vertical-align: middle; overflow-wrap: anywhere; }
   .num { width: 96px; white-space: nowrap; color: var(--muted); font-weight: 600; }
   .num img, .ph { width: 40px; height: 40px; margin: -8px 4px -8px -6px; vertical-align: middle; image-rendering: pixelated; }
   .ph { display: inline-block; }
