@@ -59,3 +59,21 @@ test("a game's own form opens, and its neighbours keep theirs", async () => {
   assert.deepEqual(problems, []);
   await close();
 });
+
+test('global search lists games, by name or region', async () => {
+  const { page, problems, close } = await open('/');
+  await page.keyboard.press('/');
+  await page.keyboard.type('sword');
+  await page.waitForSelector('#search-results:not([hidden]) a');
+  const groups = await page.$$eval('#search-results .group', (gs) => gs.map((g) => g.textContent));
+  assert.equal(groups[0], 'Games'); // no Pokémon is called "sword"
+  const first = await page.$eval('#search-results a', (a) => ({ name: a.querySelector('.r-name')!.textContent, href: (a as HTMLAnchorElement).href }));
+  assert.equal(first.name, 'Sword · Shield');
+  assert.ok(first.href.endsWith('/games/sword-shield/'), first.href);
+
+  await page.click('#global-search', { count: 3 });
+  await page.keyboard.type('kanto');
+  await page.waitForFunction(() => [...document.querySelectorAll('#search-results .r-name')].some((n) => n.textContent === 'Red · Blue'));
+  assert.deepEqual(problems, []);
+  await close();
+});

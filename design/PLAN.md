@@ -337,6 +337,10 @@ the design system. Every page board imports `Nav.dc.html`.
   - Game dex cards link with `?game=` (part of the DexGrid work running in
     parallel). Without JS the page is the national one, as before.
   - `tests/game-context.test.ts` (3) and `tests/e2e/game-pages.e2e.ts` (3).
+- **2026-12-28:** 7.4 (part): games in search. A "Games" group, shown
+  after Pokémon: the 24 games and the National Pokédex, matched by name,
+  region or slug words ("kanto", "lets go"), with "Gen I · Kanto" beside
+  each. Index rows gained an optional sixth field (extra match text).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

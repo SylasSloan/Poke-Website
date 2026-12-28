@@ -28,7 +28,7 @@ const links = [
       ))}
     </nav>
     <form class="search" role="search" action="/search/">
-      <label for="global-search" class="visually-hidden">Search Pokémon, moves, abilities and items</label>
+      <label for="global-search" class="visually-hidden">Search Pokémon, games, moves, abilities and items</label>
       <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
       <input id="global-search" name="q" type="search" placeholder="Search everything" autocomplete="off"
         role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" />
@@ -148,8 +148,10 @@ const links = [
   import { url } from '../lib/url';
   import { TYPE_COLOR, typeInk, isType, typeName } from '../lib/types';
 
-  type Row = [kind: number, name: string, url: string, tag: string, meta: string];
-  const GROUPS = ['Pokémon', 'Moves', 'Abilities', 'Items'];
+  type Row = [kind: number, name: string, url: string, tag: string, meta: string, also?: string];
+  const GROUPS = ['Pokémon', 'Moves', 'Abilities', 'Items', 'Games'];
+  // Shown in this order: games right after Pokémon.
+  const SHOWN = [0, 4, 1, 2, 3];
   const PER_GROUP = 4;
 
   const input = document.getElementById('global-search') as HTMLInputElement;
@@ -182,18 +184,20 @@ const links = [
     links = [];
     if (!q || !index) return close();
     const needle = q.toLowerCase();
-    const buckets: Row[][] = [[], [], [], []];
+    const buckets: Row[][] = GROUPS.map(() => []);
     // Names that start with the query rank above names that merely contain it.
     for (const pass of [0, 1]) {
       for (const row of index) {
         const name = row[1].toLowerCase();
-        const hit = pass === 0 ? name.startsWith(needle) : !name.startsWith(needle) && name.includes(needle);
+        const starts = name.startsWith(needle) || (row[5] ?? '').split(' ').some((w) => w.startsWith(needle)) || (row[5] ?? '').startsWith(needle);
+        const hit = pass === 0 ? starts : !starts && (name.includes(needle) || (row[5] ?? '').includes(needle));
         const b = buckets[row[0]];
         if (hit && b.length < PER_GROUP) b.push(row);
       }
     }
-    buckets.forEach((rows, kind) => {
-      if (!rows.length) return;
+    for (const kind of SHOWN) {
+      const rows = buckets[kind];
+      if (!rows.length) continue;
       const head = document.createElement('div');
       head.className = 'group';
       head.textContent = GROUPS[kind];
@@ -217,11 +221,11 @@ const links = [
         box.append(a);
         links.push(a);
       }
-    });
+    }
     if (!links.length) {
       const empty = document.createElement('div');
       empty.className = 'empty';
-      empty.textContent = 'No matches. Try a Pokémon, move, ability or item.';
+      empty.textContent = 'No matches. Try a Pokémon, game, move, ability or item.';
       box.append(empty);
     }
     box.hidden = false;
