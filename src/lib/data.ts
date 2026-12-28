@@ -14,7 +14,7 @@ import type { GameMoves, MovesPayload, MoveRow } from './moves-render.ts';
 import type { LearnerPayload, LearnerGame } from './learners-render.ts';
 import { url } from './url.ts';
 import { TYPE_COLOR, isType } from './types.ts';
-import { gameSections, encounterSections, JAPAN_ONLY, type Game } from './games.ts';
+import { GAMES, gameSections, encounterSections, regionalNumber, SPRITE_SET, SPRITE_COVERAGE, spriteIn, JAPAN_ONLY, type Game } from './games.ts';
 import { gameVersionGroups } from './team.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -474,4 +474,118 @@ export function gamesWithoutEncounters(): string[] {
       .map((g) => g.name);
   }
   return noEncounterGames;
+}
+
+export interface GameView {
+  game: Game;
+  sections: ReturnType<typeof gameDex>['sections'];
+  ids: number[];
+  /** The number a card shows: regional ("#006"), or national for Colosseum / XD. */
+  number: (n: number) => string;
+  /** Species id -> the form this game has (gameForm). */
+  forms: Map<number, Pokemon>;
+  /** Species id -> the game's own sprite, when its set covers the dex (else empty). */
+  sprites: Map<number, { src: string; pixel: boolean }>;
+  /** One order across the sections, each species once (first appearance: Paldea before Kitakami). */
+  order: { species: Species; number: number; title: string }[];
+  /** Species id -> index in `order`. */
+  pos: Map<number, number>;
+}
+
+const viewCache = new Map<string, GameView>();
+/**
+ * Everything a game's dex shows, worked out once per build: its sections,
+ * the form and sprite of each species. A game's own sprites are used only
+ * when at least SPRITE_COVERAGE of its dex has one, so a dex never mixes
+ * styles much (newer games keep the default sprites).
+ */
+export function gameView(game: Game): GameView {
+  let v = viewCache.get(game.slug);
+  if (v) return v;
+  const { sections, ids } = gameDex(game);
+  const forms = new Map(sections.flatMap((d) => d.entries).map((e) => [e.species.id, gameForm(e.species, game)]));
+  const set = SPRITE_SET[game.slug];
+  const own = new Map<number, { src: string; pixel: boolean }>();
+  if (set) for (const [id, f] of forms) { const s = spriteIn(f.spritesByGen, set); if (s) own.set(id, s); }
+  const useOwn = forms.size > 0 && own.size / forms.size >= SPRITE_COVERAGE;
+  const order: GameView['order'] = [];
+  const pos = new Map<number, number>();
+  for (const d of sections) for (const e of d.entries) {
+    if (pos.has(e.species.id)) continue;
+    pos.set(e.species.id, order.length);
+    order.push({ species: e.species, number: e.number, title: d.title });
+  }
+  v = {
+    order, pos,
+    game, sections, ids,
+    number: game.encounters ? dexNumber : regionalNumber,
+    forms,
+    sprites: useOwn ? own : new Map(),
+  };
+  viewCache.set(game.slug, v);
+  return v;
+}
+
+/** A neighbour in a game's order, for previous / next links. */
+export interface GameStep { slug: string; name: string; number: string; form: string | null }
+/** What a Pokémon page needs to show itself as part of one game (?game=). */
+export interface GameContext {
+  slug: string;
+  name: string;
+  region: string;
+  /** "#006 in Kanto", or null for Colosseum / XD (no dex of their own). */
+  label: string | null;
+  /** The form the game's dex shows, when it isn't the regular one. */
+  form: string | null;
+  /** Form slug -> that form's sprite in this game (only when the game's set is used). */
+  sprites: Record<string, string>;
+  /** Pixel art (Gen I–V), so the page scales it crisply. */
+  pixel: boolean;
+  /** Move tab (version group) to open, when this species has moves there. */
+  moves: string | null;
+  /** Encounter version slugs of the game, to open its locations. */
+  versions: string[];
+  prev: GameStep | null;
+  next: GameStep | null;
+}
+
+/** Every game whose dex lists the species, in release order. */
+export function gameContexts(s: Species): GameContext[] {
+  const groups = getVersionGroups();
+  const out: GameContext[] = [];
+  for (const game of GAMES) {
+    const v = gameView(game);
+    const { order } = v;
+    const i = v.pos.get(s.id);
+    if (i === undefined) continue;
+    const step = (e: { species: Species; number: number } | undefined): GameStep | null => {
+      if (!e) return null;
+      const f = v.forms.get(e.species.id);
+      return { slug: e.species.slug, name: e.species.name, number: v.number(e.number), form: f && !f.isDefault ? f.slug : null };
+    };
+    const form = v.forms.get(s.id)!;
+    const sprites: Record<string, string> = {};
+    let pixel = true;
+    if (v.sprites.size) {
+      const set = SPRITE_SET[game.slug];
+      for (const p of s.varieties.map((x) => getPokemon(x.pokemon))) {
+        const sp = spriteIn(p.spritesByGen, set);
+        if (sp) { sprites[p.slug] = sp.src; pixel = sp.pixel; }
+      }
+    }
+    const vgs = gameVersionGroups(game.slug);
+    const versions = game.encounters
+      ? [game.encounters]
+      : groups.filter((g) => vgs.includes(g.slug)).flatMap((g) => g.versions);
+    out.push({
+      slug: game.slug, name: game.name, region: game.region,
+      label: game.encounters ? null : `${v.number(order[i].number)} in ${order[i].title}`,
+      form: form.isDefault ? null : form.slug,
+      sprites, pixel,
+      moves: vgs.find((g) => !SKIPPED_MOVE_GAMES.has(g) && Object.keys(form.learnset).includes(g)) ?? null,
+      versions,
+      prev: step(order[i - 1]), next: step(order[i + 1]),
+    });
+  }
+  return out;
 }

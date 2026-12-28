@@ -13,7 +13,7 @@ const vname = versionNames(groups);
 const missing = gamesWithoutEncounters();
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs.at(-1)}`;
 
-interface Block { label: string; rows: EncounterRow[] }
+interface Block { label: string; versions: string[]; rows: EncounterRow[] }
 const blocks: Block[] = [];
 for (const g of [...groups].sort((a, b) => b.order - a.order)) {
   const per = g.versions
@@ -28,7 +28,7 @@ for (const g of [...groups].sort((a, b) => b.order - a.order)) {
     else merged.push({ versions: [p.v], rows: p.rows, key });
   }
   for (const m of merged) {
-    blocks.push({ label: m.versions.map((v) => vname.get(v) ?? v).join(' · '), rows: m.rows });
+    blocks.push({ label: m.versions.map((v) => vname.get(v) ?? v).join(' · '), versions: m.versions, rows: m.rows });
   }
 }
 ---
@@ -37,7 +37,7 @@ for (const g of [...groups].sort((a, b) => b.order - a.order)) {
   : (
     <div class="games">
       {blocks.map((b, i) => (
-        <details open={i === 0}>
+        <details open={i === 0} data-versions={b.versions.join(' ')}>
           <summary><span>{b.label}</span><span class="count muted">{b.rows.length} {b.rows.length === 1 ? 'place' : 'places'}</span></summary>
           <div class="frame">
             <table>

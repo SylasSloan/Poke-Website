@@ -87,6 +87,11 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
     document.addEventListener('formchange', (e) => {
       show((e as CustomEvent<string>).detail, root.dataset.game);
     });
+    // Opened from a game's dex (?game=): the page asks for that game's tab.
+    document.addEventListener('opengame', (e) => {
+      show(root.dataset.form!, (e as CustomEvent<string>).detail);
+    });
+    if (root.dataset.openGame) show(root.dataset.form!, root.dataset.openGame);
   }
 </script>
 

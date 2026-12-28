@@ -14,7 +14,7 @@ import DexEntries from '../../components/pokemon/DexEntries.astro';
 import Sprites from '../../components/pokemon/Sprites.astro';
 import {
   getSpecies, getPokemon, dexNumber, evolutionChain, getItems, getVersionGroups, getPokedexes, movesPayload,
-  type Species,
+  gameContexts, type Species,
 } from '../../lib/data';
 import { megaStoneFor, regionalDex } from '../../lib/pokemon';
 import { url } from '../../lib/url';
@@ -41,6 +41,10 @@ const stones = getItems().filter((i) => i.group === 'Mega Stones');
 const megas = forms.filter((f) => f.isMega).map((f) => ({ form: f, stone: megaStoneFor(f, stones) }));
 const dexRows = regionalDex(species.dexNumbers, getVersionGroups(), getPokedexes());
 const payload = movesPayload(forms);
+// Each game whose dex lists this species: read by the script when the page is
+// opened from that dex (?game=), for its number, sprite, order and tabs.
+const games = Object.fromEntries(gameContexts(species).map((g) => [g.slug, g]));
+const gamesJson = JSON.stringify(games).replace(/</g, '\\u003c');
 
 const sections = [
   ['overview', 'Overview'], ['stats', 'Stats'], ['moves', 'Moves'],
@@ -51,9 +55,9 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
 <Base title={species.name} description={description} active="pokedex">
   <div class="bar">
     <nav aria-label="Breadcrumb" class="crumbs">
-      <a href={url('/national/')}>Pokédex</a> / Generation {ROMAN[species.generation]} / <span aria-current="page">{species.name}</span>
+      <a href={url('/national/')} data-crumb-dex>Pokédex</a> / <span data-crumb-group>Generation {ROMAN[species.generation]}</span> / <span aria-current="page">{species.name}</span>
     </nav>
-    <div class="pager">
+    <div class="pager" data-pager>
       {prev && <a class="pill" href={url(`/pokemon/${prev.slug}/`)} rel="prev">‹ {dexNumber(prev.id)} {prev.name}</a>}
       {next && <a class="pill" href={url(`/pokemon/${next.slug}/`)} rel="next">{dexNumber(next.id)} {next.name} ›</a>}
     </div>
@@ -72,6 +76,7 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
     </div>
   )}
 
+  <script type="application/json" data-games-json set:html={gamesJson} />
   <div id="overview" class="anchor" data-species={species.id}>
     {forms.map((f, i) => (
       <div data-form-panel={f.slug} hidden={i !== defaultIdx}>
@@ -160,7 +165,9 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
 </Base>
 
 <script>
-  import { load, save, toggle, toggleFavorite, effective, KEY, type SaveData } from '../../lib/storage';
+  import { load, save, toggle, toggleFavorite, effective, marksIn, KEY, type SaveData } from '../../lib/storage';
+  import type { GameContext, GameStep } from '../../lib/data';
+  import { url } from '../../lib/url';
 
   // ---- Forms: tabs switch every [data-form-panel] block; ?form= keeps the choice in the URL.
   const tabList = document.querySelector<HTMLElement>('[data-form-tabs]');
@@ -206,19 +213,86 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
     });
   }
 
-  // ---- Seen / caught / favorite, in the National Pokédex's marks (pokedex.v3).
-  // Shown as caught if it is caught in any game; that mark is undone in the game.
+  // ---- Opened from a game's dex (?game=<slug>): number, sprite, order, tabs and marks for that game.
+  const games: Record<string, GameContext> = JSON.parse(document.querySelector('[data-games-json]')!.textContent!);
+  const game = games[new URLSearchParams(location.search).get('game') ?? ''] ?? null;
+  const scope = game ? game.slug : 'national';
+  if (game) {
+    if (!wanted && game.form) pickForm(game.form);
+    const dex = document.querySelector<HTMLAnchorElement>('[data-crumb-dex]')!;
+    dex.href = url(`/games/${game.slug}/`);
+    dex.textContent = game.name;
+    document.querySelector('[data-crumb-group]')!.textContent = game.region;
+    // Previous / next in the game's order, staying in the game.
+    const pager = document.querySelector<HTMLElement>('[data-pager]')!;
+    pager.replaceChildren();
+    const link = (step: GameStep, rel: 'prev' | 'next') => {
+      const a = document.createElement('a');
+      a.className = 'pill';
+      a.rel = rel;
+      const q = new URLSearchParams({ game: game.slug });
+      if (step.form) q.set('form', step.form);
+      a.href = `${url(`/pokemon/${step.slug}/`)}?${q}`;
+      a.textContent = rel === 'prev' ? `‹ ${step.number} ${step.name}` : `${step.number} ${step.name} ›`;
+      pager.append(a);
+    };
+    if (game.prev) link(game.prev, 'prev');
+    if (game.next) link(game.next, 'next');
+    for (const el of document.querySelectorAll<HTMLElement>('[data-game-label]')) {
+      if (!game.label) continue;
+      el.textContent = ` · ${game.label}`;
+      el.hidden = false;
+    }
+    for (const img of document.querySelectorAll<HTMLImageElement>('[data-game-sprite]')) {
+      const src = game.sprites[img.dataset.gameSprite!];
+      if (!src) continue;
+      img.src = src;
+      img.alt = `Sprite in ${game.name}`;
+      img.classList.toggle('smooth', !game.pixel);
+      img.hidden = false;
+    }
+    if (game.moves) {
+      // Either path works, whichever script runs first: the move tables read the
+      // attribute when they start, or hear the event if they already have.
+      for (const m of document.querySelectorAll<HTMLElement>('[data-moves]')) m.dataset.openGame = game.moves;
+      document.dispatchEvent(new CustomEvent('opengame', { detail: game.moves }));
+    }
+    // Locations: open this game's tables, fold the rest.
+    for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-versions]')) {
+      d.open = d.dataset.versions!.split(' ').some((v) => game.versions.includes(v));
+    }
+  }
+
+  // ← / → go to the previous / next Pokémon (in the game's order when there is one).
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const t = e.target as HTMLElement;
+    if (t.closest('input, textarea, select, [contenteditable], [role="tablist"], [role="listbox"]')) return;
+    const a = document.querySelector<HTMLAnchorElement>(`[data-pager] a[rel="${e.key === 'ArrowLeft' ? 'prev' : 'next'}"]`);
+    if (a) { e.preventDefault(); location.href = a.href; }
+  });
+
+  // ---- Seen / caught / favorite. From a game's dex they are that game's marks;
+  // otherwise the National Pokédex's, shown as caught if caught in any game
+  // (that mark is undone in the game).
   const id = Number(document.querySelector<HTMLElement>('[data-species]')!.dataset.species);
   let data: SaveData = load(localStorage).data;
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-track]')];
+  for (const p of document.querySelectorAll<HTMLElement>('[data-track-scope]')) {
+    if (!game) continue;
+    p.textContent = `Marks for ${game.name}`;
+    p.hidden = false;
+  }
   function paint() {
-    const all = effective(data);
+    const own = marksIn(data, scope);
+    const all = game ? own : effective(data);
     for (const b of buttons) {
       const act = b.dataset.track;
       const list = act === 'seen' ? all.seen : act === 'caught' ? all.caught : data.favorites;
-      const own = act === 'seen' ? data.national.seen : act === 'caught' ? data.national.caught : data.favorites;
+      const mine = act === 'seen' ? own.seen : act === 'caught' ? own.caught : data.favorites;
       b.setAttribute('aria-pressed', String(list.includes(id)));
-      b.disabled = list.includes(id) && !own.includes(id);
+      b.disabled = list.includes(id) && !mine.includes(id);
       b.title = b.disabled ? 'Marked in a game: change it in that game\'s dex' : '';
     }
   }
@@ -226,7 +300,7 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
     b.addEventListener('click', () => {
       if (b.disabled) return;
       const act = b.dataset.track;
-      data = act === 'favorite' ? toggleFavorite(data, id) : toggle(data, 'national', act as 'seen' | 'caught', id);
+      data = act === 'favorite' ? toggleFavorite(data, id) : toggle(data, scope, act as 'seen' | 'caught', id);
       save(localStorage, data);
       paint();
     });
@@ -246,11 +320,12 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
   .crumbs [aria-current] { color: var(--ink); font-weight: 600; }
   .pager, .jump { display: flex; flex-wrap: wrap; gap: var(--s2); }
   .jump { gap: 6px; margin-top: calc(-1 * var(--s2)); }
-  .pill {
+  /* The pager's links are rebuilt by the script on game pages, outside the scoped styles. */
+  .pill, .pager :global(.pill) {
     display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line);
     border-radius: var(--radius-pill); background: var(--surface); font-size: 14px; font-weight: 600; color: var(--ink);
   }
-  .pill:hover { border-color: var(--accent); color: var(--accent-ink); text-decoration: none; }
+  .pill:hover, .pager :global(.pill:hover) { border-color: var(--accent); color: var(--accent-ink); text-decoration: none; }
   .pill.small { min-height: 36px; font-size: 13px; }
   .forms {
     display: inline-flex; align-self: flex-start; flex-wrap: wrap; gap: var(--s1); padding: var(--s1);

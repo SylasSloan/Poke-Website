@@ -320,6 +320,23 @@ the design system. Every page board imports `Nav.dc.html`.
   - `tests/e2e/design.e2e.ts`: 5 tests (phone row, menu keyboard / click
     outside, phone search, desktop header, toggle persistence, system dark
     via `emulateMediaFeatures`). 21 e2e tests in all.
+- **2026-12-28:** 7.3 done: Pokémon pages that know your game.
+  - Each page embeds a small JSON of the games whose dex lists it
+    (`gameContexts()` in `data.ts`, built on a per-build cached
+    `gameView(game)`: sections, forms, sprites, one order and positions).
+  - With `?game=<slug>`: the breadcrumb reads "Red · Blue / Kanto" and goes
+    back to that dex; the kicker adds "#004 in Kanto"; the game's sprite
+    sits in the artwork's corner (when that dex uses its own set); the game's
+    form tab opens (Alolan Raticate in Sun / Moon); the move table opens on
+    the game's tab; its location tables open and the rest fold; previous /
+    next follow the game's order and keep `?game=` (and `?form=`).
+  - Seen / caught on a game-aware page are that game's marks ("Marks for
+    Red · Blue"); without `?game=` they stay national.
+  - ← / → go to the previous / next Pokémon anywhere on the page except in
+    inputs, tab rows and listboxes.
+  - Game dex cards link with `?game=` (part of the DexGrid work running in
+    parallel). Without JS the page is the national one, as before.
+  - `tests/game-context.test.ts` (3) and `tests/e2e/game-pages.e2e.ts` (3).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
