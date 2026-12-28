@@ -6,7 +6,9 @@ which keep every language for the "In other languages" section.
 """
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 from collections import OrderedDict
 
 ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
@@ -325,6 +327,33 @@ def encounters(raw: list[dict], version_rank: dict[str, int]) -> dict:
                 cur["chance"] = min(100, cur["chance"] + row["chance"])
         out[version] = list(merged.values())
     return out
+
+
+EXTRA_ENCOUNTERS = Path(__file__).resolve().parent / "extra-encounters.json"
+
+
+def load_extra_encounters(path: Path = EXTRA_ENCOUNTERS) -> dict:
+    """{form slug: {version: [rows]}} from pipeline.extra_locations, or {} if absent."""
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def merge_extra_encounters(records: list[dict], extra: dict, version_rank: dict[str, int]) -> int:
+    """Adds PokemonDB / Serebii rows for versions where PokeAPI has none for that form."""
+    added = 0
+    for p in records:
+        mine = extra.get(p["slug"])
+        if not mine:
+            continue
+        enc = p["encounters"]
+        for version, rows in mine.items():
+            if enc.get(version):
+                continue  # PokeAPI wins
+            enc[version] = rows
+            added += 1
+        p["encounters"] = {v: enc[v] for v in sorted(enc, key=lambda v: version_rank.get(v, 999))}
+    return added
 
 
 # Colosseum's "Card E Room" Shadow Pokémon (Togepi, Mareep, Scizor) came only

@@ -118,6 +118,11 @@ def main() -> int:
             if len(shadow) != want:
                 errors.append(f"{version}: {len(shadow)} Shadow Pokémon, expected {want}")
 
+    # Games PokeAPI has no locations for (filled by pipeline.extra_locations):
+    # every species in their dexes can be got there somehow.
+    if not limited:
+        errors += obtainable_report(species, pokemon, chains)
+
     # Evolution chains: every species in a chain exists (full builds only).
     if not limited:
         def walk(n):
@@ -137,6 +142,70 @@ def main() -> int:
         return 1
     print("OK: all checks passed.")
     return 0
+
+
+# Game -> (its dexes, the versions where a Pokémon in them may be found).
+EXTRA_GAMES = {
+    "Brilliant Diamond / Shining Pearl": (["original-sinnoh"], ["brilliant-diamond", "shining-pearl"]),
+    "Legends: Arceus": (["hisui"], ["legends-arceus"]),
+    "Scarlet / Violet": (["paldea", "kitakami", "blueberry"],
+                         ["scarlet", "violet", "the-teal-mask-scarlet", "the-teal-mask-violet",
+                          "the-indigo-disk-scarlet", "the-indigo-disk-violet"]),
+    "Legends: Z-A": (["lumiose-city", "hyperspace"], ["legends-za", "mega-dimension"]),
+}
+
+# In a game's dex but with no place to find it or anything it evolves from:
+# obtained some other way. Checked by hand (Serebii, PokemonDB), 2026-12-28.
+NOT_FOUND_OK: dict[str, dict[str, str]] = {
+    "Brilliant Diamond / Shining Pearl": {"manaphy": "event only"},
+    "Scarlet / Violet": {"walking-wake": "Tera Raid event / HOME only", "iron-leaves": "Tera Raid event / HOME only"},
+}
+
+
+def obtainable_report(species: list[dict], pokemon: dict, chains: list[dict]) -> list[str]:
+    """Species in the extra games' dexes with no encounter for them or a pre-evolution.
+
+    Allowlisted ones (NOT_FOUND_OK) are printed; any others are errors."""
+    parent: dict[str, str] = {}
+    def walk(n):
+        for c in n["evolvesTo"]:
+            parent[c["species"]] = n["species"]
+            walk(c)
+    for ch in chains:
+        walk(ch["chain"])
+    forms_of: dict[str, list[dict]] = {}
+    for p in pokemon.values():
+        forms_of.setdefault(p["species"], []).append(p)
+    babies = {s["slug"] for s in species if s["isBaby"]}
+    children: dict[str, list[str]] = {}
+    for c, par in parent.items():
+        children.setdefault(par, []).append(c)
+
+    errors = []
+    for game, (dexes, versions) in EXTRA_GAMES.items():
+        found = {sp for sp, forms in forms_of.items() if any(f["encounters"].get(v) for f in forms for v in versions)}
+        def ok(sp: str) -> bool:
+            s, seen = sp, set()
+            while s and s not in seen:  # it, or something it evolves from
+                if s in found:
+                    return True
+                seen.add(s)
+                s = parent.get(s)
+            # A baby hatches from an egg of what it evolves into.
+            return sp in babies and any(ok(c) for c in children.get(sp, []))
+        misses = sorted((s["id"], s["slug"]) for s in species if any(d in s["dexNumbers"] for d in dexes) and not ok(s["slug"]))
+        allowed = NOT_FOUND_OK.get(game, {})
+        known = [slug for _, slug in misses if slug in allowed]
+        unknown = [slug for _, slug in misses if slug not in allowed]
+        stale = sorted(set(allowed) - {slug for _, slug in misses})
+        total = sum(1 for s in species if any(d in s["dexNumbers"] for d in dexes))
+        print(f"{game}: {total - len(misses)}/{total} dex species have a location (or a pre-evolution's); "
+              f"{len(known)} allowlisted: {', '.join(f'{k} ({allowed[k]})' for k in known) or '-'}")
+        if unknown:
+            errors.append(f"{game}: no location for {len(unknown)} dex species: {', '.join(unknown)}")
+        if stale:
+            errors.append(f"{game}: allowlisted but now found, drop from NOT_FOUND_OK: {', '.join(stale)}")
+    return errors
 
 
 if __name__ == "__main__":
