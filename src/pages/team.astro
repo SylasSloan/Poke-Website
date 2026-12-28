@@ -1,0 +1,529 @@
+---
+// Team builder: pick a game, then up to six Pokémon (forms included). Shows
+// each member's weaknesses, a team defence table and offensive coverage from
+// the members' own types. The team is saved in this browser (pokedex.team)
+// and in the address (?game=&team=), so a link shares it.
+//
+// Every Pokémon is one compact row in an embedded JSON payload; the page
+// script renders everything from it. No per-Pokémon HTML is prerendered.
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+import { allForms, isListedForm, gameDex, typeChart } from '../lib/data';
+import { GAMES } from '../lib/games';
+import { TYPES } from '../lib/types';
+import { gameVersionGroups, formsInGame, ALL_GAMES } from '../lib/team';
+
+// Bit i of a row's mask = the Pokémon is in GAMES[i].
+const masks = new Map<string, number>();
+GAMES.forEach((game, i) => {
+  const inDex = new Set(gameDex(game).ids);
+  const groups = gameVersionGroups(game.slug);
+  const bySpecies = new Map<string, ReturnType<typeof allForms>>();
+  for (const e of allForms().filter(isListedForm)) {
+    if (!inDex.has(e.species.id)) continue;
+    const list = bySpecies.get(e.species.slug) ?? [];
+    list.push(e);
+    bySpecies.set(e.species.slug, list);
+  }
+  for (const forms of bySpecies.values()) {
+    const keep = formsInGame(forms.map((e) => ({ isDefault: e.form.isDefault, groups: Object.keys(e.form.learnset) })), groups);
+    forms.forEach((e, j) => { if (keep[j]) masks.set(e.form.slug, (masks.get(e.form.slug) ?? 0) | (1 << i)); });
+  }
+});
+
+const typeIndex = new Map<string, number>(TYPES.map((t, i) => [t, i]));
+// [form slug, name, type indexes, sprite id (0 = none), national number, game mask, species slug (0 = same as form slug), 1 = not the regular form]
+const mons = allForms().filter(isListedForm).map((e) => {
+  const row: (string | number | number[])[] = [
+    e.form.slug, e.name, e.form.types.map((t) => typeIndex.get(t) ?? 0), e.form.sprite ? e.form.id : 0,
+    e.species.id, masks.get(e.form.slug) ?? 0, e.species.slug === e.form.slug ? 0 : e.species.slug,
+  ];
+  if (!e.form.isDefault) row.push(1);
+  return row;
+});
+const chart = typeChart();
+const payload = JSON.stringify({
+  games: GAMES.map((g) => [g.slug, g.name]),
+  chart: TYPES.map((atk) => TYPES.map((def) => chart[atk]?.[def] ?? 1)),
+  mons,
+}).replace(/</g, '\\u003c');
+---
+<Base title="Team builder" description="Build a team of up to six Pokémon for any game and see its weaknesses and type coverage.">
+  <div class="team-page">
+    <header class="dex-head">
+      <h1>Team builder</h1>
+      <p>Pick a game, then up to six Pokémon. See what the team is weak to and which types its own moves can hit hard. The team saves in this browser and in the link, so you can share it.</p>
+    </header>
+
+    <Card class="team-build">
+      <div class="team-controls">
+        <div class="field team-game">
+          <label for="team-game">Game</label>
+          <select id="team-game" class="select">
+            <option value={ALL_GAMES}>All Pokémon</option>
+            {GAMES.map((g) => <option value={g.slug}>{g.name}</option>)}
+          </select>
+        </div>
+        <div class="field team-add">
+          <label for="team-search">Add a Pokémon</label>
+          <div class="team-combo">
+            <input id="team-search" class="input" type="search" autocomplete="off" spellcheck="false"
+              placeholder="Name or number" role="combobox" aria-expanded="false" aria-controls="team-options"
+              aria-autocomplete="list" aria-describedby="team-count" />
+            <div id="team-options" class="team-options" role="listbox" aria-label="Matching Pokémon" hidden></div>
+          </div>
+        </div>
+        <div class="team-actions">
+          <span id="team-count" class="team-count num">0 of 6</span>
+          <button type="button" class="team-btn" data-copy>Copy link</button>
+          <button type="button" class="team-btn" data-clear>Clear team</button>
+        </div>
+      </div>
+      <ol class="team-members" data-members aria-label="Team"></ol>
+      <p class="visually-hidden" aria-live="polite" data-status></p>
+    </Card>
+
+    <Card class="team-defence">
+      <h2 id="defence">Team defence</h2>
+      <p class="muted team-flat" data-defence-note>Add a Pokémon to see how much damage each attacking type does to your team.</p>
+      <div class="team-frame" data-defence-frame hidden>
+        <table class="team-table" aria-labelledby="defence">
+          <thead data-defence-head></thead>
+          <tbody data-defence-body></tbody>
+        </table>
+      </div>
+      <div class="team-legend" aria-hidden="true">
+        <span><i class="x0">0</i>No effect</span>
+        <span><i class="x14">¼</i></span>
+        <span><i class="x12">½</i>Resists</span>
+        <span><i class="x2">2</i></span>
+        <span><i class="x4">4</i>Weak</span>
+        <span><i class="danger-key"></i>3+ weak, none resist</span>
+      </div>
+    </Card>
+
+    <Card class="team-coverage">
+      <h2 id="coverage">Offence coverage</h2>
+      <p class="muted team-flat">Which types your team hits super-effectively with moves of its own types (same-type attack bonus). Gaps are types none of them do.</p>
+      <div data-coverage></div>
+    </Card>
+  </div>
+
+  <script type="application/json" id="team-data" set:html={payload} />
+</Base>
+
+<script>
+  import { url } from '../lib/url';
+  import { TYPES, TYPE_COLOR, typeInk, typeName, typeAbbr, type TypeSlug } from '../lib/types';
+  import { multLabel } from '../lib/pokemon';
+  import {
+    TEAM_SIZE, TEAM_KEY, ALL_GAMES, parseTeamQuery, serializeTeam, parseSavedTeam,
+    weaknesses, teamDefense, coverage, listText, type TeamState,
+  } from '../lib/team';
+
+  type Row = [slug: string, name: string, types: number[], sprite: number, dex: number, mask: number, species: string | 0, form?: 1];
+  interface Payload { games: [string, string][]; chart: number[][]; mons: Row[] }
+  interface Mon { slug: string; name: string; types: TypeSlug[]; sprite: number; dex: number; mask: number; href: string; search: string }
+
+  const data: Payload = JSON.parse(document.getElementById('team-data')!.textContent!);
+  const chart: Record<string, Record<string, number>> = Object.fromEntries(
+    TYPES.map((atk, i) => [atk, Object.fromEntries(TYPES.map((def, j) => [def, data.chart[i][j]]))]));
+  const gameIndex = new Map(data.games.map(([slug], i) => [slug, i]));
+  const gameName = new Map(data.games);
+  const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+  const mons: Mon[] = data.mons.map(([slug, name, types, sprite, dex, mask, species, form]) => {
+    const sp = species || slug;
+    return {
+      slug, name, types: types.map((t) => TYPES[t]), sprite, dex, mask,
+      href: url(form ? `/pokemon/${sp}/?form=${slug}` : `/pokemon/${sp}/`),
+      search: name.toLowerCase(),
+    };
+  });
+  const bySlug = new Map(mons.map((m) => [m.slug, m]));
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const gameSelect = $<HTMLSelectElement>('#team-game');
+  const input = $<HTMLInputElement>('#team-search');
+  const box = $<HTMLDivElement>('#team-options');
+  const count = $<HTMLElement>('#team-count');
+  const list = $<HTMLOListElement>('[data-members]');
+  const status = $<HTMLElement>('[data-status]');
+
+  // ---- State: the URL wins, then the saved team, then an empty one.
+  function load(): TeamState {
+    const s = parseTeamQuery(location.search) ?? (() => {
+      try { return parseSavedTeam(localStorage.getItem(TEAM_KEY)); } catch { return null; }
+    })() ?? { game: ALL_GAMES, team: [] };
+    return { game: gameIndex.has(s.game) ? s.game : ALL_GAMES, team: s.team.filter((x) => bySlug.has(x)) };
+  }
+  let state = load();
+
+  function save() {
+    try { localStorage.setItem(TEAM_KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+    history.replaceState(null, '', location.pathname + serializeTeam(state) + location.hash);
+  }
+
+  const inGame = (m: Mon, game = state.game) => game === ALL_GAMES || ((m.mask >> gameIndex.get(game)!) & 1) === 1;
+  const num = (n: number) => '#' + String(n).padStart(4, '0');
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const badge = (t: TypeSlug, cls = '') =>
+    `<span class="tb ${cls}" style="--badge-bg:${TYPE_COLOR[t]};--badge-ink:${typeInk(t)}">${typeName(t)}</span>`;
+  const abbr = (t: TypeSlug) =>
+    `<span class="tb abbr" style="--badge-bg:${TYPE_COLOR[t]};--badge-ink:${typeInk(t)}" title="${typeName(t)}">${typeAbbr(t)}</span>`;
+  const sprite = (m: Mon, size: number) => m.sprite
+    ? `<img src="${SPRITE}${m.sprite}.png" alt="" width="${size}" height="${size}" loading="lazy">`
+    : `<span class="ph" style="width:${size}px;height:${size}px"></span>`;
+  const look = (m: number) => (m === 0 ? 'x0' : m === 0.25 ? 'x14' : m === 0.5 ? 'x12' : m === 2 ? 'x2' : m >= 4 ? 'x4' : 'x1');
+  const words = (m: number) => (m === 1 ? 'normal damage' : m === 0 ? 'no damage' : `${multLabel(m)}× damage`);
+
+  // ---- Team members
+  function renderMembers() {
+    const team = state.team.map((s) => bySlug.get(s)!);
+    const game = gameName.get(state.game);
+    list.innerHTML = team.map((m, i) => {
+      const w = weaknesses(chart, TYPES, m.types);
+      const line = (label: string, ts: string[]) => ts.length
+        ? `<div class="wk"><span class="wk-label">${label}</span><span class="wk-types">${ts.map((t) => abbr(t as TypeSlug)).join('')}</span></div>` : '';
+      return `<li class="member">
+        <div class="m-top">
+          ${sprite(m, 64)}
+          <div class="m-id">
+            <span class="m-num num">${num(m.dex)}</span>
+            <a class="m-name" href="${esc(m.href)}">${esc(m.name)}</a>
+            <span class="m-types">${m.types.map((t) => badge(t, 'sm')).join('')}</span>
+          </div>
+          <button type="button" class="m-remove" data-remove="${i}" aria-label="Remove ${esc(m.name)}">×</button>
+        </div>
+        ${game && !inGame(m) ? `<p class="m-warn">Not in ${esc(game)}</p>` : ''}
+        ${line('4× weak', w.x4)}${line('2× weak', w.x2)}${line('Immune', w.immune)}
+        ${!w.x4.length && !w.x2.length ? '<p class="m-none">No weaknesses</p>' : ''}
+      </li>`;
+    }).join('') + Array.from({ length: TEAM_SIZE - team.length }, () => '<li class="member empty" aria-hidden="true"><span>Empty slot</span></li>').join('');
+    count.textContent = `${team.length} of ${TEAM_SIZE}`;
+  }
+
+  // ---- Defence table: rows = attacking types, columns = members
+  function renderDefence() {
+    const team = state.team.map((s) => bySlug.get(s)!);
+    const frame = $<HTMLElement>('[data-defence-frame]');
+    const note = $<HTMLElement>('[data-defence-note]');
+    if (!team.length) {
+      frame.hidden = true;
+      note.textContent = 'Add a Pokémon to see how much damage each attacking type does to your team.';
+      return;
+    }
+    const rows = teamDefense(chart, TYPES, team.map((m) => m.types));
+    const holes = rows.filter((r) => r.danger).map((r) => typeName(r.type));
+    note.textContent = holes.length
+      ? `Weak spot${holes.length > 1 ? 's' : ''}: ${listText(holes)}. Three or more members are weak and none resist.`
+      : 'No weak spots: no type hits three or more members super-effectively without one of them resisting it.';
+    $('[data-defence-head]').innerHTML = `<tr><th scope="col" class="c-type">Attacking type</th>${team.map((m) =>
+      `<th scope="col" class="c-mon"><span class="c-mon-in">${sprite(m, 40)}<span>${esc(m.name)}</span></span></th>`).join('')}
+      <th scope="col" class="c-sum">Weak</th><th scope="col" class="c-sum">Resist</th></tr>`;
+    $('[data-defence-body]').innerHTML = rows.map((r) => {
+      const t = r.type as TypeSlug;
+      return `<tr class="${r.danger ? 'danger' : ''}" data-type="${t}">
+        <th scope="row" class="c-type">${badge(t, 'sm')}${r.danger ? '<span class="visually-hidden"> (weak spot)</span>' : ''}</th>
+        ${r.mults.map((m, i) => `<td class="cell ${look(m)}"><span aria-hidden="true">${multLabel(m)}</span><span class="visually-hidden">${esc(team[i].name)}: ${words(m)}</span></td>`).join('')}
+        <td class="c-sum num${r.weak ? ' has-weak' : ''}">${r.weak}</td>
+        <td class="c-sum num${r.resist ? ' has-resist' : ''}">${r.resist}</td>
+      </tr>`;
+    }).join('');
+    // Fixed layout shares the width evenly; below this the frame scrolls.
+    frame.querySelector('table')!.style.minWidth = `${112 + 128 + team.length * 80}px`;
+    frame.hidden = false;
+  }
+
+  // ---- Offence coverage: STAB types against each single defending type
+  function renderCoverage() {
+    const team = state.team.map((s) => bySlug.get(s)!);
+    const root = $<HTMLElement>('[data-coverage]');
+    if (!team.length) {
+      root.innerHTML = '<p class="muted team-flat">Add a Pokémon to see its coverage.</p>';
+      return;
+    }
+    const { hits, gaps } = coverage(chart, TYPES, team.map((m) => m.types));
+    const covered = TYPES.filter((t) => hits[t].length);
+    root.innerHTML = `
+      <h3 class="cov-h">Super-effective against <span class="cov-n num">${covered.length} of ${TYPES.length}</span></h3>
+      ${covered.length ? `<ul class="cov-list" data-covered>${covered.map((d) => `<li data-type="${d}">${badge(d, 'sm')}<span class="cov-by">with ${hits[d].map((a) => abbr(a as TypeSlug)).join('')}</span></li>`).join('')}</ul>`
+        : '<p class="muted team-flat">Nothing yet.</p>'}
+      <h3 class="cov-h">Gaps <span class="cov-n num">${gaps.length}</span></h3>
+      ${gaps.length ? `<ul class="cov-gaps" data-gaps>${gaps.map((d) => `<li data-type="${d}">${badge(d as TypeSlug, 'sm')}</li>`).join('')}</ul>`
+        : '<p class="muted team-flat">None: every type is hit super-effectively by at least one member’s type.</p>'}`;
+  }
+
+  function render() {
+    gameSelect.value = state.game;
+    renderMembers();
+    renderDefence();
+    renderCoverage();
+  }
+
+  // ---- Picker (combobox, like the global search)
+  const MAX_OPTIONS = 8;
+  let options: Mon[] = [];
+  let active = -1;
+
+  function closeBox() {
+    box.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    active = -1;
+  }
+
+  function highlight(i: number) {
+    active = i;
+    box.querySelectorAll<HTMLElement>('[role="option"]').forEach((o, j) => o.setAttribute('aria-selected', String(i === j)));
+    const el = document.getElementById(`team-opt-${i}`);
+    if (el) { input.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' }); }
+    else input.removeAttribute('aria-activedescendant');
+  }
+
+  function matches(q: string): Mon[] {
+    const needle = q.toLowerCase().replace(/^#/, '');
+    const pool = mons.filter((m) => inGame(m) && !state.team.includes(m.slug));
+    if (/^\d+$/.test(needle)) {
+      const n = Number(needle);
+      return pool.filter((m) => m.dex === n).concat(pool.filter((m) => m.dex !== n && String(m.dex).startsWith(needle))).slice(0, MAX_OPTIONS);
+    }
+    const starts = pool.filter((m) => m.search.startsWith(needle));
+    const words = pool.filter((m) => !m.search.startsWith(needle) && m.search.split(/[\s-]+/).some((w) => w.startsWith(needle)));
+    const inside = pool.filter((m) => !m.search.startsWith(needle) && !words.includes(m) && m.search.includes(needle));
+    return [...starts, ...words, ...inside].slice(0, MAX_OPTIONS);
+  }
+
+  function renderOptions() {
+    const q = input.value.trim();
+    if (!q) { box.replaceChildren(); return closeBox(); }
+    if (state.team.length >= TEAM_SIZE) {
+      options = [];
+      box.innerHTML = '<div class="opt-empty">Your team is full. Remove a Pokémon to add another.</div>';
+    } else {
+      options = matches(q);
+      const where = state.game === ALL_GAMES ? '' : ` in ${esc(gameName.get(state.game)!)}`;
+      box.innerHTML = options.length
+        ? options.map((m, i) => `<div class="opt" id="team-opt-${i}" role="option" aria-selected="false" data-i="${i}">
+            ${sprite(m, 40)}<span class="opt-num num">${num(m.dex)}</span><span class="opt-name">${esc(m.name)}</span>
+            <span class="opt-types">${m.types.map((t) => abbr(t)).join('')}</span></div>`).join('')
+        : `<div class="opt-empty">No Pokémon match “${esc(q)}”${where}.</div>`;
+    }
+    box.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    highlight(options.length ? 0 : -1);
+  }
+
+  function add(m: Mon) {
+    if (state.team.length >= TEAM_SIZE || state.team.includes(m.slug)) return;
+    state.team = [...state.team, m.slug];
+    save();
+    render();
+    input.value = '';
+    closeBox();
+    status.textContent = `Added ${m.name}. ${state.team.length} of ${TEAM_SIZE}.`;
+  }
+
+  input.addEventListener('input', renderOptions);
+  input.addEventListener('focus', () => { if (input.value.trim()) renderOptions(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && options.length) {
+      e.preventDefault();
+      if (box.hidden) renderOptions(); else highlight((active + 1) % options.length);
+    } else if (e.key === 'ArrowUp' && options.length) {
+      e.preventDefault(); highlight((active - 1 + options.length) % options.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!box.hidden && options[active]) add(options[active]);
+    } else if (e.key === 'Escape') {
+      if (!box.hidden) { e.preventDefault(); closeBox(); }
+    }
+  });
+  // mousedown keeps focus in the input, so the list doesn't close first.
+  box.addEventListener('mousedown', (e) => e.preventDefault());
+  box.addEventListener('click', (e) => {
+    const o = (e.target as Element).closest<HTMLElement>('[data-i]');
+    if (o) add(options[Number(o.dataset.i)]);
+  });
+  document.addEventListener('click', (e) => { if (!(e.target as Element).closest('.team-combo')) closeBox(); });
+
+  // ---- Members, game, actions
+  list.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-remove]');
+    if (!b) return;
+    const i = Number(b.dataset.remove);
+    const gone = bySlug.get(state.team[i]);
+    state.team = state.team.filter((_, j) => j !== i);
+    save();
+    render();
+    status.textContent = `Removed ${gone?.name ?? 'Pokémon'}. ${state.team.length} of ${TEAM_SIZE}.`;
+    // Keep keyboard focus nearby: the next remove button, else the search box.
+    (list.querySelectorAll<HTMLButtonElement>('[data-remove]')[Math.min(i, state.team.length - 1)] ?? input).focus();
+  });
+
+  gameSelect.addEventListener('change', () => {
+    state = { ...state, game: gameSelect.value };
+    save();
+    render();
+    if (input.value.trim()) renderOptions();
+    const off = state.team.map((s) => bySlug.get(s)!).filter((m) => !inGame(m));
+    status.textContent = off.length ? `${listText(off.map((m) => m.name))} ${off.length > 1 ? 'are' : 'is'} not in ${gameName.get(state.game)}.` : '';
+  });
+
+  $<HTMLButtonElement>('[data-clear]').addEventListener('click', () => {
+    if (!state.team.length) return;
+    state = { ...state, team: [] };
+    save();
+    render();
+    status.textContent = 'Team cleared.';
+    input.focus();
+  });
+
+  const copy = $<HTMLButtonElement>('[data-copy]');
+  copy.addEventListener('click', async () => {
+    const link = location.origin + location.pathname + serializeTeam(state);
+    try {
+      await navigator.clipboard.writeText(link);
+      copy.textContent = 'Link copied';
+    } catch {
+      copy.textContent = 'Copy failed';
+    }
+    status.textContent = copy.textContent;
+    setTimeout(() => { copy.textContent = 'Copy link'; }, 2000);
+  });
+
+  render();
+  // Normalise the address (drops unknown slugs) when it came from a link.
+  if (parseTeamQuery(location.search)) save();
+  document.documentElement.dataset.teamReady = '';
+</script>
+
+<style is:global>
+  .team-page { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
+  .team-page .team-flat { margin: 0; }
+  .team-page h2 { scroll-margin-top: 16px; }
+
+  /* Type pills drawn by the script: the TypeBadge look. */
+  .team-page .tb {
+    display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-pill);
+    font-weight: 700; background: var(--badge-bg, var(--table-head)); color: var(--badge-ink, var(--ink)); white-space: nowrap;
+    padding: 5px 14px; font-size: 14px; line-height: 1.2;
+  }
+  .team-page .tb.sm { padding: 3px 10px; font-size: 12px; }
+  .team-page .tb.abbr { width: 38px; padding: 3px 0; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; }
+
+  /* Controls */
+  .team-controls { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: flex-end; }
+  .team-game { flex: 0 1 260px; min-width: 0; }
+  .team-game .select { width: 100%; }
+  .team-add { flex: 1 1 280px; min-width: 0; }
+  .team-combo { position: relative; }
+  .team-combo .input { width: 100%; }
+  .team-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+  .team-count { font-size: 13px; font-weight: 700; color: var(--muted); margin-right: var(--s1); }
+  .team-btn {
+    min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius-pill);
+    background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer;
+  }
+  .team-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+  .team-options {
+    position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 10; max-height: 360px; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+    box-shadow: 0 12px 32px rgba(29, 36, 51, 0.12); padding: var(--s2);
+  }
+  .team-options .opt {
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: var(--radius-inner); cursor: pointer;
+  }
+  .team-options .opt[aria-selected='true'] { background: var(--accent-soft); }
+  .team-options .opt img, .team-options .opt .ph { flex: none; }
+  .team-options .opt-num { font-size: 12px; color: var(--muted); min-width: 44px; }
+  .team-options .opt-name { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team-options .opt-types { display: flex; gap: 4px; }
+  .team-options .opt-empty { padding: 12px; color: var(--muted); font-size: 14px; }
+  .team-page .ph { display: inline-block; border-radius: 50%; background: var(--table-head); }
+
+  /* Members */
+  .team-members {
+    list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  }
+  .team-members .member {
+    border: 1px solid var(--line); border-radius: var(--radius-inner); padding: var(--s3);
+    display: flex; flex-direction: column; gap: var(--s2); min-width: 0;
+  }
+  .team-members .member.empty {
+    border-style: dashed; align-items: center; justify-content: center; min-height: 96px; color: var(--muted); font-size: 14px;
+  }
+  .team-members .m-top { display: flex; align-items: center; gap: var(--s2); }
+  .team-members .m-top img, .team-members .m-top .ph { flex: none; background: var(--paper); border-radius: var(--radius-inner); }
+  .team-members .m-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .team-members .m-num { font-size: 12px; color: var(--muted); }
+  .team-members .m-name { font-family: var(--font-head); font-weight: 800; font-size: 18px; line-height: 1.15; overflow-wrap: anywhere; }
+  .team-members .m-types { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .team-members .m-remove {
+    flex: none; align-self: flex-start; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%;
+    background: var(--surface); font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer;
+  }
+  .team-members .m-remove:hover { color: var(--accent-ink); border-color: var(--accent); }
+  .team-members .wk { display: flex; align-items: flex-start; gap: var(--s2); font-size: 12px; }
+  .team-members .wk-label { flex: none; width: 64px; padding-top: 3px; font-weight: 700; color: var(--muted); }
+  .team-members .wk-types { display: flex; flex-wrap: wrap; gap: 4px; }
+  .team-members .m-warn { margin: 0; font-size: 12px; font-weight: 700; color: var(--accent-ink); }
+  .team-members .m-none { margin: 0; font-size: 12px; color: var(--muted); }
+
+  /* Defence table: scrolls inside its own frame on phones */
+  /* position: relative keeps the cells' visually-hidden labels inside the frame. */
+  .team-frame { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-inner); }
+  .team-frame[hidden] { display: none; }
+  .team-table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; }
+  .team-table th, .team-table td { padding: 4px 6px; border-bottom: 1px solid var(--line-soft); }
+  .team-table thead th { background: var(--table-head); font-size: 12px; font-weight: 700; color: var(--ink-soft); vertical-align: bottom; }
+  .team-table tbody tr:last-child > * { border-bottom: 0; }
+  .team-table .c-type { text-align: left; white-space: nowrap; width: 112px; padding-left: 10px; }
+  /* The type column stays put while the members scroll past on phones. */
+  .team-table .c-type { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+  .team-table thead .c-type { background: var(--table-head); }
+  .team-table .c-mon { text-align: center; }
+  .team-table .c-mon-in { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.2; }
+  .team-table .c-mon-in span { max-width: 100%; overflow-wrap: break-word; }
+  .team-table .cell {
+    text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; height: 34px;
+    box-shadow: inset 0 0 0 2px var(--surface); border-radius: 8px;
+  }
+  .team-table .c-sum { text-align: right; width: 64px; padding-right: 12px; font-weight: 700; color: var(--muted); }
+  .team-table .c-sum.has-weak { color: var(--accent-ink); }
+  .team-table .c-sum.has-resist { color: var(--dmg-quarter); }
+  .team-table tr.danger > th, .team-table tr.danger > .c-sum, .team-table tr.danger > .x1 { background: var(--accent-soft); }
+  .team-table tr.danger > th { box-shadow: inset 4px 0 0 var(--accent); }
+
+  .team-page .x0 { background: var(--dmg-0); color: #fff; }
+  .team-page .x14 { background: var(--dmg-quarter); color: #fff; }
+  .team-page .x12 { background: var(--dmg-half); color: var(--ink); }
+  .team-page .x2 { background: var(--dmg-2); color: var(--ink); }
+  .team-page .x4 { background: var(--dmg-4); color: #fff; }
+  .team-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); align-items: center; }
+  .team-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .team-legend i {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 22px; padding: 0 6px;
+    border-radius: 6px; font-style: normal; font-weight: 800;
+  }
+  .team-legend .danger-key { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+
+  /* Coverage */
+  .team-coverage .cov-h { display: flex; align-items: baseline; gap: var(--s2); margin-top: var(--s3); }
+  .team-coverage .cov-n { font-family: var(--font-body); font-size: 13px; font-weight: 700; color: var(--muted); }
+  .team-coverage .cov-list {
+    list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: 6px var(--s4);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  }
+  .team-coverage .cov-list li { display: flex; align-items: flex-start; gap: var(--s2); min-width: 0; }
+  .team-coverage .cov-list li > .tb { width: 84px; flex: none; }
+  .team-coverage .cov-by { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 24px; font-size: 12px; color: var(--muted); }
+  .team-coverage .cov-gaps { list-style: none; margin: var(--s2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+
+  @media (max-width: 640px) {
+    .team-game, .team-add { flex-basis: 100%; }
+    .team-actions { width: 100%; }
+    .team-actions .team-count { margin-right: auto; }
+  }
+</style>
