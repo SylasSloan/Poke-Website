@@ -4,6 +4,7 @@
 import DataTable from './DataTable.astro';
 import TypeBadge from './TypeBadge.astro';
 import CategoryIcon from './CategoryIcon.astro';
+import CategorySprite from './CategorySprite.astro';
 import type { Move } from '../lib/data';
 import { url } from '../lib/url';
 
@@ -12,7 +13,9 @@ const { moves, showType = true, tall = false, label = 'Moves' } = Astro.props;
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const CAT_ORDER: Record<string, number> = { physical: 1, special: 2, status: 3 };
 const acc = (m: Move) => (m.accuracy != null ? String(m.accuracy) : m.category === 'status' ? '—' : '∞');
+// Styles are global, under the table's class: scoped styles would tag every cell.
 ---
+<CategorySprite />
 <DataTable sortable tall={tall} label={label}>
   <table class="move-list">
     <thead><tr>
@@ -30,7 +33,7 @@ const acc = (m: Move) => (m.accuracy != null ? String(m.accuracy) : m.category =
         <tr data-name={m.name.toLowerCase()} data-text={`${m.name} ${m.shortEffect ?? ''}`.toLowerCase()} data-type={m.type} data-cat={m.category ?? ''}>
           <td class="name"><a href={url(`/moves/${m.slug}/`)}>{m.name}</a></td>
           {showType && <td data-value={m.type}><TypeBadge type={m.type} size="sm" /></td>}
-          <td class="c" data-value={CAT_ORDER[m.category ?? ''] ?? 9}><CategoryIcon category={m.category} /></td>
+          <td class="c" data-value={CAT_ORDER[m.category ?? ''] ?? 9}><CategoryIcon category={m.category} ref /></td>
           <td class="n">{m.power ?? '—'}</td>
           <td class="n" data-value={m.accuracy ?? (m.category === 'status' ? '—' : 101)}>{acc(m)}</td>
           <td class="n">{m.pp ?? '—'}</td>
@@ -42,7 +45,7 @@ const acc = (m: Move) => (m.accuracy != null ? String(m.accuracy) : m.category =
   </table>
 </DataTable>
 
-<style>
-  .name { font-weight: 600; white-space: nowrap; }
-  .effect { color: var(--ink-soft); min-width: 260px; }
+<style is:global>
+  table.move-list .name { font-weight: 600; white-space: nowrap; }
+  table.move-list .effect { color: var(--ink-soft); min-width: 260px; }
 </style>

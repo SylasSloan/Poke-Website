@@ -18,6 +18,7 @@ const rows = allForms().filter(isListedForm).map((e) => ({
 }));
 const speciesCount = rows.filter((r) => r.e.form.isDefault).length;
 const gens = [...new Set(rows.map((r) => r.e.species.generation))].sort((a, b) => a - b);
+// Global, under the table's class: scoped styles would tag each of the table's ~30,000 elements (a third of the page).
 ---
 <Base title="Pokémon stats" active="stats" description="Base stats for every Pokémon and form, sortable by any stat.">
   <header class="dex-head">
@@ -78,7 +79,7 @@ const gens = [...new Set(rows.map((r) => r.e.species.generation))].sort((a, b) =
     </table>
   </DataTable>
   <p class="dex-empty" id="st-empty" hidden>No Pokémon match these filters.</p>
-  <p class="muted note">Forms share their species' number and show the form name under it. Gigantamax forms are left out: their stats match the regular form.</p>
+  <p class="muted st-note">Forms share their species' number and show the form name under it. Gigantamax forms are left out: their stats match the regular form.</p>
 </Base>
 
 <script>
@@ -107,21 +108,21 @@ const gens = [...new Set(rows.map((r) => r.e.species.generation))].sort((a, b) =
   if (name.value || type.value || gen.value || forms.checked) apply();
 </script>
 
-<style>
+<style is:global>
   /* Fixed layout: column widths come from the header, so the browser doesn't
      measure ~1,350 rows to size them (most of this page's load time). */
-  .stats { table-layout: fixed; min-width: 860px; }
-  .stats th:nth-child(1) { width: 108px; }
-  .stats th:nth-child(2) { width: 22%; }
-  .stats th:nth-child(3) { width: 18%; }
-  .stats th:last-child { width: 76px; }
-  .stats td { vertical-align: middle; overflow-wrap: anywhere; }
-  .num { width: 96px; white-space: nowrap; color: var(--muted); font-weight: 600; }
-  .num img, .ph { width: 40px; height: 40px; margin: -8px 4px -8px -6px; vertical-align: middle; image-rendering: pixelated; }
-  .ph { display: inline-block; }
-  .mon { font-weight: 700; }
-  .form { font-size: 12px; }
-  .types { display: inline-flex; gap: 4px; flex-wrap: wrap; }
-  .total { font-weight: 800; }
-  .note { margin: 0; font-size: 13px; }
+  table.stats { table-layout: fixed; min-width: 860px; }
+  table.stats th:nth-child(1) { width: 108px; }
+  table.stats th:nth-child(2) { width: 22%; }
+  table.stats th:nth-child(3) { width: 18%; }
+  table.stats th:last-child { width: 76px; }
+  table.stats td { vertical-align: middle; overflow-wrap: anywhere; }
+  table.stats .num { width: 96px; white-space: nowrap; color: var(--muted); font-weight: 600; }
+  table.stats .num img, table.stats .ph { width: 40px; height: 40px; margin: -8px 4px -8px -6px; vertical-align: middle; image-rendering: pixelated; }
+  table.stats .ph { display: inline-block; }
+  table.stats .mon { font-weight: 700; }
+  table.stats .form { font-size: 12px; }
+  table.stats .types { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  table.stats .total { font-weight: 800; }
+  .st-note { margin: 0; font-size: 13px; }
 </style>

@@ -13,10 +13,11 @@ const known = isType(type);
 const style = known ? `--badge-bg: ${TYPE_COLOR[type]}; --badge-ink: ${typeInk(type)}` : '';
 const label = size === 'abbr' ? typeAbbr(type) : typeName(type);
 const Tag = href ? 'a' : 'span';
+// Styles are global: scoped styles would tag every badge (thousands on the list pages).
 ---
 <Tag class:list={['type-badge', size]} style={style} href={href} title={size === 'abbr' ? typeName(type) : undefined}>{label}</Tag>
 
-<style>
+<style is:global>
   .type-badge {
     display: inline-flex;
     align-items: center;
@@ -29,9 +30,9 @@ const Tag = href ? 'a' : 'span';
     text-decoration: none;
   }
   a.type-badge:hover { color: var(--badge-ink); text-decoration: none; filter: brightness(0.95); }
-  .md { padding: 5px 14px; font-size: 14px; }
-  .sm { padding: 3px 10px; font-size: 12px; }
-  .abbr {
+  .type-badge.md { padding: 5px 14px; font-size: 14px; }
+  .type-badge.sm { padding: 3px 10px; font-size: 12px; }
+  .type-badge.abbr {
     width: 38px; padding: 4px 0; border-radius: 6px;
     font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
   }

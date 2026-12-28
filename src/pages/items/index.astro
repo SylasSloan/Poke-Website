@@ -11,6 +11,7 @@ const ORDER = ['Held items', 'Mega Stones', 'Poké Balls', 'Medicine', 'Berries'
 const present = new Set(items.map((i) => i.group));
 const groups = [...ORDER.filter((g) => present.has(g)), ...[...present].filter((g) => !ORDER.includes(g)).sort()];
 const count = (g: string) => items.filter((i) => i.group === g).length;
+// Global, under page-specific classes: scoped styles would add an attribute to each of the ~11,000 elements in the table (a quarter of the page).
 ---
 <Base title="Items" active="items" description="Every Pokémon item, grouped by what it's for.">
   <header class="dex-head">
@@ -18,7 +19,7 @@ const count = (g: string) => items.filter((i) => i.group === g).length;
     <p>Every item, grouped by what it's for. Click one for its page.</p>
   </header>
 
-  <section class="filters" aria-label="Filters">
+  <section class="filters it-filters" aria-label="Filters">
     <div class="field" style="flex: 1 1 300px">
       <label for="it-q">Filter items</label>
       <input id="it-q" class="input" type="search" placeholder="Filter by name or effect" autocomplete="off" />
@@ -39,8 +40,8 @@ const count = (g: string) => items.filter((i) => i.group === g).length;
       </tr></thead>
       <tbody>
         {items.map((i) => (
-          <tr data-group={i.group} data-text={`${i.name} ${i.shortEffect ?? ''} ${i.flavor ?? ''}`.toLowerCase()}>
-            <td class="name" data-value={i.name}>
+          <tr data-group={i.group}>
+            <td class="name">
               <a href={url(`/items/${i.slug}/`)}>
                 {i.sprite ? <img src={i.sprite} alt="" width="30" height="30" loading="lazy" /> : <span class="ph"></span>}
                 {i.name}
@@ -54,19 +55,21 @@ const count = (g: string) => items.filter((i) => i.group === g).length;
     </table>
   </DataTable>
   <p class="dex-empty" id="it-empty" hidden>No items match.</p>
-  <p class="muted note">Categories come from PokeAPI's item categories, merged into these groups.</p>
+  <p class="muted it-note">Categories come from PokeAPI's item categories, merged into these groups.</p>
 </Base>
 
 <script>
   const q = document.getElementById('it-q') as HTMLInputElement;
   const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-group]')].filter((b) => b.tagName === 'BUTTON');
   const rows = [...document.querySelectorAll<HTMLTableRowElement>('table.items tbody tr')];
+  // What the filter matches: the row's own text (name, category, effect), read once.
+  const text = new Map(rows.map((r) => [r, r.textContent!.replace(/\s+/g, ' ').toLowerCase()]));
   let group = '';
   const apply = () => {
-    const text = q.value.trim().toLowerCase();
+    const want = q.value.trim().toLowerCase();
     let shown = 0;
     for (const r of rows) {
-      const ok = (!group || r.dataset.group === group) && (!text || r.dataset.text!.includes(text));
+      const ok = (!group || r.dataset.group === group) && (!want || text.get(r)!.includes(want));
       r.hidden = !ok;
       if (ok) shown++;
     }
@@ -81,17 +84,17 @@ const count = (g: string) => items.filter((i) => i.group === g).length;
   q.addEventListener('input', apply);
 </script>
 
-<style>
-  .cats { flex-basis: 100%; }
-  .cats .n { font-weight: 600; color: var(--muted); font-size: 12px; }
-  .name { white-space: nowrap; font-weight: 600; }
-  .name a { display: inline-flex; align-items: center; gap: var(--s2); }
-  .name img, .ph { width: 30px; height: 30px; margin: -6px 0; image-rendering: pixelated; flex: none; }
-  .ph { display: inline-block; }
-  .group {
+<style is:global>
+  .it-filters .cats { flex-basis: 100%; }
+  .it-filters .cats .n { font-weight: 600; color: var(--muted); font-size: 12px; }
+  table.items .name { white-space: nowrap; font-weight: 600; }
+  table.items .name a { display: inline-flex; align-items: center; gap: var(--s2); }
+  table.items .name img, table.items .ph { width: 30px; height: 30px; margin: -6px 0; image-rendering: pixelated; flex: none; }
+  table.items .ph { display: inline-block; }
+  table.items .group {
     display: inline-flex; padding: 2px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700;
     background: var(--table-head); color: var(--ink-soft); white-space: nowrap;
   }
-  .effect { color: var(--ink-soft); min-width: 280px; }
-  .note { margin: 0; font-size: 13px; }
+  table.items .effect { color: var(--ink-soft); min-width: 280px; }
+  .it-note { margin: 0; font-size: 13px; }
 </style>

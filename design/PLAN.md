@@ -341,6 +341,20 @@ the design system. Every page board imports `Nav.dc.html`.
   after Pokémon: the 24 games and the National Pokédex, matched by name,
   region or slug words ("kanto", "lets go"), with "Gen I · Kanto" beside
   each. Index rows gained an optional sixth field (extra match text).
+- **2026-12-28:** 7.5 (part): lighter list pages.
+  - Astro's scoped styles tag every element of a component; in the long
+    tables that was a quarter to a third of the HTML. TypeBadge,
+    CategoryIcon (now `.cat-icon`), MoveList, the stats table and the items
+    table use global styles under their own class instead.
+  - The items rows lost `data-text` (the filter reads each row's text once);
+    the moves list draws category icons from one `<CategorySprite />`
+    (`<CategoryIcon ref />`).
+  - HTML (gzip): items 1.42 MB → 774 KB (142 → 78 KB), moves 1.16 MB →
+    680 KB, stats 1.51 MB → 995 KB, national 1.43 → 1.38 MB (the DexGrid
+    work does the rest); `dist/` 188 → 184 MB.
+  - Layout on load (Edge, 1280 px): items ~0.23 s (was ~0.4 s), moves
+    ~0.19 s, stats ~0.24 s. Fixed table layout on items / moves didn't
+    help further, so they keep auto layout.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
