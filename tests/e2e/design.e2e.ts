@@ -134,3 +134,14 @@ test('with no stored choice the system dark setting is followed, before first pa
   assert.deepEqual(problems, []);
   await close();
 });
+
+test('tablet and small-laptop widths keep the seven links on one row', async () => {
+  for (const width of [700, 900, 1100, 1280]) {
+    const { page, problems, close } = await open('/', { width, height: 800 });
+    const tops = await page.$$eval('#site-menu a', (as) => [...new Set(as.map((a) => Math.round(a.getBoundingClientRect().top)))]);
+    assert.equal(tops.length, 1, `links on ${tops.length} rows at ${width} px`);
+    assert.equal(await page.$$eval('#site-menu a', (as) => as.length), 7);
+    assert.deepEqual(problems, []);
+    await close();
+  }
+});

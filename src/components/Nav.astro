@@ -27,7 +27,7 @@ const links = [
         <a href={l.href} class:list={{ active: l.id === active }} aria-current={l.id === active ? 'page' : undefined}>{l.label}</a>
       ))}
     </nav>
-    <form class="search" role="search" action="/search/">
+    <form class="search" role="search" action={url('/national/')}>
       <label for="global-search" class="visually-hidden">Search Pokémon, games, moves, abilities and items</label>
       <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
       <input id="global-search" name="q" type="search" placeholder="Search everything" autocomplete="off"
@@ -64,8 +64,8 @@ const links = [
     font-family: var(--font-head); font-weight: 900; font-size: 20px; color: var(--ink);
   }
   .brand:hover { color: var(--ink); text-decoration: none; }
-  /* 456 px: the six links on one line, so the search box wraps before they do. */
-  nav { display: flex; flex-wrap: wrap; gap: 0 var(--s1); flex: 1 1 456px; }
+  /* 536 px: the seven links on one line, so the search box wraps before they do. */
+  nav { display: flex; flex-wrap: wrap; gap: 0 var(--s1); flex: 1 1 536px; }
   nav a {
     display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--s3);
     font-size: 15px; font-weight: 600; color: var(--ink);
@@ -115,6 +115,15 @@ const links = [
   .menu-toggle .cross { display: none; }
   .menu-toggle[aria-expanded='true'] .cross { display: inline; }
   .menu-toggle[aria-expanded='true'] .bars { display: none; }
+
+  /* Tablets and small laptops: brand, search and theme on the first row, the
+     links on a full-width second row (seven don't fit beside the search box). */
+  @media (min-width: 641px) and (max-width: 1119px) {
+    .inner { row-gap: 0; }
+    .brand { margin-right: auto; }
+    nav { order: 3; flex-basis: 100%; margin: 0 calc(-1 * var(--s3)); }
+    .search { flex: 0 1 320px; }
+  }
 
   /* Phones: one row (brand, search, theme, menu). The links open as a panel
      under the header; search expands over the row. Without JS, the old

@@ -363,6 +363,12 @@ the design system. Every page board imports `Nav.dc.html`.
   Magnemite pure Electric in Gen 1). A note above the defence table says
   which chart is in use. `eraTypes`, `eraChart`, `typesIn` in `team.ts`,
   2 unit tests, 1 browser test; the Red / Blue test now expects 15 types.
+- **2026-12-28:** Header with seven links. Team is in the nav; between
+  641 and 1119 px the header has two rows (brand, search and theme; then
+  every link on one row), above that one row as before. Browser test at
+  700 / 900 / 1100 / 1280 px. The no-JS search form now goes to the
+  National Pokédex with `?q=` (it pointed at a `/search/` page that never
+  existed, without the base path).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
