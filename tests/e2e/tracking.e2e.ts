@@ -54,6 +54,7 @@ test('a game dex keeps its own marks; the national dex adds up every game', asyn
   // The national dex shows both, says where, and leaves unmarking to the game.
   await page.goto(at('/national/'), { waitUntil: 'networkidle0' });
   assert.equal(await caughtCount('[data-count="caught"]')(page), '2');
+  await page.type('#q', '810'); // Grookey's card is not rendered until scrolled to or searched for
   const grookey = await page.$eval('.poke-card[data-id="810"]', (c) => ({
     pressed: c.querySelector('[data-act="caught"]')!.getAttribute('aria-pressed'),
     disabled: (c.querySelector('[data-act="caught"]') as HTMLButtonElement).disabled,
@@ -61,6 +62,7 @@ test('a game dex keeps its own marks; the national dex adds up every game', asyn
   }));
   assert.deepEqual(grookey, { pressed: 'true', disabled: true, via: 'Caught in Sword · Shield' });
   // A national mark of its own can be toggled there.
+  await page.$eval('#q', (i) => { (i as HTMLInputElement).value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.click('.poke-card[data-id="1"] [data-act="caught"]');
   assert.equal(await caughtCount('[data-count="caught"]')(page), '3');
   assert.deepEqual(problems, []);

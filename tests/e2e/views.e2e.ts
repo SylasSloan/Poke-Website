@@ -57,24 +57,24 @@ test('filters are read from the URL and kept in it', async () => {
   assert.equal(await page.evaluate(() => localStorage.getItem('pokedex.v3')), null);
 
   await page.click('.seg-btn[data-status="missing"]');
-  assert.equal(await search(page), '?q=char&status=missing&types=fire&dex=1');
+  assert.equal(search(page), '?q=char&status=missing&types=fire&dex=1');
   await page.click('.gen-chip[data-group="1"]');
   await page.$eval('#q', (i) => { (i as HTMLInputElement).value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
-  assert.equal(await search(page), '?status=missing&types=fire');
+  assert.equal(search(page), '?status=missing&types=fire');
   assert.equal((await shownNames(page)).length > 3, true);
 
   // Without filters in the URL, the saved prefs apply.
   await page.goto(at('/national/'), { waitUntil: 'networkidle0' });
   assert.equal(await page.$eval('.seg-btn[aria-checked="true"]', (b) => (b as HTMLElement).dataset.status), 'missing');
   assert.equal(await page.$eval('#types-summary', (s) => s.textContent), 'Fire');
-  assert.equal(await search(page), '', 'saved prefs are not written into a clean URL');
+  assert.equal(search(page), '', 'saved prefs are not written into a clean URL');
 
   // A game's dex: ?dex= picks its own sections (in page order).
   await page.goto(at('/games/sword-shield/?dex=crown-tundra&status=all'), { waitUntil: 'networkidle0' });
   const sections = await page.$$eval('[data-group-section]:not([hidden])', (s) => s.map((x) => (x as HTMLElement).dataset.groupSection));
   assert.deepEqual(sections, ['crown-tundra']);
   await page.click('.gen-chip[data-group="galar"]');
-  assert.equal(await search(page), '?dex=galar,crown-tundra');
+  assert.equal(search(page), '?dex=galar,crown-tundra');
   assert.deepEqual(problems, []);
   await close();
 });

@@ -2,31 +2,19 @@
 // A trackable Pokédex grid: seen / caught / favorite buttons, totals, filters.
 // Used by the national dex (/national/, sections = generations) and by each
 // game's dex (/games/<slug>/, sections = that game's regional dexes).
-// Cards are rendered statically; the script (src/scripts/dexgrid.ts) reads
-// saved progress (src/lib/storage.ts, migrating older saves) and applies it. Marks are kept
-// per game (`scope`); the national dex shows its own plus every game's.
+// Only the first cards are in the HTML (the first section, up to
+// FIRST_CARDS); every card is also in one compact JSON (src/lib/dexcard.ts),
+// from which the script (src/scripts/dexgrid.ts) renders the rest as you
+// scroll or filter, so /national/ stays small. Filters, counts and bulk marks
+// work from that data, not the DOM. Saved progress (src/lib/storage.ts,
+// migrating older saves) is painted on. Marks are kept per game (`scope`);
+// the national dex shows its own plus every game's.
 import TypeBadge from './TypeBadge.astro';
 import { TYPES } from '../lib/types';
 import { url } from '../lib/url';
+import { cardHtml, pack, type GridCard } from '../lib/dexcard';
 
-export interface GridCard {
-  id: number;
-  slug: string;
-  name: string;
-  /** The number shown on the card: "#0006" nationally, "#006" in a regional dex. */
-  number: string;
-  types: string[];
-  sprite: string | null;
-  /** Pixel art (scaled without smoothing) or a render. */
-  pixel: boolean;
-  /** A form other than the regular one (a game's regional form), for the link. */
-  formSlug: string | null;
-  /** Game dexes: where to find it there ("Route 1, Route 22…"), shown in the Missing view. */
-  where?: string | null;
-  /** Lower-case text the filter box matches against. */
-  search: string;
-  tint: string;
-}
+export type { GridCard };
 export interface GridSection {
   /** Key the section chips filter on (a generation number, or a dex slug). */
   key: string;
@@ -60,11 +48,12 @@ const STATUS_TABS = [
 ] as const;
 const total = new Set(sections.flatMap((s) => s.cards.map((c) => c.id))).size;
 const fmt = (n: number) => n.toLocaleString('en-US');
-/** A card's Pokémon page: its form, and on a game's dex the game (the page opens on it). */
-const cardHref = (c: GridCard) => {
-  const query = [c.formSlug && `form=${c.formSlug}`, !national && `game=${scope}`].filter(Boolean).join('&');
-  return url(`/pokemon/${c.slug}/${query ? `?${query}` : ''}`);
-};
+/** Cards in the HTML: the first section's, up to this many (a Gen I's worth); the rest come from the JSON. */
+const FIRST_CARDS = 151;
+const firstHtml = sections[0].cards.slice(0, FIRST_CARDS).map((c, i) => cardHtml(c, i, scope)).join('');
+const more = sections.reduce((n, s) => n + s.cards.length, 0) - Math.min(FIRST_CARDS, sections[0].cards.length);
+// JSON inside <script>: escape "<" so "</script>" in data can never end the tag.
+const json = JSON.stringify(pack(sections)).replace(/</g, '\\u003c');
 ---
 <div class="dex" data-scope={scope} data-total={total} data-national-url={url('/national/')} data-game-names={national ? JSON.stringify(gameNames) : undefined}>
   <header class="intro">
@@ -137,7 +126,7 @@ const cardHref = (c: GridCard) => {
 
   {whereNote && <p class="where-note muted">{whereNote}</p>}
 
-  {sections.map((s) => (
+  {sections.map((s, i) => (
     <section class="gen" data-group-section={s.key} data-title={s.title} aria-labelledby={`sec-${s.key}`}>
       <div class="gen-head">
         <h2 id={`sec-${s.key}`}>{s.title} {s.subtitle && <span class="region">· {s.subtitle}</span>}</h2>
@@ -147,31 +136,13 @@ const cardHref = (c: GridCard) => {
           <button type="button" class="btn btn-sm" data-bulk="caught" data-section={s.key} aria-label={`Mark all caught in ${s.title}`}>Mark all caught</button>
         </span>
       </div>
-      <ul class="grid">
-        {s.cards.map((c) => (
-          <li class="poke-card" data-id={c.id} data-group={s.key} data-types={c.types.join(' ')} data-search={c.search}>
-            <div class="art" style={`background: ${c.tint}`}>
-              {c.sprite && <img src={c.sprite} alt="" width="96" height="96" loading="lazy" decoding="async" class:list={{ smooth: !c.pixel }} />}
-              <button type="button" class="fav" data-act="favorite" aria-pressed="false" aria-label={`Favorite ${c.name}`}>★</button>
-            </div>
-            <div class="body">
-              <span class="label num">{c.number}</span>
-              <a class="name" href={cardHref(c)}>{c.name}</a>
-              <span class="types">{c.types.map((t) => <TypeBadge type={t} size="sm" />)}</span>
-              <span class="marks">
-                <button type="button" class="mark" data-act="seen" aria-pressed="false" aria-label={`Seen ${c.name}`}>Seen</button>
-                <button type="button" class="mark" data-act="caught" aria-pressed="false" aria-label={`Caught ${c.name}`}>Caught</button>
-                <button type="button" class="mark shiny" data-act="shiny" aria-pressed="false" aria-label={`Shiny ${c.name}`} title="Shiny">✦</button>
-              </span>
-              {national && <span class="via muted" hidden></span>}
-              {c.where && <span class="where muted"><span class="visually-hidden">Where to find: </span>{c.where}</span>}
-            </div>
-          </li>
-        ))}
-      </ul>
+      {i === 0 ? <ul class="grid" set:html={firstHtml} /> : <ul class="grid"></ul>}
+      <div class="more" data-more={s.key}></div>
+      {i === 0 && more > 0 && <noscript><p class="muted">Turn on JavaScript to see the other {fmt(more)} cards and to track your progress.</p></noscript>}
     </section>
   ))}
 
+  <script type="application/json" id="dex-data" set:html={json} />
   <p class="empty muted" id="empty" hidden>No Pokémon match these filters.</p>
 </div>
 
@@ -246,50 +217,61 @@ const cardHref = (c: GridCard) => {
   .bulk { display: flex; gap: 6px; flex-wrap: wrap; }
   .gen-count b { color: var(--ink); }
   .region { font-weight: 800; font-size: 18px; color: var(--muted); }
-  .grid {
+  [data-meter="shiny"] .fill { background: var(--star); }
+  .empty { text-align: center; padding: var(--s6) 0; }
+  [hidden] { display: none !important; }
+</style>
+
+<style is:global>
+  /* Cards: rendered by the build and by the script (src/lib/dexcard.ts), so not scoped. */
+  .dex .grid {
     list-style: none; margin: 0; padding: 0;
     display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--s4);
   }
-  .poke-card {
+  .dex .poke-card {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
     overflow: hidden; display: flex; flex-direction: column;
   }
-  .poke-card.is-caught { border-color: var(--accent); }
-  .art { position: relative; height: 112px; display: flex; align-items: center; justify-content: center; }
-  .art img { image-rendering: pixelated; object-fit: contain; }
-  .art img.smooth { image-rendering: auto; }
-  .fav {
+  .dex .poke-card.is-caught { border-color: var(--accent); }
+  .dex .art { position: relative; height: 112px; display: flex; align-items: center; justify-content: center; }
+  .dex .art img { image-rendering: pixelated; object-fit: contain; }
+  .dex .art img.smooth { image-rendering: auto; }
+  .dex .fav {
     position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%;
     border: 0; background: var(--glass-soft); color: var(--star-off); font-size: 18px; line-height: 1; cursor: pointer;
   }
-  .fav[aria-pressed="true"] { color: var(--star); }
-  .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
-  .name { font-family: var(--font-head); font-weight: 900; font-size: 18px; color: var(--ink); }
-  .types { display: flex; gap: var(--s1); flex-wrap: wrap; }
-  .marks { display: flex; gap: 6px; margin-top: 4px; }
-  .mark {
+  .dex .fav[aria-pressed="true"] { color: var(--star); }
+  .dex .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .dex .name { font-family: var(--font-head); font-weight: 900; font-size: 18px; color: var(--ink); }
+  .dex .types { display: flex; gap: var(--s1); flex-wrap: wrap; }
+  .dex .marks { display: flex; gap: 6px; margin-top: 4px; }
+  .dex .mark {
     flex: 1; min-height: 34px; padding: 0 6px; border-radius: var(--radius-pill); font: inherit; font-size: 12px; font-weight: 700;
     cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--muted);
   }
-  .mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
-  .mark.shiny { flex: 0 0 34px; padding: 0; font-size: 15px; }
-  .mark.shiny[aria-pressed="true"] { border-color: var(--star); background: var(--star-soft); color: var(--star-ink); }
-  [data-meter="shiny"] .fill { background: var(--star); }
+  .dex .mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .dex .mark.shiny { flex: 0 0 34px; padding: 0; font-size: 15px; }
+  .dex .mark.shiny[aria-pressed="true"] { border-color: var(--star); background: var(--star-soft); color: var(--star-ink); }
   /* National dex: marked in a game, so it is unmarked there, not here. */
-  .mark:disabled { cursor: default; border-style: dashed; }
-  .via, .where { font-size: 12px; line-height: 1.35; }
-  /* Where to find it: only in the Missing view. */
-  .dex:not([data-status="missing"]) :is(.where, .where-note) { display: none; }
-  .where-note { margin: 0; }
-  .empty { text-align: center; padding: var(--s6) 0; }
+  .dex .mark:disabled { cursor: default; border-style: dashed; }
+  .dex .via, .dex .where { font-size: 12px; line-height: 1.35; }
   /* Phones: two cards a row instead of one, so the grid stays scannable. */
   @media (max-width: 520px) {
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .art { height: 92px; }
-    .body { padding: 8px 10px 10px; gap: 4px; }
-    .name { font-size: 16px; }
-    .marks { gap: 4px; }
-    .mark { padding: 0 4px; }
+    .dex .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .dex .art { height: 92px; }
+    .dex .body { padding: 8px 10px 10px; gap: 4px; }
+    .dex .name { font-size: 16px; }
+    .dex .marks { gap: 4px; }
+    .dex .mark { padding: 0 4px; }
   }
-  [hidden] { display: none !important; }
+  /* Type badges on cards (TypeBadge's look; the script renders cards too, so these are global). */
+  .dex .poke-card .type-badge {
+    display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-pill);
+    padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    background: var(--badge-bg, var(--table-head)); color: var(--badge-ink, var(--ink));
+  }
+  /* Where to find it: only in the Missing view. */
+  .dex:not([data-status="missing"]) :is(.where, .where-note) { display: none; }
+  .dex .where-note { margin: 0; }
+  .dex [hidden] { display: none !important; }
 </style>

@@ -7,6 +7,7 @@ import {
 } from '../lib/storage';
 import { rangeIds, toMark, parseView, viewSearch, type View } from '../lib/dexview';
 import { encodeSave, decodeSave, linkCode, LINK_KEY } from '../lib/share';
+import { cardHtml, cardSearch, unpack, type GridCard } from '../lib/dexcard';
 
 const root = document.querySelector<HTMLElement>('.dex')!;
 const scope = root.dataset.scope!;
@@ -16,16 +17,22 @@ const gameNames: Record<string, string> = JSON.parse(root.dataset.gameNames ?? '
 const gameOrder = new Map(Object.keys(gameNames).map((g, i) => [g, i]));
 const inOrder = (gs: string[]) => [...gs].sort((a, b) => (gameOrder.get(a) ?? 99) - (gameOrder.get(b) ?? 99));
 
-/** One card in page order (a Pokémon in two sections is two entries). Filters and counts use these, not the DOM. */
-interface Entry { id: number; group: string; types: string[]; search: string; el: HTMLLIElement }
-const entries: Entry[] = [...root.querySelectorAll<HTMLLIElement>('.poke-card')].map((el) => ({
-  id: Number(el.dataset.id), group: el.dataset.group!, types: el.dataset.types!.split(' '), search: el.dataset.search!, el,
+/**
+ * One card in page order (a Pokémon in two sections is two entries), from
+ * the page's JSON. Filters, counts and bulk marks use these; `el` is the
+ * card once it is rendered (the first ones come in the HTML, the rest as
+ * you scroll or filter: see fill()).
+ */
+interface Entry { id: number; group: string; types: string[]; search: string; card: GridCard; el: HTMLLIElement | null }
+const entries: Entry[] = unpack(JSON.parse(document.getElementById('dex-data')!.textContent!)).map((card) => ({
+  id: card.id, group: card.group, types: card.types, search: cardSearch(card), card, el: null,
 }));
-const indexOf = new Map(entries.map((e, i) => [e.el, i]));
+for (const el of root.querySelectorAll<HTMLLIElement>('.poke-card')) entries[Number(el.dataset.i)].el = el;
 const entryIds = entries.map((e) => e.id);
 const ids = new Set(entryIds);
 const sections = [...root.querySelectorAll<HTMLElement>('[data-group-section]')];
-const sectionTitle = (key: string) => sections.find((s) => s.dataset.groupSection === key)?.dataset.title ?? key;
+const sectionOf = new Map(sections.map((s) => [s.dataset.groupSection!, s]));
+const sectionTitle = (key: string) => sectionOf.get(key)?.dataset.title ?? key;
 const notice = document.getElementById('notice')!;
 const q = document.getElementById('q') as HTMLInputElement;
 const typeBoxes = [...root.querySelectorAll<HTMLInputElement>('#types-pick input[type=checkbox]')];
@@ -69,32 +76,40 @@ function commit(next: SaveData) {
 /** What the cards show: this game's marks, or on the national dex its own plus every game's. */
 const shown = (): Marks => (national ? effective(data) : marksIn(data, scope));
 
+/** The marks being shown, as sets, from the last paint(); new cards are painted with them. */
+let marks = { seen: new Set<number>(), caught: new Set<number>(), shiny: new Set<number>(), favorite: new Set<number>() };
+let own = { seen: new Set<number>(), caught: new Set<number>(), shiny: new Set<number>() };
+
+function paintCard({ id, el: card }: Entry) {
+  if (!card) return;
+  for (const btn of card.querySelectorAll<HTMLButtonElement>('[data-act]')) {
+    const act = btn.dataset.act as keyof typeof marks;
+    const on = marks[act].has(id);
+    btn.setAttribute('aria-pressed', String(on));
+    // National dex: a mark that comes only from a game is shown, but is undone in that game.
+    btn.disabled = national && act !== 'favorite' && on && !own[act].has(id);
+  }
+  if (national) {
+    const via = card.querySelector<HTMLElement>('.via')!;
+    const where = inOrder(gamesWith(data, id, 'caught'));
+    const list = (where.length ? where : inOrder(gamesWith(data, id, 'seen'))).map((g) => gameNames[g] ?? g);
+    via.hidden = list.length === 0;
+    via.textContent = list.length ? `${where.length ? 'Caught' : 'Seen'} in ${list.join(', ')}` : '';
+  }
+  card.classList.toggle('is-caught', marks.caught.has(id));
+}
+
 function paint() {
   const m = shown();
-  const own = marksIn(data, scope);
-  const seen = new Set(m.seen), caught = new Set(m.caught), shiny = new Set(m.shiny), fav = new Set(data.favorites);
-  const ownSets = { seen: new Set(own.seen), caught: new Set(own.caught), shiny: new Set(own.shiny) };
+  const o = marksIn(data, scope);
+  marks = { seen: new Set(m.seen), caught: new Set(m.caught), shiny: new Set(m.shiny), favorite: new Set(data.favorites) };
+  own = { seen: new Set(o.seen), caught: new Set(o.caught), shiny: new Set(o.shiny) };
   const caughtByGroup = new Map<string, number>(), shinyByGroup = new Map<string, number>();
   const bump = (map: Map<string, number>, g: string) => map.set(g, (map.get(g) ?? 0) + 1);
-  for (const { id, group, el: card } of entries) {
-    const state = { seen: seen.has(id), caught: caught.has(id), shiny: shiny.has(id), favorite: fav.has(id) };
-    for (const btn of card.querySelectorAll<HTMLButtonElement>('[data-act]')) {
-      const act = btn.dataset.act as keyof typeof state;
-      btn.setAttribute('aria-pressed', String(state[act]));
-      // National dex: a mark that comes only from a game is shown, but is undone in that game.
-      const fromGames = national && act !== 'favorite' && state[act] && !ownSets[act].has(id);
-      btn.disabled = fromGames;
-    }
-    if (national) {
-      const via = card.querySelector<HTMLElement>('.via')!;
-      const where = inOrder(gamesWith(data, id, 'caught'));
-      const list = (where.length ? where : inOrder(gamesWith(data, id, 'seen'))).map((g) => gameNames[g] ?? g);
-      via.hidden = list.length === 0;
-      via.textContent = list.length ? `${where.length ? 'Caught' : 'Seen'} in ${list.join(', ')}` : '';
-    }
-    card.classList.toggle('is-caught', state.caught);
-    if (state.caught) bump(caughtByGroup, group);
-    if (state.shiny) bump(shinyByGroup, group);
+  for (const e of entries) {
+    paintCard(e);
+    if (marks.caught.has(e.id)) bump(caughtByGroup, e.group);
+    if (marks.shiny.has(e.id)) bump(shinyByGroup, e.group);
   }
   const count = (list: number[]) => list.filter((id) => ids.has(id)).length;
   for (const [kind, n] of [['seen', count(m.seen)], ['caught', count(m.caught)], ['shiny', count(m.shiny)]] as const) {
@@ -110,13 +125,54 @@ function paint() {
   filter();
 }
 
+// ---- Rendering the cards that aren't in the HTML yet.
+const template = document.createElement('template');
+/** Puts entry i's card in its section, in page order, painted. */
+function render(i: number) {
+  const e = entries[i];
+  template.innerHTML = cardHtml(e.card, i, scope);
+  const el = template.content.firstElementChild as HTMLLIElement;
+  let next: HTMLLIElement | null = null;
+  for (let j = i + 1; j < entries.length && entries[j].group === e.group; j++) if (entries[j].el) { next = entries[j].el; break; }
+  sectionOf.get(e.group)!.querySelector('.grid')!.insertBefore(el, next);
+  e.el = el;
+  el.hidden = !shownNow[i];
+  paintCard(e);
+}
+/** How far below the screen cards are rendered ahead. */
+const AHEAD = 1500;
+/**
+ * Renders the cards the filters show, in page order, until the rendered
+ * ones reach AHEAD px below the screen. Each section's sentinel (`.more`,
+ * after its grid) marks how far it has got; a hidden card takes no room,
+ * so a narrow filter renders its matches straight away.
+ */
+function fill() {
+  const limit = innerHeight + AHEAD;
+  for (const s of sections) {
+    if (s.hidden) continue;
+    const key = s.dataset.groupSection!;
+    const more = s.querySelector<HTMLElement>('.more')!;
+    let n = 0;
+    for (let i = 0; i < entries.length; i++) {
+      if (entries[i].group !== key || entries[i].el || !shownNow[i]) continue;
+      if (n++ % 24 === 0 && more.getBoundingClientRect().top > limit) return;
+      render(i);
+    }
+    if (more.getBoundingClientRect().top > limit) return;
+  }
+}
+const nearScreen = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting)) fill(); }, { rootMargin: `0px 0px ${AHEAD}px 0px` });
+for (const s of sections) nearScreen.observe(s.querySelector('.more')!);
+/** Printing shows every card. */
+addEventListener('beforeprint', () => entries.forEach((e, i) => { if (!e.el) render(i); }));
+
 function filter() {
   const status = view.status as Status;
   const types = new Set(view.types);
   const chosen = new Set(view.groups);
   const text = view.q.trim().toLowerCase().replace(/^#0*/, '');
-  const m = shown();
-  const seen = new Set(m.seen), caught = new Set(m.caught), shiny = new Set(m.shiny), fav = new Set(data.favorites);
+  const { seen, caught, shiny, favorite: fav } = marks;
 
   const visibleGroups = new Set<string>();
   shownNow = entries.map(({ id, group, types: ts, search, el }) => {
@@ -130,12 +186,13 @@ function filter() {
         (status === 'shiny' && shiny.has(id)) ||
         (status === 'missing' && !caught.has(id)) ||
         (status === 'favorites' && fav.has(id)));
-    el.hidden = !ok;
+    if (el) el.hidden = !ok;
     if (ok) visibleGroups.add(group);
     return ok;
   });
   for (const s of sections) s.hidden = !visibleGroups.has(s.dataset.groupSection!);
   document.getElementById('empty')!.hidden = visibleGroups.size > 0;
+  fill();
 
   root.dataset.status = status; // the Missing view shows where to find each card
   for (const b of segBtns) b.setAttribute('aria-checked', String(b.dataset.status === status));
@@ -200,7 +257,7 @@ root.addEventListener('click', (e) => {
   const card = btn.closest<HTMLLIElement>('.poke-card')!;
   const id = Number(card.dataset.id);
   const act = btn.dataset.act!;
-  const at = indexOf.get(card)!;
+  const at = Number(card.dataset.i);
   if (act === 'favorite') {
     commit(toggleFavorite(data, id));
   } else if (e.shiftKey && anchor !== null && anchor !== at) {

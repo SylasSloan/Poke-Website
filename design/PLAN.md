@@ -388,6 +388,30 @@ the design system. Every page board imports `Nav.dc.html`.
     address. A damaged code says so and changes nothing.
   - 4 unit tests (`tests/share.test.ts`, 58 in all), 3 browser tests
     (`tests/e2e/share.e2e.ts`, including dark mode; 38 in all).
+- **2026-12-28:** 7.5 lighter dex pages.
+  - Every dex page now carries its cards as one compact JSON
+    (`<script type="application/json" id="dex-data">`, `pack` / `unpack`
+    in `src/lib/dexcard.ts`: shared sprite folders and ability names,
+    0 for the usual values) and only the first section's cards as HTML,
+    up to 151 (all of Generation I; Sword / Shield's first 151 of Galar).
+  - The script renders the rest from the JSON, in page order, as they come
+    within 1,500 px of the screen (an IntersectionObserver on a sentinel
+    after each section's grid) or when a filter shows them; printing
+    renders all. One `cardHtml()` makes the card for both the build and
+    the browser, so they are identical; card styles became global under
+    `.dex` (with a copy of the small type badge look) because cards made by
+    the script carry no scoped-style attributes.
+  - Search, filters, marks, counts, "Mark all", shift-click and the Missing
+    view work from the data, so cards not rendered yet count and can be
+    bulk-marked. Without JS the first section shows, with a note.
+  - HTML: /national/ 1,418 KB -> 247 KB (29 KB gzipped);
+    /games/sword-shield/ 1,094 KB -> 283 KB (32 KB gzipped; 1,384 KB just
+    before this step, with shiny buttons and where lines). Every dex page
+    is under 300 KB.
+  - 3 unit tests (`tests/dexcard.test.ts`, 61 in all), 4 browser tests
+    (`tests/e2e/lazy.e2e.ts`: sizes, data-driven counts / bulk / search on
+    unrendered cards, in-order rendering and shift-click on script-made
+    cards, no-JS; 42 in all).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

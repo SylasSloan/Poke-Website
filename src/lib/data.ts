@@ -13,7 +13,7 @@ const OTHER_METHOD: Record<string, string> = {
 import type { GameMoves, MovesPayload, MoveRow } from './moves-render.ts';
 import type { LearnerPayload, LearnerGame } from './learners-render.ts';
 import { url } from './url.ts';
-import { TYPE_COLOR, isType } from './types.ts';
+import type { GridCard } from './dexcard.ts';
 import { gameSections, encounterSections, JAPAN_ONLY, type Game } from './games.ts';
 import { gameVersionGroups } from './team.ts';
 
@@ -398,19 +398,16 @@ let abilityNames: Map<string, string> | undefined;
  * "#006"). `form` overrides the species' regular form (a game's regional
  * form), `sprite` the sprite (a game's own).
  */
-export function gridCard(s: Species, number: string, form?: Pokemon, sprite?: { src: string; pixel: boolean } | null) {
+export function gridCard(s: Species, number: string, form?: Pokemon, sprite?: { src: string; pixel: boolean } | null): GridCard {
   abilityNames ??= new Map(getAbilities().map((a) => [a.slug, a.name]));
   const p = form ?? defaultForm(s);
-  const first = p.types[0];
   return {
     id: s.id, slug: s.slug, name: s.name, number,
     formSlug: p.isDefault ? null : p.slug,
     types: p.types, sprite: sprite?.src ?? p.sprite,
     // Default sprites and Gen I–V game sprites are pixel art; later game sprites are renders.
     pixel: sprite ? sprite.pixel : true,
-    // Name, both numbers (without "#" or leading zeros) and abilities.
-    search: [s.name, String(s.id), number.replace(/^#0*/, ''), ...p.abilities.map((a) => abilityNames!.get(a.slug) ?? a.slug)].join('|').toLowerCase(),
-    tint: isType(first) ? `${TYPE_COLOR[first]}24` : 'var(--table-head)',
+    abilities: p.abilities.map((a) => abilityNames!.get(a.slug) ?? a.slug),
   };
 }
 
