@@ -276,6 +276,18 @@ export function allForms(): FormEntry[] {
 export const isListedForm = (e: FormEntry) => !e.form.isGmax;
 
 /**
+ * A form that only looks different: same types, stats and abilities as its
+ * species' regular form (Pikachu's caps, Totems, Minior's colours, Koraidon's
+ * builds). Pickers that care about battle use leave these out.
+ */
+export function isCosmeticForm(e: FormEntry): boolean {
+  if (e.form.isDefault) return false;
+  const base = defaultForm(e.species);
+  const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+  return same(e.form.types, base.types) && same(e.form.stats, base.stats) && same(e.form.abilities, base.abilities);
+}
+
+/**
  * Forms that appear in "learned by" lists: default forms plus forms with a
  * learnset of their own (regional forms...). Megas, Gigantamax and other
  * battle-only forms repeat their base form's moves, so they are left out,

@@ -369,6 +369,12 @@ the design system. Every page board imports `Nav.dc.html`.
   700 / 900 / 1100 / 1280 px. The no-JS search form now goes to the
   National Pokédex with `?q=` (it pointed at a `/search/` page that never
   existed, without the base path).
+- **2026-12-28:** Team builder leaves out cosmetic forms: 50 forms with
+  the same types, stats and abilities as their regular form (Pikachu's
+  caps and costumes, Totems, Minior's colours, Koraidon / Miraidon builds,
+  Tatsugiri, Squawkabilly blue...). `isCosmeticForm()` in `data.ts`.
+  Battle-only forms that change types or stats (Primal, Zen Mode,
+  Castform) stay. 1,317 → 1,267 rows.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

@@ -132,6 +132,14 @@ test('an older game uses its own type chart and the types Pokémon had then', as
   assert.equal(await page.$eval('[data-era]', (p) => (p as HTMLElement).hidden), true);
   assert.equal((await texts(page, '[data-members] .m-types > *'))[0], 'Fairy');
   assert.equal((await page.$$('[data-defence-body] tr')).length, 18);
+
+  // Cosmetic forms (Pikachu's caps, costumes) aren't offered; Partner
+  // Pikachu (Let's Go, its own stats) is.
+  await page.select('#team-game', 'all');
+  await page.focus('#team-search');
+  await page.keyboard.type('pikachu');
+  await page.waitForSelector('#team-options:not([hidden]) [role="option"]');
+  assert.deepEqual(await texts(page, '#team-options .opt-name'), ['Pikachu', 'Partner Pikachu']);
   assert.deepEqual(problems, []);
   await close();
 });

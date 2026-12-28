@@ -8,7 +8,7 @@
 // script renders everything from it. No per-Pokémon HTML is prerendered.
 import Base from '../layouts/Base.astro';
 import Card from '../components/Card.astro';
-import { allForms, isListedForm, gameDex, typeChart } from '../lib/data';
+import { allForms, isListedForm, isCosmeticForm, gameDex, typeChart } from '../lib/data';
 import { GAMES } from '../lib/games';
 import { TYPES } from '../lib/types';
 import { gameVersionGroups, formsInGame, ALL_GAMES } from '../lib/team';
@@ -34,7 +34,8 @@ GAMES.forEach((game, i) => {
 const typeIndex = new Map<string, number>(TYPES.map((t, i) => [t, i]));
 // [form slug, name, type indexes, sprite id (0 = none), national number, game mask, species slug (0 = same as form slug),
 //  1 = not the regular form (else 0, only when past types follow), past types: [[last generation, type indexes], ...]]
-const mons = allForms().filter(isListedForm).map((e) => {
+// Cosmetic forms (same types, stats and abilities) would only repeat their species.
+const mons = allForms().filter((e) => isListedForm(e) && !isCosmeticForm(e)).map((e) => {
   const row: (string | number | number[] | (number | number[])[][])[] = [
     e.form.slug, e.name, e.form.types.map((t) => typeIndex.get(t) ?? 0), e.form.sprite ? e.form.id : 0,
     e.species.id, masks.get(e.form.slug) ?? 0, e.species.slug === e.form.slug ? 0 : e.species.slug,
