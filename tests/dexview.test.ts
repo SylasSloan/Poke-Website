@@ -1,7 +1,7 @@
 // Run with `npm test`. Pure helpers behind the dex grid's script.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rangeIds, toMark } from '../src/lib/dexview.ts';
+import { rangeIds, toMark, parseView, viewSearch } from '../src/lib/dexview.ts';
 import { effective, markAll, toggle, emptySave, marksIn } from '../src/lib/storage.ts';
 
 test('rangeIds takes the shown cards between two positions, either way round', () => {
@@ -24,4 +24,23 @@ test('toMark leaves out what is already marked, so national bulk marks skip game
   d = markAll(d, 'national', 'caught', add);
   assert.deepEqual(marksIn(d, 'national').caught, [1, 26]);
   assert.deepEqual(effective(d).caught, [1, 25, 26]);
+});
+
+const known = { statuses: ['all', 'seen', 'caught', 'missing', 'favorites'], types: ['fire', 'water'], groups: ['1', '2'] };
+
+test('parseView reads ?q=&status=&types=&dex=, dropping unknown values', () => {
+  assert.equal(parseView('', known), null, 'no filters in the URL: saved prefs apply');
+  assert.equal(parseView('?form=x&game=y', known), null);
+  assert.deepEqual(parseView('?q=%23025&status=caught&types=Fire,grass,water,fire&dex=2,9', known),
+    { q: '#025', status: 'caught', types: ['fire', 'water'], groups: ['2'] });
+  assert.deepEqual(parseView('?status=bogus', known), { q: '', status: 'all', types: [], groups: [] });
+  assert.equal(parseView('?status=not-caught', known)!.status, 'missing');
+});
+
+test('viewSearch writes the filters, leaves out defaults and keeps other parameters', () => {
+  assert.equal(viewSearch({ q: '', status: 'all', types: [], groups: [] }), '');
+  assert.equal(viewSearch({ q: 'mr. mime', status: 'missing', types: ['fire', 'water'], groups: ['1'] }, '?q=old&x=1'),
+    '?x=1&q=mr.+mime&status=missing&types=fire,water&dex=1');
+  const round = { q: 'a,b & c', status: 'seen', types: ['water'], groups: ['1', '2'] };
+  assert.deepEqual(parseView(viewSearch(round), known), round);
 });

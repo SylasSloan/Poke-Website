@@ -5,7 +5,7 @@ import {
   load, save, serialize, parseImport, merge, toggle, toggleFavorite, effective, marksIn, withMarks, markAll,
   gamesWith, migrationNotice, KEY, STATUSES, type SaveData, type Status, type Marks,
 } from '../lib/storage';
-import { rangeIds, toMark } from '../lib/dexview';
+import { rangeIds, toMark, parseView, viewSearch, type View } from '../lib/dexview';
 
 const root = document.querySelector<HTMLElement>('.dex')!;
 const scope = root.dataset.scope!;
@@ -32,10 +32,22 @@ const chips = [...root.querySelectorAll<HTMLButtonElement>('.gen-chip')];
 const segBtns = [...root.querySelectorAll<HTMLButtonElement>('.seg-btn')];
 
 let { data, migrated } = load(localStorage);
-// The national dex remembers its generation chips; a game's dex chips are
-// its own regional dexes, so they reset on each visit.
-let localGroups = new Set<string>();
-const groups = (): Set<string> => national ? new Set((data.prefs.generations ?? []).map(String)) : localGroups;
+/**
+ * What the filters show. From the URL (`?q=&status=&types=&dex=`) when it
+ * has any of them, so a filtered view is a link; otherwise from the saved
+ * prefs. Status and types are saved for every dex; the national dex also
+ * remembers its generation chips, while a game's chips (its own regional
+ * dexes) start clear on each visit.
+ */
+let view: View = parseView(location.search, {
+  statuses: STATUSES, types: typeBoxes.map((b) => b.value), groups: sections.map((s) => s.dataset.groupSection!),
+}) ?? {
+  q: '',
+  status: data.prefs.status ?? 'all',
+  types: data.prefs.types ?? [],
+  groups: national ? (data.prefs.generations ?? []).map(String) : [],
+};
+q.value = view.q;
 /** Which entries the filters show, by position; updated by filter(). */
 let shownNow: boolean[] = entries.map(() => true);
 /** The last card whose Seen / Caught was clicked: one end of a shift-click range. */
@@ -93,11 +105,10 @@ function paint() {
 }
 
 function filter() {
-  const p = data.prefs;
-  const status: Status = p.status ?? 'all';
-  const types = new Set(p.types ?? []);
-  const chosen = groups();
-  const text = q.value.trim().toLowerCase().replace(/^#0*/, '');
+  const status = view.status as Status;
+  const types = new Set(view.types);
+  const chosen = new Set(view.groups);
+  const text = view.q.trim().toLowerCase().replace(/^#0*/, '');
   const m = shown();
   const seen = new Set(m.seen), caught = new Set(m.caught), fav = new Set(data.favorites);
 
@@ -126,8 +137,16 @@ function filter() {
   document.getElementById('types-summary')!.textContent = types.size === 0 ? 'All' : types.size === 1 ? [...types][0].replace(/^./, (c) => c.toUpperCase()) : `${types.size} selected`;
 }
 
-function setPrefs(patch: Partial<SaveData['prefs']>) {
-  commit({ ...data, prefs: { ...data.prefs, ...patch } });
+/** Changes the view: saves it in prefs (not the filter text), writes it into the URL, filters. */
+function setView(patch: Partial<View>) {
+  view = { ...view, ...patch };
+  if (!('q' in patch && Object.keys(patch).length === 1)) {
+    commit({
+      ...data,
+      prefs: { ...data.prefs, status: view.status as Status, types: view.types, ...(national ? { generations: view.groups.map(Number) } : {}) },
+    });
+  }
+  history.replaceState(history.state, '', location.pathname + viewSearch(view, location.search) + location.hash);
   filter();
 }
 
@@ -198,28 +217,27 @@ for (const b of root.querySelectorAll<HTMLButtonElement>('[data-bulk]')) {
   });
 }
 
-for (const b of segBtns) b.addEventListener('click', () => setPrefs({ status: b.dataset.status as Status }));
+for (const b of segBtns) b.addEventListener('click', () => setView({ status: b.dataset.status! }));
 // Arrow keys move between the status options, as a radio group should.
 root.querySelector('.seg')!.addEventListener('keydown', (e) => {
   const k = (e as KeyboardEvent).key;
   if (k !== 'ArrowRight' && k !== 'ArrowLeft') return;
-  const i = STATUSES.indexOf(data.prefs.status ?? 'all');
+  const i = STATUSES.indexOf(view.status as Status);
   const next = STATUSES[(i + (k === 'ArrowRight' ? 1 : STATUSES.length - 1)) % STATUSES.length];
-  setPrefs({ status: next });
+  setView({ status: next });
   segBtns.find((b) => b.dataset.status === next)?.focus();
 });
 for (const c of chips) c.addEventListener('click', () => {
-  const next = new Set(groups());
   const g = c.dataset.group!;
-  if (next.has(g)) next.delete(g); else next.add(g);
-  if (national) setPrefs({ generations: [...next].map(Number) });
-  else { localGroups = next; filter(); }
+  // Chips stay in page order in the URL.
+  const next = view.groups.includes(g) ? view.groups.filter((x) => x !== g) : [...view.groups, g];
+  setView({ groups: chips.map((x) => x.dataset.group!).filter((x) => next.includes(x)) });
 });
 for (const box of typeBoxes) box.addEventListener('change', () => {
-  setPrefs({ types: typeBoxes.filter((b) => b.checked).map((b) => b.value) });
+  setView({ types: typeBoxes.filter((b) => b.checked).map((b) => b.value) });
 });
-document.getElementById('types-clear')!.addEventListener('click', () => setPrefs({ types: [] }));
-q.addEventListener('input', filter);
+document.getElementById('types-clear')!.addEventListener('click', () => setView({ types: [] }));
+q.addEventListener('input', () => setView({ q: q.value }));
 
 // Export (the whole save, every game) / import.
 document.getElementById('export')!.addEventListener('click', () => {

@@ -349,6 +349,18 @@ the design system. Every page board imports `Nav.dc.html`.
     (BDSP, Legends, Scarlet / Violet, Z-A) show one note instead; 7.7 fills
     them. Adds ~40 KB to Sword / Shield's HTML (7.5 slims it).
   - 2 unit tests (52 in all), 2 browser tests (`tests/e2e/views.e2e.ts`; 33 in all).
+- **2026-12-28:** 7.4 filters in the URL.
+  - Dexes read `?q=&status=&types=&dex=` on load (`types` and `dex` are
+    comma lists; `dex` is generation numbers nationally, dex slugs in a
+    game) and keep them up to date with `history.replaceState`; defaults
+    are left out and other parameters (and the fragment) are kept.
+  - A URL with any of them defines the whole view, so a shared link shows
+    the same thing for everyone; one with none uses the saved prefs as
+    before. Opening a link saves nothing; changing a filter saves status
+    and types (and national chips) as before. The filter text is never saved.
+  - `parseView` / `viewSearch` in `dexview.ts` (unknown values dropped,
+    `not-caught` read as `missing`). 2 unit tests (54 in all), 1 browser
+    test (34 in all).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
