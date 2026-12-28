@@ -5,8 +5,8 @@
 // gifts, trades and Poké Spots) in national order.
 import Base from '../../layouts/Base.astro';
 import DexGrid, { type GridSection } from '../../components/DexGrid.astro';
-import { gridCard, gameDex, gameForm, dexNumber, whereInGame, getSpecies } from '../../lib/data';
-import { GAMES, regionalNumber, SPRITE_SET, SPRITE_COVERAGE, spriteIn, type Game } from '../../lib/games';
+import { gridCard, gameView, whereInGame, getSpecies } from '../../lib/data';
+import { GAMES, type Game } from '../../lib/games';
 import { url } from '../../lib/url';
 
 export function getStaticPaths() {
@@ -16,16 +16,10 @@ interface Props { game: Game }
 const { game } = Astro.props;
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-const { sections: dexes, ids } = gameDex(game);
-// Colosseum and XD have no Pokédex: their lists use national numbers.
-const number = game.encounters ? dexNumber : regionalNumber;
-// Each species as this game has it (regional form where that is the one),
-// with the game's own sprite when its sprite set covers most of the dex.
-const forms = new Map(dexes.flatMap((d) => d.entries).map((e) => [e.species.id, gameForm(e.species, game)]));
-const set = SPRITE_SET[game.slug];
-const own = new Map([...forms].map(([id, f]) => [id, set ? spriteIn(f.spritesByGen, set) : null]));
-const coverage = forms.size ? [...own.values()].filter(Boolean).length / forms.size : 0;
-const useOwn = coverage >= SPRITE_COVERAGE;
+// Sections, each species as this game has it (regional form where that is
+// the one), and the game's own sprites when its set covers most of the dex.
+// Colosseum and XD have no Pokédex: their numbers are national.
+const { sections: dexes, ids, number, forms, sprites } = gameView(game);
 // Where to find each one, for the Missing view. A species with no encounters
 // here (in a game that has location data) is "Evolve <its pre-evolution>".
 const speciesName = new Map(getSpecies().map((s) => [s.slug, s.name]));
@@ -45,7 +39,7 @@ const sections: GridSection[] = dexes.map((d) => ({
   title: d.title,
   subtitle: dexes.length > 1 ? `${d.entries.length} Pokémon` : undefined,
   cards: d.entries.map((e) => ({
-    ...gridCard(e.species, number(e.number), forms.get(e.species.id), useOwn ? own.get(e.species.id) : null),
+    ...gridCard(e.species, number(e.number), forms.get(e.species.id), sprites.get(e.species.id) ?? null),
     where: where.get(e.species.id),
   })),
 }));
