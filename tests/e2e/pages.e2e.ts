@@ -50,7 +50,8 @@ test('regional forms have their own locations; story stages stay apart', async (
   assert.ok(labels.some((l) => l.includes('Sun · Moon')), labels.join(' | '));
 
   await page.goto(at('/pokemon/scizor/'), { waitUntil: 'networkidle0' });
-  const rows = await page.$$eval('details[open] tbody tr', (trs) => trs.map((t) => t.textContent!));
+  // Any table: Scarlet / Violet and Z-A (opened first) now come before Sword / Shield.
+  const rows = await page.$$eval('[data-form-panel="scizor"] details tbody tr', (trs) => trs.map((t) => t.textContent!));
   assert.ok(rows.some((r) => r.includes('before the Hall of Fame')) && rows.some((r) => r.includes('after the Hall of Fame')));
   assert.deepEqual(problems, []);
   await close();

@@ -230,6 +230,57 @@ the design system. Every page board imports `Nav.dc.html`.
     Git Bash set `MSYS_NO_PATHCONV=1` or the base path gets mangled.
   - CI runs them after the build, in the runner's Chrome; a failure stops
     the deploy.
+- **2026-12-28:** 7.7 done: locations PokeAPI lacks, from PokemonDB and Serebii.
+  - `pipeline/extra_locations.py`, run by hand (`python -m
+    pipeline.extra_locations`; `--offline` re-parses the cache). One request
+    at a time per site, 2.5 s apart, user agent "pokedex-site-pipeline/1.0
+    (personal fan site)". Raw pages are cached under `pipeline/.cache/extra/`
+    (~1,100 pages, ~45 min the first time). It writes
+    `pipeline/extra-encounters.json` (committed, one row per line);
+    `pipeline.build` merges it where PokeAPI has nothing for that form and
+    version, and never fetches from these sites.
+  - PokemonDB's per-Pokémon pages only list place names, so the primary
+    source is its place pages (Sinnoh, Hisui, Paldea: 200 pages) with
+    method, levels, rate or rarity, times and form. Serebii fills what
+    PokemonDB doesn't have: The Teal Mask, The Indigo Disk and Z-A (+ Mega
+    Dimension), Paldea places with no PokemonDB page (Alfornada Cavern,
+    towns), Tera Raids, and BDSP / Legends: Arceus gifts, legendaries,
+    fossils and trades. Serebii's DLC rows are place lists (no levels or
+    rates); Z-A's wild zones have levels.
+  - Rows are facts only (place, method, levels, rate or rarity word, short
+    conditions such as "Time: Night", "Raid: 3★", "Alpha", "Post-game"),
+    each with `source`. Unknown levels or rates show as "—"; Legends:
+    Arceus shows PokemonDB's rarity word. Each table from these sources
+    ends "Locations for … from PokemonDB" (or Serebii) with a link. The
+    "no location data" note is gone (computed, now empty).
+  - Forms: PokemonDB's form label and icon; Serebii's "Paldean Form" /
+    bold "Alolan Form" lines; Kitakami / Terarium place pages' form ids
+    for unlabelled DLC rows (Kitakami Wooper is Johtonian, Polar Biome
+    Vulpix is Alolan); Legends: Arceus puts a species with a Hisuian form on
+    it. Raids go on the form found wild in that game.
+  - Forms with locations now: BDSP 269 / 273, Legends: Arceus 245,
+    Scarlet / Violet 387 each, The Teal Mask 185, The Indigo Disk 191,
+    Z-A 207, Mega Dimension 371.
+  - `validate`: every species in those games' dexes has a location, or
+    something it evolves from does (babies: what they hatch from). Misses,
+    allowlisted with a reason: Manaphy in BDSP (event only), Walking Wake
+    and Iron Leaves in SV (Tera Raid event / HOME).
+  - Spot-checked against Serebii (12): Sprigatito gift (Cabo Poco, Lv 5),
+    Paldean Wooper, Gimmighoul (Chest at watchtowers, Roaming all over
+    Paldea), Hisuian Growlithe (Veilstone Cape, Windbreak Stand), Growlithe
+    in BD's Grand Underground only, Zubat in BDSP, Turtwig (Grand
+    Underground + Lake Verity gift), Uxie (Lake Acuity, Lv 50), Poltchageist
+    (Teal Mask), Bulbasaur and Alolan Vulpix (Indigo Disk), Pichu in Z-A
+    (Wild Zone 1, five districts). All match.
+  - Gaps: no levels or rates for Teal Mask / Indigo Disk rows; Legends:
+    Arceus has rarity words, no levels; where the two sites disagree on
+    Paldea places (Blaze Breed Tauros) both are listed; Serebii's Hyperspace
+    rows say which rank, not which form for Gimmighoul; whether some Z-A
+    legendaries need Mega Dimension isn't recorded. Old PokeAPI-only gaps
+    (Kantonian Rattata in Ultra Sun) are unchanged.
+  - New e2e test: Sprigatito's Scarlet · Violet table (Cabo Poco, Gift)
+    credits PokemonDB. The Scizor story-stage test now looks at every table
+    (the newest open one is Z-A now). 17 e2e tests pass.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
@@ -345,9 +396,9 @@ more commits that go live separately, with tests and a browser check.
   Violet (with The Teal Mask and The Indigo Disk), Legends: Z-A (with
   Mega Dimension). Also the regional-form gaps PokeAPI leaves (Kantonian
   Rattata in Ultra Sun).
-- Source: PokemonDB's per-Pokémon location tables first (its markup is
-  regular), Serebii to check doubtful rows. Both allow these pages in
-  robots.txt; PokemonDB asks for a 2-second crawl delay, used for both.
+- Source: PokemonDB's place pages first (its per-Pokémon tables only name
+  places), Serebii for what PokemonDB lacks and to check doubtful rows.
+  Both allow these pages in robots.txt; PokemonDB asks for a 2-second crawl delay, used for both.
 - `pipeline/extra_locations.py`: fetch once into the cache
   (`pipeline/.cache/extra/`), never on a normal build. A clear user agent,
   one request at a time, 2 s apart (about 1,000 pages, roughly 35 minutes
