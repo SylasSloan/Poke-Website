@@ -1,0 +1,277 @@
+// The dex grid's browser script (src/components/DexGrid.astro): saved marks,
+// filters, bulk marking, import / export. Reads progress through
+// src/lib/storage.ts (migrating older saves) and applies it to the cards.
+import {
+  load, save, serialize, parseImport, merge, toggle, toggleFavorite, effective, marksIn, withMarks, markAll,
+  gamesWith, migrationNotice, KEY, STATUSES, type SaveData, type Status, type Marks,
+} from '../lib/storage';
+import { rangeIds, toMark } from '../lib/dexview';
+
+const root = document.querySelector<HTMLElement>('.dex')!;
+const scope = root.dataset.scope!;
+const national = scope === 'national';
+const gameNames: Record<string, string> = JSON.parse(root.dataset.gameNames ?? '{}');
+// Release order, as the games page lists them.
+const gameOrder = new Map(Object.keys(gameNames).map((g, i) => [g, i]));
+const inOrder = (gs: string[]) => [...gs].sort((a, b) => (gameOrder.get(a) ?? 99) - (gameOrder.get(b) ?? 99));
+
+/** One card in page order (a Pokémon in two sections is two entries). Filters and counts use these, not the DOM. */
+interface Entry { id: number; group: string; types: string[]; search: string; el: HTMLLIElement }
+const entries: Entry[] = [...root.querySelectorAll<HTMLLIElement>('.poke-card')].map((el) => ({
+  id: Number(el.dataset.id), group: el.dataset.group!, types: el.dataset.types!.split(' '), search: el.dataset.search!, el,
+}));
+const indexOf = new Map(entries.map((e, i) => [e.el, i]));
+const entryIds = entries.map((e) => e.id);
+const ids = new Set(entryIds);
+const sections = [...root.querySelectorAll<HTMLElement>('[data-group-section]')];
+const sectionTitle = (key: string) => sections.find((s) => s.dataset.groupSection === key)?.dataset.title ?? key;
+const notice = document.getElementById('notice')!;
+const q = document.getElementById('q') as HTMLInputElement;
+const typeBoxes = [...root.querySelectorAll<HTMLInputElement>('#types-pick input[type=checkbox]')];
+const chips = [...root.querySelectorAll<HTMLButtonElement>('.gen-chip')];
+const segBtns = [...root.querySelectorAll<HTMLButtonElement>('.seg-btn')];
+
+let { data, migrated } = load(localStorage);
+// The national dex remembers its generation chips; a game's dex chips are
+// its own regional dexes, so they reset on each visit.
+let localGroups = new Set<string>();
+const groups = (): Set<string> => national ? new Set((data.prefs.generations ?? []).map(String)) : localGroups;
+/** Which entries the filters show, by position; updated by filter(). */
+let shownNow: boolean[] = entries.map(() => true);
+/** The last card whose Seen / Caught was clicked: one end of a shift-click range. */
+let anchor: number | null = null;
+
+function say(text: string) {
+  notice.textContent = text;
+  notice.hidden = false;
+}
+const first = migrationNotice(migrated, data);
+if (first) say(first);
+
+function commit(next: SaveData) {
+  data = next;
+  if (!save(localStorage, data)) say('Could not save: this browser refused to store progress (storage may be full or disabled). Your latest change may be lost on reload.');
+}
+
+/** What the cards show: this game's marks, or on the national dex its own plus every game's. */
+const shown = (): Marks => (national ? effective(data) : marksIn(data, scope));
+
+function paint() {
+  const m = shown();
+  const own = marksIn(data, scope);
+  const seen = new Set(m.seen), caught = new Set(m.caught), fav = new Set(data.favorites);
+  const ownSeen = new Set(own.seen), ownCaught = new Set(own.caught);
+  const caughtByGroup = new Map<string, number>();
+  for (const { id, group, el: card } of entries) {
+    const state = { seen: seen.has(id), caught: caught.has(id), favorite: fav.has(id) };
+    for (const btn of card.querySelectorAll<HTMLButtonElement>('[data-act]')) {
+      const act = btn.dataset.act as keyof typeof state;
+      btn.setAttribute('aria-pressed', String(state[act]));
+      // National dex: a mark that comes only from a game is shown, but is undone in that game.
+      const fromGames = national && act !== 'favorite' && state[act] && !(act === 'seen' ? ownSeen : ownCaught).has(id);
+      btn.disabled = fromGames;
+    }
+    if (national) {
+      const via = card.querySelector<HTMLElement>('.via')!;
+      const where = inOrder(gamesWith(data, id, 'caught'));
+      const list = (where.length ? where : inOrder(gamesWith(data, id, 'seen'))).map((g) => gameNames[g] ?? g);
+      via.hidden = list.length === 0;
+      via.textContent = list.length ? `${where.length ? 'Caught' : 'Seen'} in ${list.join(', ')}` : '';
+    }
+    card.classList.toggle('is-caught', state.caught);
+    if (state.caught) caughtByGroup.set(group, (caughtByGroup.get(group) ?? 0) + 1);
+  }
+  const count = (list: number[]) => list.filter((id) => ids.has(id)).length;
+  for (const [kind, n] of [['seen', count(m.seen)], ['caught', count(m.caught)]] as const) {
+    root.querySelector(`[data-count="${kind}"]`)!.textContent = n.toLocaleString('en-US');
+    (root.querySelector(`[data-fill="${kind}"]`) as HTMLElement).style.width = `${(n / ids.size) * 100}%`;
+  }
+  for (const el of root.querySelectorAll<HTMLElement>('[data-group-caught]')) {
+    el.textContent = String(caughtByGroup.get(el.dataset.groupCaught!) ?? 0);
+  }
+  filter();
+}
+
+function filter() {
+  const p = data.prefs;
+  const status: Status = p.status ?? 'all';
+  const types = new Set(p.types ?? []);
+  const chosen = groups();
+  const text = q.value.trim().toLowerCase().replace(/^#0*/, '');
+  const m = shown();
+  const seen = new Set(m.seen), caught = new Set(m.caught), fav = new Set(data.favorites);
+
+  const visibleGroups = new Set<string>();
+  shownNow = entries.map(({ id, group, types: ts, search, el }) => {
+    const ok =
+      (chosen.size === 0 || chosen.has(group)) &&
+      (types.size === 0 || ts.some((t) => types.has(t))) &&
+      (!text || search.includes(text)) &&
+      (status === 'all' ||
+        (status === 'seen' && seen.has(id)) ||
+        (status === 'caught' && caught.has(id)) ||
+        (status === 'not-caught' && !caught.has(id)) ||
+        (status === 'favorites' && fav.has(id)));
+    el.hidden = !ok;
+    if (ok) visibleGroups.add(group);
+    return ok;
+  });
+  for (const s of sections) s.hidden = !visibleGroups.has(s.dataset.groupSection!);
+  document.getElementById('empty')!.hidden = visibleGroups.size > 0;
+
+  for (const b of segBtns) b.setAttribute('aria-checked', String(b.dataset.status === status));
+  for (const c of chips) c.setAttribute('aria-pressed', String(chosen.has(c.dataset.group!)));
+  for (const box of typeBoxes) box.checked = types.has(box.value);
+  document.getElementById('types-summary')!.textContent = types.size === 0 ? 'All' : types.size === 1 ? [...types][0].replace(/^./, (c) => c.toUpperCase()) : `${types.size} selected`;
+}
+
+function setPrefs(patch: Partial<SaveData['prefs']>) {
+  commit({ ...data, prefs: { ...data.prefs, ...patch } });
+  filter();
+}
+
+// ---- Bulk marking: a shift-click range or a section's "Mark all", with undo.
+const undoText = document.getElementById('undo-text')!;
+const undoBtn = document.getElementById('undo-btn') as HTMLButtonElement;
+/** The save before the last bulk action, while its Undo is offered. */
+let undoTo: SaveData | null = null;
+function undoNotice(text: string, before: SaveData | null = null) {
+  undoTo = before;
+  undoText.textContent = text;
+  undoBtn.hidden = !before;
+}
+const clearUndo = () => undoNotice('');
+undoBtn.addEventListener('click', () => {
+  if (!undoTo) return;
+  commit(undoTo);
+  paint();
+  undoNotice('Undone.');
+});
+
+function bulk(mark: 'seen' | 'caught', list: number[], where: string) {
+  // Only what isn't marked yet; on the national dex, marks from games stay theirs.
+  const add = toMark(list, shown()[mark]);
+  if (add.length === 0) {
+    undoNotice(`Nothing to mark: everything shown ${where} is already ${mark}.`);
+    return;
+  }
+  const before = data;
+  commit(markAll(data, scope, mark, add));
+  paint();
+  undoNotice(`Marked ${add.length} ${where} as ${mark}.`, before);
+}
+
+// Shift-click would otherwise select the text between the two cards.
+root.addEventListener('mousedown', (e) => {
+  if (e.shiftKey && (e.target as Element).closest('.poke-card .mark')) e.preventDefault();
+});
+
+// One listener for every card button.
+root.addEventListener('click', (e) => {
+  const btn = (e.target as Element).closest<HTMLButtonElement>('.poke-card [data-act]');
+  if (!btn || btn.disabled) return;
+  const card = btn.closest<HTMLLIElement>('.poke-card')!;
+  const id = Number(card.dataset.id);
+  const act = btn.dataset.act!;
+  const at = indexOf.get(card)!;
+  if (act === 'favorite') {
+    commit(toggleFavorite(data, id));
+  } else if (e.shiftKey && anchor !== null && anchor !== at) {
+    const from = anchor;
+    anchor = at;
+    bulk(act as 'seen' | 'caught', rangeIds(entryIds, shownNow, from, at), 'in that range');
+    return;
+  } else {
+    anchor = at;
+    clearUndo();
+    commit(toggle(data, scope, act as 'seen' | 'caught', id));
+  }
+  paint();
+});
+
+for (const b of root.querySelectorAll<HTMLButtonElement>('[data-bulk]')) {
+  b.addEventListener('click', () => {
+    const key = b.dataset.section!;
+    const list = entries.filter((e, i) => e.group === key && shownNow[i]).map((e) => e.id);
+    bulk(b.dataset.bulk as 'seen' | 'caught', list, `in ${sectionTitle(key)}`);
+  });
+}
+
+for (const b of segBtns) b.addEventListener('click', () => setPrefs({ status: b.dataset.status as Status }));
+// Arrow keys move between the status options, as a radio group should.
+root.querySelector('.seg')!.addEventListener('keydown', (e) => {
+  const k = (e as KeyboardEvent).key;
+  if (k !== 'ArrowRight' && k !== 'ArrowLeft') return;
+  const i = STATUSES.indexOf(data.prefs.status ?? 'all');
+  const next = STATUSES[(i + (k === 'ArrowRight' ? 1 : STATUSES.length - 1)) % STATUSES.length];
+  setPrefs({ status: next });
+  segBtns.find((b) => b.dataset.status === next)?.focus();
+});
+for (const c of chips) c.addEventListener('click', () => {
+  const next = new Set(groups());
+  const g = c.dataset.group!;
+  if (next.has(g)) next.delete(g); else next.add(g);
+  if (national) setPrefs({ generations: [...next].map(Number) });
+  else { localGroups = next; filter(); }
+});
+for (const box of typeBoxes) box.addEventListener('change', () => {
+  setPrefs({ types: typeBoxes.filter((b) => b.checked).map((b) => b.value) });
+});
+document.getElementById('types-clear')!.addEventListener('click', () => setPrefs({ types: [] }));
+q.addEventListener('input', filter);
+
+// Export (the whole save, every game) / import.
+document.getElementById('export')!.addEventListener('click', () => {
+  const blob = new Blob([serialize(data)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pokedex-progress-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+const fileInput = document.getElementById('import-file') as HTMLInputElement;
+document.getElementById('import')!.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files?.[0];
+  fileInput.value = '';
+  if (!file) return;
+  try {
+    const incoming = parseImport(await file.text());
+    clearUndo();
+    if (national) {
+      const m = effective(incoming);
+      const replace = confirm(
+        `This file has ${m.seen.length} seen, ${m.caught.length} caught and ${incoming.favorites.length} favorites` +
+        ` (${Object.keys(incoming.games).length} games).\n\n` +
+        'OK: replace all your progress with it.\nCancel: add it to your progress.');
+      commit(replace ? { ...incoming, prefs: data.prefs } : merge(data, incoming));
+      say(replace ? 'Progress replaced from the imported file.' : 'Imported progress was added to yours.');
+    } else {
+      // A game's dex imports into that game only: the file's marks for this
+      // game if it has them, otherwise everything in it (an older export).
+      const own = incoming.games[scope];
+      const m = own ?? effective(incoming);
+      const name = root.querySelector('h1')!.textContent;
+      const replace = confirm(
+        `${own ? `For ${name}, this file has` : 'This file has'} ${m.seen.length} seen and ${m.caught.length} caught.\n\n` +
+        `OK: replace your ${name} progress with it.\nCancel: add it to your ${name} progress.`);
+      const cur = marksIn(data, scope);
+      const next = replace ? m : { seen: [...cur.seen, ...m.seen], caught: [...cur.caught, ...m.caught], shiny: [...cur.shiny, ...m.shiny] };
+      commit(withMarks(data, scope, next));
+      say(replace ? `${name} progress replaced from the imported file.` : `Imported progress was added to ${name}.`);
+    }
+    paint();
+  } catch (err) {
+    say(`Import failed: ${(err as Error).message}`);
+  }
+});
+
+// Keep tabs in sync: another tab saving progress updates this one.
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return;
+  data = load(localStorage).data;
+  clearUndo();
+  paint();
+});
+
+paint();

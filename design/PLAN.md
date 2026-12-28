@@ -320,6 +320,23 @@ the design system. Every page board imports `Nav.dc.html`.
   - `tests/e2e/design.e2e.ts`: 5 tests (phone row, menu keyboard / click
     outside, phone search, desktop header, toggle persistence, system dark
     via `emulateMediaFeatures`). 21 e2e tests in all.
+- **2026-12-28:** 7.4 bulk marking.
+  - Shift-click a card's Seen or Caught marks every card from the last one
+    clicked to this one: only the cards the filters show, in this dex's
+    scope. Each section header has "Mark all seen" / "Mark all caught"
+    (the section's shown cards). Text selection is suppressed on shift-click.
+  - After a bulk action an undo notice (`#undo`, `role="status"`) says how
+    many were marked, with an Undo button that puts back the save from
+    before. Any single mark, import or other tab's change clears it.
+  - Only what isn't marked yet is added (`toMark`): on the national dex a
+    mark that comes only from a game stays that game's (locked), it is not
+    copied into the national marks.
+  - The grid's script moved to `src/scripts/dexgrid.ts`; it keeps one entry
+    per card (id, section, types, search text) and filters and counts from
+    those, ready for the lighter national dex (7.5). Pure helpers in
+    `src/lib/dexview.ts`. Game dex card links also carry `?game=` (for 7.3).
+  - 2 unit tests (`tests/dexview.test.ts`, 50 in all), 4 browser tests
+    (`tests/e2e/bulk.e2e.ts`, including dark mode; 31 in all).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
