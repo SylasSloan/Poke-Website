@@ -37,11 +37,11 @@ const words = (m: number) => (m === 1 ? 'normal damage' : `${multLabel(m)}× dam
     display: flex; align-items: center; justify-content: center; height: 34px; border-radius: 6px;
     font-size: 15px; font-weight: 800; background: var(--paper);
   }
-  .x0 { background: var(--dmg-0); color: #fff; }
-  .x14 { background: var(--dmg-quarter); color: #fff; }
+  .x0 { background: var(--dmg-0); color: var(--dmg-0-ink); }
+  .x14 { background: var(--dmg-quarter); color: var(--dmg-on); }
   .x12 { background: var(--dmg-half); color: var(--ink); }
   .x2 { background: var(--dmg-2); color: var(--ink); }
-  .x4 { background: var(--dmg-4); color: #fff; }
+  .x4 { background: var(--dmg-4); color: var(--dmg-on); }
   .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { width: 14px; height: 14px; border-radius: 4px; }

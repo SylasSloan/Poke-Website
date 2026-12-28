@@ -161,13 +161,13 @@ const json = JSON.stringify(matrix);
   .head[aria-pressed='true'], .row-head[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 1px; }
   .chart td {
     width: 44px; height: 32px; text-align: center; border-radius: 6px; font-weight: 800; font-variant-numeric: tabular-nums;
-    background: #f8f6f1;
+    background: var(--chart-cell);
   }
   .chart td.x2 { background: var(--dmg-2); }
   .chart td.x12 { background: var(--dmg-half); }
-  .chart td.x0 { background: var(--dmg-0); color: #fff; }
+  .chart td.x0 { background: var(--dmg-0); color: var(--dmg-0-ink); }
   .chart[data-sel]:not([data-sel='']) td:not(.hl) { opacity: 0.35; }
-  .chart td.hl { box-shadow: inset 0 0 0 2px #1d243340; }
+  .chart td.hl { box-shadow: inset 0 0 0 2px var(--hl-ring); }
   .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); align-items: center; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i, .chip {
@@ -176,9 +176,9 @@ const json = JSON.stringify(matrix);
   }
   .x2 { background: var(--dmg-2); }
   .x12 { background: var(--dmg-half); }
-  .x0 { background: var(--dmg-0); color: #fff !important; }
-  .x4 { background: var(--dmg-4); color: #fff !important; }
-  .x14 { background: var(--dmg-quarter); color: #fff !important; }
+  .x0 { background: var(--dmg-0); color: var(--dmg-0-ink) !important; }
+  .x4 { background: var(--dmg-4); color: var(--dmg-on) !important; }
+  .x14 { background: var(--dmg-quarter); color: var(--dmg-on) !important; }
   .flat { margin: 0; }
   .pickers { display: flex; flex-wrap: wrap; gap: var(--s4); }
   .pickers .field { flex: 0 1 200px; }
@@ -190,8 +190,8 @@ const json = JSON.stringify(matrix);
   }
   .groups :global(.x2) { background: var(--dmg-2); }
   .groups :global(.x12) { background: var(--dmg-half); }
-  .groups :global(.x0) { background: var(--dmg-0); color: #fff; }
-  .groups :global(.x4) { background: var(--dmg-4); color: #fff; }
-  .groups :global(.x14) { background: var(--dmg-quarter); color: #fff; }
+  .groups :global(.x0) { background: var(--dmg-0); color: var(--dmg-0-ink); }
+  .groups :global(.x4) { background: var(--dmg-4); color: var(--dmg-on); }
+  .groups :global(.x14) { background: var(--dmg-quarter); color: var(--dmg-on); }
   .groups :global(.group-types) { display: flex; flex-wrap: wrap; gap: 6px; }
 </style>

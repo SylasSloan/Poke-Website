@@ -94,10 +94,10 @@ const num = String(species.id).padStart(4, '0');
   .art img { width: 240px; height: 240px; object-fit: contain; }
   .shiny {
     position: absolute; bottom: 10px; left: 10px; min-height: 32px; padding: 0 12px;
-    border-radius: var(--radius-pill); border: 1px solid var(--line); background: rgb(255 255 255 / .85);
+    border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--glass);
     font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
   }
-  .shiny[aria-pressed='true'] { border-color: var(--star); color: #8a6500; background: #fff7dc; }
+  .shiny[aria-pressed='true'] { border-color: var(--star); color: var(--star-ink); background: var(--star-soft); }
   .intro { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
   .kicker { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
   h1 { font-size: 48px; line-height: 1.05; }
@@ -110,7 +110,7 @@ const num = String(species.id).padStart(4, '0');
   }
   .mark[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
   .mark[aria-pressed='true']:not(.fav)::before { content: '✓ '; }
-  .fav[aria-pressed='true'] { border-color: var(--star); background: #fff7dc; color: #8a6500; }
+  .fav[aria-pressed='true'] { border-color: var(--star); background: var(--star-soft); color: var(--star-ink); }
   .boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
   .box { border: 1px solid var(--line); border-radius: var(--radius-inner); padding: 14px 16px; }
   .box h2 { margin: 0 0 6px; font-family: var(--font-body); }

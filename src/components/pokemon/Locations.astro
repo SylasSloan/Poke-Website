@@ -67,7 +67,7 @@ for (const g of [...groups].sort((a, b) => b.order - a.order)) {
     display: flex; justify-content: space-between; gap: var(--s3); padding: 10px 14px; cursor: pointer;
     font-weight: 700; background: var(--surface);
   }
-  summary:hover { background: #fbf9f5; }
+  summary:hover { background: var(--row-hover); }
   details[open] summary { border-bottom: 1px solid var(--line); }
   .count { font-size: 13px; font-weight: 600; }
   .frame { overflow-x: auto; }
