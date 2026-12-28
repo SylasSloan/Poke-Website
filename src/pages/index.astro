@@ -27,7 +27,7 @@ const nationalArt = ['bulbasaur', 'charmander', 'squirtle'].map((s) => getPokemo
 <Base title="Pokédex" description="Pick a Pokémon game to see its Pokédex, with seen and caught tracking." active="pokedex">
   <header class="intro">
     <h1>Pokédex</h1>
-    <p class="muted">Pick a game to see its Pokédex. What you mark as caught counts in every game it appears in.</p>
+    <p class="muted">Pick a game to track what you've caught in it. The National Pokédex adds up every game.</p>
   </header>
 
   <p class="notice" id="notice" role="status" hidden></p>
@@ -70,32 +70,33 @@ const nationalArt = ['bulbasaur', 'charmander', 'squirtle'].map((s) => getPokemo
 </Base>
 
 <script>
-  import { load, KEY } from '../lib/storage';
+  import { load, KEY, effective, marksIn, migrationNotice } from '../lib/storage';
 
   const ids: Record<string, number[]> = JSON.parse(document.getElementById('game-ids')!.textContent!);
   const notice = document.getElementById('notice')!;
 
-  // Loading here also migrates an old-site save, whichever page opens first.
+  // Loading here also migrates an older save, whichever page opens first.
   const first = load(localStorage);
-  if (first.migrated) {
-    const d = first.data;
-    notice.textContent = `Your saved progress was moved to the new format: ${d.seen.length} seen, ${d.caught.length} caught, ${d.favorites.length} favorites.`;
+  const text = migrationNotice(first.migrated, first.data);
+  if (text) {
+    notice.textContent = text;
     notice.hidden = false;
   }
 
-  function paint(caughtList: number[]) {
-    const caught = new Set(caughtList);
+  // Each game card counts that game's own marks; the national card, everything.
+  function paint(data: ReturnType<typeof load>['data']) {
     for (const card of document.querySelectorAll<HTMLElement>('[data-game]')) {
       const slug = card.dataset.game!;
-      const list = slug === 'national' ? null : ids[slug];
       const total = Number(card.dataset.total);
-      const n = list ? list.filter((id) => caught.has(id)).length : caught.size;
+      const n = slug === 'national'
+        ? effective(data).caught.length
+        : ((caught) => ids[slug].filter((id) => caught.has(id)).length)(new Set(marksIn(data, slug).caught));
       card.querySelector('[data-caught]')!.textContent = n.toLocaleString('en-US');
       (card.querySelector('.fill') as HTMLElement).style.width = `${(n / total) * 100}%`;
     }
   }
-  paint(first.data.caught);
-  window.addEventListener('storage', (e) => { if (e.key === KEY) paint(load(localStorage).data.caught); });
+  paint(first.data);
+  window.addEventListener('storage', (e) => { if (e.key === KEY) paint(load(localStorage).data); });
 </script>
 
 <style>

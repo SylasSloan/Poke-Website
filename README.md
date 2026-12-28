@@ -1,15 +1,17 @@
 # Pokédex
 
-A Pokédex website with seen / caught / favorite tracking. Every Pokémon,
-move, ability, item and type gets its own page, and the home page is a
-grid for tracking your progress. All data comes from
-[PokeAPI](https://pokeapi.co).
+A Pokédex website with seen / caught / favorite tracking per game. Every
+Pokémon, move, ability, item and type gets its own page, and the home page
+lets you pick a game. All data comes from [PokeAPI](https://pokeapi.co).
 
 **Live:** https://sylassloan.github.io/Poke-Website/
 
-- **Pokédex (home):** all 1,025 species. Mark each one seen, caught or
-  favorite. Filter by name, ability, status, type and generation. Totals
-  and per-generation counts. Export and import your progress.
+- **Games (home):** every single-player game, each opening its own dex in
+  regional order (Colosseum and XD: what you can get there). Mark each
+  Pokémon seen, caught or favorite; each game keeps its own progress.
+- **National Pokédex:** all 1,025 species, showing everything caught in any
+  game plus marks of its own. Filter by name, ability, status, type and
+  generation. Export and import your progress.
 - **Pokémon pages:** forms and Megas as tabs, base stats with Lv 50 / 100
   ranges, type defenses, evolutions, moves per game, locations, Pokédex
   entries and sprites.
@@ -43,21 +45,27 @@ new site find and migrate it. Stop Live Server before `npm run dev`.
 ## Your saved progress
 
 Progress is saved in your browser's `localStorage` under one key,
-`pokedex.v2`:
+`pokedex.v3`, per game:
 
 ```json
-{ "version": 2, "seen": [1, 4], "caught": [1], "favorites": [25], "prefs": {} }
+{ "version": 3,
+  "national": { "seen": [1, 4], "caught": [1], "shiny": [] },
+  "games": { "red-blue": { "seen": [25], "caught": [25], "shiny": [] } },
+  "favorites": [25], "prefs": {} }
 ```
 
-The numbers are national Pokédex numbers. The first time the site loads, it
-moves anything the old site saved (`pokemonProgress`, `pokemonFavoritesV1`,
-`selectedRegions`, `selectedTypesV1`) into this key. The old keys are left
-in place as a backup.
+The numbers are national Pokédex numbers. The National Pokédex shows its
+own marks plus every game's. The first time the site loads, it moves an
+older save into the national marks: `pokedex.v2` (this site before per-game
+tracking) or the old site's keys (`pokemonProgress`, `pokemonFavoritesV1`,
+`selectedRegions`, `selectedTypesV1`). Old keys are left in place as a
+backup.
 
 **Moving to another address** (for example the hosted site): browsers
-don't share saved data between addresses. Use **Export** on the home page
-where your progress is, then **Import** on the new site. Import accepts
-files from this site and from the old one, and can replace or merge.
+don't share saved data between addresses. Use **Export** on the National
+Pokédex where your progress is, then **Import** on the new site. Import
+accepts files from every version of this site and from the old one, and
+can replace or merge; importing on a game's dex fills only that game.
 
 ## Hosting
 
@@ -109,7 +117,7 @@ src/
   pages/             one file per route; [slug].astro files make one page per entry
   lib/
     data.ts          loads data/ at build time and joins it
-    storage.ts       pokedex.v2 storage, migration, import / export
+    storage.ts       pokedex.v3 storage (per game), migration, import / export
     pokemon.ts       stat ranges, type defenses, evolution text, TM labels…
     moves-render.ts  move tables on Pokémon pages (build time and in the browser)
     learners-render.ts  "Learned by" lists on move pages

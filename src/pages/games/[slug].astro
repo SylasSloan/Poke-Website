@@ -26,13 +26,13 @@ const sections: GridSection[] = dexes.map((d) => ({
   cards: d.entries.map((e) => gridCard(e.species, number(e.number))),
 }));
 const lead = game.encounters
-  ? `Every Pokémon you can get: ${ids.length} in all. ${game.name} has no Pokédex of its own, so they're in national order. Progress is shared with the national dex and every other game.`
+  ? `Every Pokémon you can get: ${ids.length} in all. ${game.name} has no Pokédex of its own, so they're in national order. Marks here are for this game; they also count in the National Pokédex.`
   : dexes.length > 1
-  ? `${ids.length} Pokémon across ${dexes.length} dexes. Progress is shared with the national dex and every other game.`
-  : `${ids.length} Pokémon in regional order. Progress is shared with the national dex and every other game.`;
+  ? `${ids.length} Pokémon across ${dexes.length} dexes. Marks here are for this game; they also count in the National Pokédex.`
+  : `${ids.length} Pokémon in regional order. Marks here are for this game; they also count in the National Pokédex.`;
 ---
 <Base title={`${game.name} Pokédex`} description={game.encounters ? `Every Pokémon you can get in ${game.name}, with seen and caught tracking.` : `The ${game.name} regional Pokédex with seen and caught tracking.`} active="pokedex">
-  <DexGrid title={game.name} lead={lead} sections={sections} chipsLabel={game.encounters ? 'Show' : 'Dex'}>
+  <DexGrid scope={game.slug} title={game.name} lead={lead} sections={sections} chipsLabel={game.encounters ? 'Show' : 'Dex'}>
     <span slot="before-title" class="crumbs">
       <a href={url('/')}>All games</a> / Generation {ROMAN[game.generation]} · {game.region}
     </span>

@@ -5,6 +5,7 @@ import Base from '../layouts/Base.astro';
 import DexGrid, { type GridSection } from '../components/DexGrid.astro';
 import { getSpecies, gridCard, dexNumber } from '../lib/data';
 import { url } from '../lib/url';
+import { GAMES } from '../lib/games';
 
 const GEN_REGION: Record<number, string> = {
   1: 'Kanto', 2: 'Johto', 3: 'Hoenn', 4: 'Sinnoh', 5: 'Unova',
@@ -24,9 +25,10 @@ const sections: GridSection[] = generations.map((g) => ({
 ---
 <Base title="National Pokédex" active="pokedex">
   <DexGrid
-    national
+    scope="national"
+    gameNames={Object.fromEntries(GAMES.map((g) => [g.slug, g.name]))}
     title="National Pokédex"
-    lead="Mark what you've seen and caught. Progress saves in this browser and is shared with every game's dex."
+    lead="Everything you've caught in any game shows here, and you can mark more (Pokémon HOME, an old save). Progress saves in this browser."
     sections={sections}
     chipsLabel="Generation"
   >

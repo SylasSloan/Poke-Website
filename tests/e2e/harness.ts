@@ -5,17 +5,30 @@
 // records page errors, console errors and failed requests to the site.
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
-const PORT = Number(process.env.E2E_PORT ?? 4399);
 // The build's base path: "/" locally, "/Poke-Website/" in CI (SITE_BASE).
 const BASE = (process.env.SITE_BASE ?? '/').replace(/\/?$/, '/');
-export const ORIGIN = `http://127.0.0.1:${PORT}`;
+// A free port unless E2E_PORT is set, so two test runs (or a dev server
+// already on a port) never answer for each other. Set in start().
+let ORIGIN = '';
 /** A site path ("/national/") as a full URL under the base path. */
 export const at = (p = '/') => ORIGIN + BASE + p.replace(/^\//, '');
+
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address() as net.AddressInfo;
+      srv.close(() => resolve(port));
+    });
+  });
+}
 
 const BROWSERS = [
   process.env.PUPPETEER_EXECUTABLE_PATH,
@@ -47,9 +60,20 @@ async function waitForServer(url: string, ms = 30_000) {
 /** Starts the preview server and the browser (once per test file). */
 export async function start(): Promise<Browser> {
   if (!fs.existsSync(path.join(ROOT, 'dist', 'index.html'))) throw new Error('No dist/: run `npm run build` first.');
-  server = spawn(process.execPath, [path.join(ROOT, 'node_modules/astro/bin/astro.mjs'), 'preview', '--port', String(PORT), '--host', '127.0.0.1'],
-    { cwd: ROOT, stdio: 'ignore' });
-  await waitForServer(at('/'));
+  const port = process.env.E2E_PORT ? Number(process.env.E2E_PORT) : await freePort();
+  ORIGIN = `http://127.0.0.1:${port}`;
+  // --strictPort-like check: if something already answers, it isn't our build.
+  if (await fetch(ORIGIN).then(() => true, () => false)) throw new Error(`Port ${port} is already in use; set E2E_PORT to a free port.`);
+  server = spawn(process.execPath, [path.join(ROOT, 'node_modules/astro/bin/astro.mjs'), 'preview', '--port', String(port), '--host', '127.0.0.1'],
+    { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  // Astro runs one preview server per project; if it quits, say why.
+  let output = '';
+  server.stdout!.on('data', (d) => { output += d; });
+  server.stderr!.on('data', (d) => { output += d; });
+  const exited = new Promise<never>((_, reject) => server!.once('exit', (code) =>
+    reject(new Error(`astro preview exited (${code}) before the site was up:\n${output.trim()}`))));
+  await Promise.race([waitForServer(at('/')), exited]);
+  exited.catch(() => {}); // stop() kills it later on purpose
   browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, args: ['--no-sandbox'] });
   return browser;
 }
@@ -75,8 +99,9 @@ export async function open(path = '/', viewport = { width: 1280, height: 900 }):
   page.on('pageerror', (e) => problems.push(`page error: ${e}`));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
   // Only the site's own files fail a test; the sprite host's are its business.
-  page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(ORIGIN)) problems.push(`${r.status()} ${r.url()}`); });
-  page.on('requestfailed', (r) => { if (r.url().startsWith(ORIGIN)) problems.push(`failed ${r.url()}`); });
+  const origin = ORIGIN;
+  page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(origin)) problems.push(`${r.status()} ${r.url()}`); });
+  page.on('requestfailed', (r) => { if (r.url().startsWith(origin)) problems.push(`failed ${r.url()}`); });
   if (path) await page.goto(at(path), { waitUntil: 'networkidle0' });
   return { page, problems, close: () => context.close() };
 }

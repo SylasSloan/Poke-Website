@@ -160,7 +160,7 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
 </Base>
 
 <script>
-  import { load, save, toggleSeen, toggleCaught, toggleFavorite, KEY, type SaveData } from '../../lib/storage';
+  import { load, save, toggle, toggleFavorite, effective, KEY, type SaveData } from '../../lib/storage';
 
   // ---- Forms: tabs switch every [data-form-panel] block; ?form= keeps the choice in the URL.
   const tabList = document.querySelector<HTMLElement>('[data-form-tabs]');
@@ -206,20 +206,27 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
     });
   }
 
-  // ---- Seen / caught / favorite: the same pokedex.v2 store as the home grid.
+  // ---- Seen / caught / favorite, in the National Pokédex's marks (pokedex.v3).
+  // Shown as caught if it is caught in any game; that mark is undone in the game.
   const id = Number(document.querySelector<HTMLElement>('[data-species]')!.dataset.species);
   let data: SaveData = load(localStorage).data;
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-track]')];
   function paint() {
+    const all = effective(data);
     for (const b of buttons) {
-      const list = b.dataset.track === 'seen' ? data.seen : b.dataset.track === 'caught' ? data.caught : data.favorites;
+      const act = b.dataset.track;
+      const list = act === 'seen' ? all.seen : act === 'caught' ? all.caught : data.favorites;
+      const own = act === 'seen' ? data.national.seen : act === 'caught' ? data.national.caught : data.favorites;
       b.setAttribute('aria-pressed', String(list.includes(id)));
+      b.disabled = list.includes(id) && !own.includes(id);
+      b.title = b.disabled ? 'Marked in a game: change it in that game\'s dex' : '';
     }
   }
   for (const b of buttons) {
     b.addEventListener('click', () => {
+      if (b.disabled) return;
       const act = b.dataset.track;
-      data = act === 'seen' ? toggleSeen(data, id) : act === 'caught' ? toggleCaught(data, id) : toggleFavorite(data, id);
+      data = act === 'favorite' ? toggleFavorite(data, id) : toggle(data, 'national', act as 'seen' | 'caught', id);
       save(localStorage, data);
       paint();
     });

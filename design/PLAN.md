@@ -28,7 +28,7 @@ the design system. Every page board imports `Nav.dc.html`.
 | Site framework | Astro + TypeScript, static output | About 5,000 prebuilt pages, one shared layout, small client scripts only where needed |
 | file:// support | Dropped; the site is always served | Needed for a real build and real URLs |
 | Data | Pipeline writes normalized JSON per entity into `data/`; the Astro build joins it | Replaces the old index/details split |
-| Storage | One key, `pokedex.v2` = `{version, seen[], caught[], favorites[], prefs{}}`, using national dex numbers | Simpler than per-region nesting |
+| Storage | One key, `pokedex.v2` = `{version, seen[], caught[], favorites[], prefs{}}`, using national dex numbers. Replaced 2026-12-28 by `pokedex.v3`, per game (7.1) | Simpler than per-region nesting |
 | Migration | On first load, read `pokemonProgress` (all regions merged), `pokemonFavoritesV1`, `selectedRegions` and `selectedTypesV1`, then write v2. Old keys are kept as a backup. Import accepts both old and new export files. | No progress is lost |
 | Origin | The old site runs under VS Code Live Server at `127.0.0.1:5500`. The new site's first run must use the same host and port (Astro `server.host`/`port`). Otherwise, export from the old site and import into the new one. | localStorage is per-origin |
 | Forms | Forms appear on the Pokémon page (tabs) and in the stats table, but get no home-grid cards | Tracking stays per species |
@@ -230,6 +230,25 @@ the design system. Every page board imports `Nav.dc.html`.
     Git Bash set `MSYS_NO_PATHCONV=1` or the base path gets mangled.
   - CI runs them after the build, in the runner's Chrome; a failure stops
     the deploy.
+- **2026-12-28:** 7.1 done: progress per game.
+  - `pokedex.v3` = `{version: 3, national: Marks, games: {slug: Marks},
+    favorites, prefs}`, Marks = `{seen, caught, shiny}` (shiny implies
+    caught implies seen; `shiny` is stored now so 7.6 needs no new format).
+  - The user chose "national only": a v2 save (or v1) migrates into the
+    national marks; game dexes start empty. Notice: "Progress is now kept
+    per game...". `pokedex.v2` and the v1 keys stay as backups.
+  - `DexGrid` takes a `scope`. Game dexes count their own marks. The
+    national dex shows its own plus every game's: a mark that comes only
+    from games is shown pressed, locked (dashed) and explained ("Caught in
+    Red · Blue, FireRed · LeafGreen", release order).
+  - Home cards count each game's own caught; the national card, all.
+    Pokémon pages mark the national dex for now (7.3 makes them game-aware).
+  - Export / import on every dex. Export is the whole save; importing on a
+    game's dex fills only that game (the file's marks for it, or all of an
+    older export's). Import reads v1, v2 and v3.
+  - 14 storage tests (38 unit tests total); browser tests rewritten for per-game marks (18).
+  - e2e harness picks a free port (or `E2E_PORT`) and refuses a port that
+    already answers: parallel worktrees were hitting each other's servers.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

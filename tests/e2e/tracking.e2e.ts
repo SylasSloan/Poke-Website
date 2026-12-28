@@ -25,7 +25,7 @@ test('the games page lists the national dex and 24 single-player games', async (
   await close();
 });
 
-test('marking a Pokémon caught in a game dex counts everywhere and survives a reload', async () => {
+test('a game dex keeps its own marks; the national dex adds up every game', async () => {
   const { page, problems, close } = await open('/');
   await Promise.all([page.waitForNavigation(), page.click('a[data-game="sword-shield"]')]);
   assert.equal(await page.$eval('h1', (h) => h.textContent), 'Sword · Shield');
@@ -38,15 +38,31 @@ test('marking a Pokémon caught in a game dex counts everywhere and survives a r
   await page.click('.poke-card [data-act="caught"]');
   assert.equal(await caughtCount('[data-count="caught"]')(page), '1');
   assert.equal(await page.$eval('.poke-card [data-act="caught"]', (b) => b.getAttribute('aria-pressed')), 'true');
-
   await page.reload({ waitUntil: 'networkidle0' });
   assert.equal(await caughtCount('[data-count="caught"]')(page), '1', 'kept after reload');
 
+  // Pikachu caught in Red / Blue does not count for Yellow.
+  await page.goto(at('/games/red-blue/'), { waitUntil: 'networkidle0' });
+  await page.click('.poke-card[data-id="25"] [data-act="caught"]');
+
   await page.goto(at('/'), { waitUntil: 'networkidle0' });
   assert.equal(await caughtCount('a[data-game="sword-shield"] [data-caught]')(page), '1');
-  assert.equal(await caughtCount('a[data-game="national"] [data-caught]')(page), '1');
+  assert.equal(await caughtCount('a[data-game="red-blue"] [data-caught]')(page), '1');
+  assert.equal(await caughtCount('a[data-game="yellow"] [data-caught]')(page), '0');
+  assert.equal(await caughtCount('a[data-game="national"] [data-caught]')(page), '2');
+
+  // The national dex shows both, says where, and leaves unmarking to the game.
   await page.goto(at('/national/'), { waitUntil: 'networkidle0' });
-  assert.equal(await caughtCount('[data-count="caught"]')(page), '1');
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '2');
+  const grookey = await page.$eval('.poke-card[data-id="810"]', (c) => ({
+    pressed: c.querySelector('[data-act="caught"]')!.getAttribute('aria-pressed'),
+    disabled: (c.querySelector('[data-act="caught"]') as HTMLButtonElement).disabled,
+    via: c.querySelector('.via')!.textContent,
+  }));
+  assert.deepEqual(grookey, { pressed: 'true', disabled: true, via: 'Caught in Sword · Shield' });
+  // A national mark of its own can be toggled there.
+  await page.click('.poke-card[data-id="1"] [data-act="caught"]');
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '3');
   assert.deepEqual(problems, []);
   await close();
 });
@@ -82,12 +98,25 @@ test('an old-site (v1) save migrates on the first page opened', async () => {
   });
   await page.goto(at('/'), { waitUntil: 'networkidle0' });
   assert.match(await page.$eval('#notice', (n) => n.textContent!), /4 seen, 2 caught, 1 favorites/);
-  // Charmander and Charizard are in the Kanto, Johto and Galar dexes.
-  for (const g of ['red-blue', 'gold-silver', 'sword-shield']) {
-    assert.equal(await caughtCount(`a[data-game="${g}"] [data-caught]`)(page), '2', g);
-  }
+  // An old save isn't tied to a game: it lands in the national dex.
+  assert.equal(await caughtCount('a[data-game="national"] [data-caught]')(page), '2');
+  assert.equal(await caughtCount('a[data-game="red-blue"] [data-caught]')(page), '0');
   // The old keys stay as a backup.
   assert.ok(await page.evaluate(() => localStorage.getItem('pokemonProgress')));
+  assert.deepEqual(problems.filter((p) => !p.includes('/404')), []);
+  await close();
+});
+
+test('a v2 save (Dec 2026) moves into the national dex with a notice', async () => {
+  const { page, problems, close } = await open('/404');
+  await page.evaluate(() => {
+    localStorage.setItem('pokedex.v2', JSON.stringify({ version: 2, seen: [1, 25], caught: [25], favorites: [], prefs: {} }));
+  });
+  await page.goto(at('/national/'), { waitUntil: 'networkidle0' });
+  assert.match(await page.$eval('#notice', (n) => n.textContent!), /kept per game/);
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '1');
+  assert.equal(await page.$eval('.poke-card[data-id="25"] [data-act="caught"]', (b) => (b as HTMLButtonElement).disabled), false);
+  assert.ok(await page.evaluate(() => localStorage.getItem('pokedex.v2')), 'v2 kept as a backup');
   assert.deepEqual(problems.filter((p) => !p.includes('/404')), []);
   await close();
 });
@@ -111,8 +140,9 @@ test('export downloads the save; import replaces or merges, and a broken file ch
   }
   assert.ok(file, 'an export file was downloaded');
   const saved = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf-8'));
-  assert.deepEqual(saved.caught, [1]);
-  assert.deepEqual(saved.seen, [1, 25]);
+  assert.equal(saved.version, 3);
+  assert.deepEqual(saved.national.caught, [1]);
+  assert.deepEqual(saved.national.seen, [1, 25]);
 
   const input = (await page.$('input#import-file')) as ElementHandle<HTMLInputElement>;
   const write = (name: string, body: string) => { const p = path.join(dir, name); fs.writeFileSync(p, body); return p; };
@@ -134,6 +164,22 @@ test('export downloads the save; import replaces or merges, and a broken file ch
   await input.uploadFile(write('broken.json', '{ not json'));
   await page.waitForFunction(() => document.getElementById('notice')!.textContent!.startsWith('Import failed'));
   assert.equal(await caughtCount('[data-count="caught"]')(page), '2');
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test('importing on a game page fills only that game', async () => {
+  const dir = tempDir();
+  const { page, problems, close } = await open('/games/emerald/');
+  const input = (await page.$('input#import-file')) as ElementHandle<HTMLInputElement>;
+  const file = path.join(dir, 'save.json');
+  fs.writeFileSync(file, JSON.stringify({ version: 3, national: { caught: [1] }, games: { emerald: { caught: [252, 255] } }, favorites: [], prefs: {} }));
+  page.once('dialog', (d) => d.accept());
+  await input.uploadFile(file);
+  await page.waitForFunction(() => document.getElementById('notice')!.textContent!.includes('Emerald progress replaced'));
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '2');
+  await page.goto(at('/'), { waitUntil: 'networkidle0' });
+  assert.equal(await caughtCount('a[data-game="national"] [data-caught]')(page), '2', 'the file\'s national mark was not imported');
   assert.deepEqual(problems, []);
   await close();
 });
