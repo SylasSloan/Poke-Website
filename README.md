@@ -1,26 +1,40 @@
 # Pokédex
 
-A Pokédex website with seen / caught / favorite tracking per game. Every
-Pokémon, move, ability, item and type gets its own page, and the home page
-lets you pick a game. All data comes from [PokeAPI](https://pokeapi.co).
+A Pokédex website with seen / caught / shiny / favorite tracking per game.
+Every Pokémon, move, ability, item and type gets its own page, and the home
+page lets you pick a game. Data comes from [PokeAPI](https://pokeapi.co),
+with locations PokeAPI lacks (BDSP, Legends: Arceus, Scarlet / Violet and
+its DLC, Legends: Z-A) from [PokemonDB](https://pokemondb.net) and
+[Serebii](https://www.serebii.net), credited under each table.
 
 **Live:** https://sylassloan.github.io/Poke-Website/
 
 - **Games (home):** every single-player game, each opening its own dex in
-  regional order (Colosseum and XD: what you can get there). Mark each
-  Pokémon seen, caught or favorite; each game keeps its own progress.
+  regional order, with that game's sprites and regional forms (Colosseum
+  and XD: what you can get there). Mark each Pokémon seen, caught, shiny or
+  favorite; each game keeps its own progress. Shift-click marks a range,
+  "Mark all" marks a section (with undo), and **Missing** lists what you
+  haven't caught with where to find it in that game. Filters stay in the
+  address, so a filtered view is a link.
 - **National Pokédex:** all 1,025 species, showing everything caught in any
   game plus marks of its own. Filter by name, ability, status, type and
-  generation. Export and import your progress.
+  generation. Export and import your progress, or copy a progress link.
 - **Pokémon pages:** forms and Megas as tabs, base stats with Lv 50 / 100
   ranges, type defenses, evolutions, moves per game, locations, Pokédex
-  entries and sprites.
+  entries and sprites. Opened from a game's dex they follow that game: its
+  number, sprite, form, moves and locations, previous / next in its order
+  (← / → keys), and marks for that game.
+- **Team builder:** up to six Pokémon for a game, with each member's
+  weaknesses, a team defence table and type coverage, using the type chart
+  of the game's generation. Shareable as a link.
 - **Stats:** one sortable table of every Pokémon, forms optional.
 - **Types:** the type chart, a dual-type checker, and a page per type.
 - **Moves, Abilities, Items:** a searchable list of each, and a page for
   every entry (who learns a move in each game, who has an ability, what an
   item does and who holds it).
-- **Search:** the box in the nav bar finds anything. Press `/` to focus it.
+- **Search:** the box in the nav bar finds Pokémon, games, moves, abilities
+  and items. Press `/` to focus it.
+- **Dark mode:** follows the system, or the toggle in the nav.
 
 ## Running it
 
@@ -30,6 +44,7 @@ Needs Node.js 22.23 or newer.
 npm install
 npm run dev      # http://127.0.0.1:5500, live reload
 npm test         # unit tests (storage, migration, page helpers)
+npm run e2e      # browser tests on dist/ (needs Edge or Chrome; after build)
 npm run check    # type-check
 npm run build    # static site in dist/ (about 4,200 pages, ~15 s)
 npm run preview  # serve dist/
@@ -63,7 +78,9 @@ backup.
 
 **Moving to another address** (for example the hosted site): browsers
 don't share saved data between addresses. Use **Export** on the National
-Pokédex where your progress is, then **Import** on the new site. Import
+Pokédex where your progress is, then **Import** on the new site, or
+**Copy progress link** and open it there (the save travels in the part of
+the link after `#`, which is never sent to a server). Import
 accepts files from every version of this site and from the old one, and
 can replace or merge; importing on a game's dex fills only that game.
 
@@ -103,7 +120,11 @@ python -m pipeline.validate    # check counts, references and known values
   requests an hour without one gets in the way.
 - `python -m pipeline.build --limit 12 --out .scratch/data` makes a quick
   small build for testing.
-- Data comes only from PokeAPI. Don't scrape other Pokémon sites.
+- Locations PokeAPI lacks come from `pipeline/extra-encounters.json`
+  (committed), made by `python -m pipeline.extra_locations` from PokemonDB
+  and Serebii pages: one request at a time per site, 2.5 s apart, cached in
+  `pipeline/.cache/extra/`. `pipeline.build` only reads the JSON. PokeAPI
+  rows win where both exist. Use facts only, and keep the credit lines.
 
 ## How the code is organised
 
