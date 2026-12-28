@@ -194,10 +194,14 @@ test("a game's dex shows its own sprites and its regional forms", async () => {
     href: c.querySelector('.name')!.getAttribute('href'),
     types: [...c.querySelectorAll('.types > *')].map((t) => t.textContent!.trim()),
   }));
-  assert.ok(rattata.href!.endsWith('?form=rattata-alola'), rattata.href!);
+  // Links from a game's dex carry the form and the game (the Pokémon page opens on it).
+  assert.ok(rattata.href!.endsWith('/pokemon/rattata/?form=rattata-alola&game=sun-moon'), rattata.href!);
   assert.deepEqual(rattata.types, ['Dark', 'Normal']);
   const pikachu = await page.$eval('.poke-card[data-id="25"] .name', (a) => a.getAttribute('href'));
   assert.ok(!pikachu!.includes('?form='), 'a cap Pikachu is not a regional form');
+  assert.ok(pikachu!.endsWith('/pokemon/pikachu/?game=sun-moon'), pikachu!);
+  await page.goto(at('/national/'), { waitUntil: 'networkidle0' });
+  assert.ok((await page.$eval('.poke-card[data-id="25"] .name', (a) => a.getAttribute('href')))!.endsWith('/pokemon/pikachu/'), 'national links name no game');
   assert.deepEqual(problems, []);
   await close();
 });

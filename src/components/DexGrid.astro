@@ -56,6 +56,11 @@ const STATUS_TABS = [
 ] as const;
 const total = new Set(sections.flatMap((s) => s.cards.map((c) => c.id))).size;
 const fmt = (n: number) => n.toLocaleString('en-US');
+/** A card's Pokémon page: its form, and on a game's dex the game (the page opens on it). */
+const cardHref = (c: GridCard) => {
+  const query = [c.formSlug && `form=${c.formSlug}`, !national && `game=${scope}`].filter(Boolean).join('&');
+  return url(`/pokemon/${c.slug}/${query ? `?${query}` : ''}`);
+};
 ---
 <div class="dex" data-scope={scope} data-total={total} data-game-names={national ? JSON.stringify(gameNames) : undefined}>
   <header class="intro">
@@ -126,7 +131,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
             </div>
             <div class="body">
               <span class="label num">{c.number}</span>
-              <a class="name" href={url(`/pokemon/${c.slug}/${c.formSlug ? `?form=${c.formSlug}` : ''}`)}>{c.name}</a>
+              <a class="name" href={cardHref(c)}>{c.name}</a>
               <span class="types">{c.types.map((t) => <TypeBadge type={t} size="sm" />)}</span>
               <span class="marks">
                 <button type="button" class="mark" data-act="seen" aria-pressed="false" aria-label={`Seen ${c.name}`}>Seen</button>
