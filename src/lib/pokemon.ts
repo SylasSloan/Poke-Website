@@ -296,10 +296,16 @@ export function evoConditions(details: EvoDetail[], names: EvoNames): string {
 export interface Encounter {
   area: string;
   method: string;
-  minLevel: number;
-  maxLevel: number;
-  chance: number;
+  /** null: the source gives no level (PokemonDB's Legends: Arceus tables, Serebii place lists). */
+  minLevel: number | null;
+  maxLevel: number | null;
+  /** Percent; null when the source only gives a rarity word or nothing. */
+  chance: number | null;
   conditions: string[];
+  /** "Common", "Rare"... when the source has no percentage. */
+  rarity?: string;
+  /** Where a row came from when it isn't PokeAPI: "pokemondb" or "serebii". */
+  source?: string;
 }
 
 export interface EncounterRow {
@@ -308,40 +314,63 @@ export interface EncounterRow {
   levels: string;
   chance: string;
   conditions: string;
+  /** Present only for rows from a source other than PokeAPI. */
+  source?: string;
 }
+
+/** Display names and home pages of the non-PokeAPI location sources. */
+export const LOCATION_SOURCES: Record<string, { name: string; url: string }> = {
+  pokemondb: { name: 'PokemonDB', url: 'https://pokemondb.net/' },
+  serebii: { name: 'Serebii', url: 'https://www.serebii.net/' },
+};
 
 // Conditions that only say "the default state" add nothing to the table.
 const QUIET = /\b(Off|None|No|Inactive)$/;
 const METHOD: Record<string, string> = { Sos: 'SOS', Pokespot: 'Poké Spot' };
+const RARITY = ['Very Common', 'Common', 'Uncommon', 'Rare', 'Very Rare', 'Limited'];
 
 /**
  * Merges raw encounters into one row per area + method, with level and chance
  * ranges. Story stages stay apart (Sword: level 26-28 before the Hall of
- * Fame, 60 after), so a level range never spans two stages.
+ * Fame, 60 after), so a level range never spans two stages. Unknown levels
+ * or chances show as "—"; a rarity word stands in for a missing chance.
  */
 export function summarizeEncounters(list: Encounter[]): EncounterRow[] {
-  const map = new Map<string, { area: string; method: string; lo: number; hi: number; cmin: number; cmax: number; cond: Set<string> }>();
+  interface Acc { area: string; method: string; lv: number[]; ch: number[]; rar: Set<string>; cond: Set<string>; source?: string }
+  const map = new Map<string, Acc>();
   for (const e of list) {
     const stage = e.conditions.filter((c) => c.startsWith('Story Progress ')).sort().join('+');
-    const key = e.area + '|' + e.method + '|' + stage;
+    const key = e.area + '|' + e.method + '|' + stage + '|' + (e.source ?? '');
     let r = map.get(key);
     if (!r) {
-      r = { area: e.area, method: e.method, lo: e.minLevel, hi: e.maxLevel, cmin: e.chance, cmax: e.chance, cond: new Set() };
+      r = { area: e.area, method: e.method, lv: [], ch: [], rar: new Set(), cond: new Set(), source: e.source };
       map.set(key, r);
     }
-    r.lo = Math.min(r.lo, e.minLevel);
-    r.hi = Math.max(r.hi, e.maxLevel);
-    r.cmin = Math.min(r.cmin, e.chance);
-    r.cmax = Math.max(r.cmax, e.chance);
+    for (const n of [e.minLevel, e.maxLevel]) if (n != null) r.lv.push(n);
+    if (e.chance != null) r.ch.push(e.chance);
+    if (e.rarity) r.rar.add(e.rarity);
     for (const c of e.conditions) if (!QUIET.test(c)) r.cond.add(c);
   }
+  const range = (xs: number[], unit = '') => {
+    if (!xs.length) return '—';
+    const lo = Math.min(...xs), hi = Math.max(...xs);
+    return lo === hi ? `${lo}${unit}` : `${lo}–${hi}${unit}`;
+  };
+  const rarity = (set: Set<string>) =>
+    [...set].sort((a, b) => RARITY.indexOf(a) - RARITY.indexOf(b)).join(', ');
   return [...map.values()].map((r) => ({
     area: r.area.replace(/ Area$/, ''),
     method: METHOD[r.method] ?? r.method,
-    levels: r.lo === r.hi ? String(r.lo) : `${r.lo}–${r.hi}`,
-    chance: r.cmin === r.cmax ? `${r.cmin}%` : `${r.cmin}–${r.cmax}%`,
+    levels: range(r.lv),
+    chance: r.ch.length ? range(r.ch, '%') : r.rar.size ? rarity(r.rar) : '—',
     conditions: conditionText([...r.cond]),
+    ...(r.source ? { source: r.source } : {}),
   }));
+}
+
+/** "PokemonDB", "PokemonDB and Serebii": the non-PokeAPI sources of some rows. */
+export function sourcesOf(rows: { source?: string }[]): string[] {
+  return [...new Set(rows.map((r) => r.source).filter((s): s is string => !!s && s in LOCATION_SOURCES))].sort();
 }
 
 // Families of encounter conditions, shown once: "Weather: Normal, Fog".

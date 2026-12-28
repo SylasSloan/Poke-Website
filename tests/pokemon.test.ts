@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {
   statRange, typeDefenses, multLabel, formatHeight, formatWeight, genderText, evYieldText,
   growthRateName, eggGroupName, versionNames, tmLabel, compareMachines, megaStoneFor,
-  evoCondition, evoConditions, summarizeEncounters, regionalDex, conditionText, titleCase,
+  evoCondition, evoConditions, summarizeEncounters, sourcesOf, regionalDex, conditionText, titleCase,
 } from '../src/lib/pokemon.ts';
 import { renderGame, renderMoves, gamesFor, defaultGame, formGames, type MovesPayload } from '../src/lib/moves-render.ts';
 
@@ -249,4 +249,20 @@ test('summarizeEncounters keeps story stages apart', () => {
     ['26–28', 'Weather: Raining · Story: before the Hall of Fame'],
     ['60', 'Weather: Raining · Story: after the Hall of Fame'],
   ]);
+});
+
+test('summarizeEncounters shows unknown levels and chances as a dash, rarity words, and the source', () => {
+  const rows = summarizeEncounters([
+    { area: 'Windbreak Stand', method: 'Walking', minLevel: null, maxLevel: null, chance: null, rarity: 'Uncommon', conditions: [], source: 'pokemondb' },
+    { area: 'Windbreak Stand', method: 'Walking', minLevel: null, maxLevel: null, chance: null, rarity: 'Common', conditions: [], source: 'pokemondb' },
+    { area: 'Kitakami Road', method: 'Wild', minLevel: null, maxLevel: null, chance: null, conditions: [], source: 'serebii' },
+    { area: 'Tagtree Thicket', method: 'Walking', minLevel: 22, maxLevel: 47, chance: 15, conditions: ['Time Morning'], source: 'pokemondb' },
+  ]);
+  assert.deepEqual(rows, [
+    { area: 'Windbreak Stand', method: 'Walking', levels: '—', chance: 'Common, Uncommon', conditions: '', source: 'pokemondb' },
+    { area: 'Kitakami Road', method: 'Wild', levels: '—', chance: '—', conditions: '', source: 'serebii' },
+    { area: 'Tagtree Thicket', method: 'Walking', levels: '22–47', chance: '15%', conditions: 'Time: Morning', source: 'pokemondb' },
+  ]);
+  assert.deepEqual(sourcesOf(rows), ['pokemondb', 'serebii']);
+  assert.deepEqual(sourcesOf([{ source: undefined }]), []);
 });

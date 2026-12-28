@@ -56,6 +56,23 @@ test('regional forms have their own locations; story stages stay apart', async (
   await close();
 });
 
+test('Scarlet / Violet locations come from PokemonDB and say so', async () => {
+  const { page, problems, close } = await open('/pokemon/sprigatito/');
+  const block = await page.$$eval('[data-form-panel="sprigatito"] details', (ds) => ds.map((d) => ({
+    label: d.querySelector('summary span')!.textContent!,
+    rows: [...d.querySelectorAll('tbody tr')].map((t) => t.textContent!),
+    credit: d.querySelector('.credit a')?.getAttribute('href') ?? '',
+  })).find((b) => b.label === 'Scarlet · Violet'));
+  assert.ok(block, 'no Scarlet · Violet table');
+  assert.ok(block.rows.some((r) => r.includes('Cabo Poco') && r.includes('Gift')), block.rows.join(' | '));
+  assert.equal(block.credit, 'https://pokemondb.net/');
+  // The "no location data" note no longer names Scarlet / Violet.
+  const notes = await texts(page, '[data-form-panel="sprigatito"] .gap');
+  assert.ok(!notes.some((n) => n.includes('Scarlet')), notes.join(' | '));
+  assert.deepEqual(problems, []);
+  await close();
+});
+
 test('no game sprite from before a Pokémon existed', async () => {
   const { page, problems, close } = await open('/pokemon/sprigatito/');
   assert.equal(await page.$$eval('img[alt$="Black · White"]', (i) => i.length), 0);
