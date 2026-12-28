@@ -426,6 +426,98 @@ the design system. Every page board imports `Nav.dc.html`.
   - New e2e test: Sprigatito's Scarlet · Violet table (Cabo Poco, Gift)
     credits PokemonDB. The Scizor story-stage test now looks at every table
     (the newest open one is Z-A now). 17 e2e tests pass.
+- **2026-12-28:** 7.4 bulk marking.
+  - Shift-click a card's Seen or Caught marks every card from the last one
+    clicked to this one: only the cards the filters show, in this dex's
+    scope. Each section header has "Mark all seen" / "Mark all caught"
+    (the section's shown cards). Text selection is suppressed on shift-click.
+  - After a bulk action an undo notice (`#undo`, `role="status"`) says how
+    many were marked, with an Undo button that puts back the save from
+    before. Any single mark, import or other tab's change clears it.
+  - Only what isn't marked yet is added (`toMark`): on the national dex a
+    mark that comes only from a game stays that game's (locked), it is not
+    copied into the national marks.
+  - The grid's script moved to `src/scripts/dexgrid.ts`; it keeps one entry
+    per card (id, section, types, search text) and filters and counts from
+    those, ready for the lighter national dex (7.5). Pure helpers in
+    `src/lib/dexview.ts`. Game dex card links also carry `?game=` (for 7.3).
+  - 2 unit tests (`tests/dexview.test.ts`, 50 in all), 4 browser tests
+    (`tests/e2e/bulk.e2e.ts`, including dark mode; 31 in all).
+- **2026-12-28:** 7.4 "Missing" view.
+  - The "Not caught" status became "Missing" (`missing`; a saved
+    `not-caught` pref reads as it). It lists what this dex hasn't caught.
+  - On game dexes each card carries a short line of where to find it there,
+    shown only in the Missing view: the first two areas over the game's
+    versions (DLC included; `summarizeEncounters` names), "…" for more, and
+    "(Red only)" when only some of its versions have it (`whereText` in
+    `pokemon.ts`, `whereInGame` in `data.ts`). No encounters but a
+    pre-evolution: "Evolve Bulbasaur". Games PokeAPI has no locations for
+    (BDSP, Legends, Scarlet / Violet, Z-A) show one note instead; 7.7 fills
+    them. Adds ~40 KB to Sword / Shield's HTML (7.5 slims it).
+  - 2 unit tests (52 in all), 2 browser tests (`tests/e2e/views.e2e.ts`; 33 in all).
+- **2026-12-28:** 7.4 filters in the URL.
+  - Dexes read `?q=&status=&types=&dex=` on load (`types` and `dex` are
+    comma lists; `dex` is generation numbers nationally, dex slugs in a
+    game) and keep them up to date with `history.replaceState`; defaults
+    are left out and other parameters (and the fragment) are kept.
+  - A URL with any of them defines the whole view, so a shared link shows
+    the same thing for everyone; one with none uses the saved prefs as
+    before. Opening a link saves nothing; changing a filter saves status
+    and types (and national chips) as before. The filter text is never saved.
+  - `parseView` / `viewSearch` in `dexview.ts` (unknown values dropped,
+    `not-caught` read as `missing`). 2 unit tests (54 in all), 1 browser
+    test (34 in all).
+- **2026-12-28:** 7.6 shiny tracking.
+  - A third mark on every dex card, a compact ✦ button (`aria-label`
+    "Shiny Bulbasaur", star colours when set) beside Seen and Caught, per
+    scope. Shiny implies caught implies seen (storage already normalised
+    this); un-catching clears it. Shift-click ranges work for it too.
+  - Its own meter in the dex header, "· N shiny" in each section header,
+    and a "Shiny" status filter (also `?status=shiny`). On the national
+    dex a shiny marked only in a game is shown locked, like the others.
+  - Pokémon pages get "✦ Caught shiny" beside Seen / Caught (national
+    marks, locked when it comes from a game); named apart from the
+    artwork's "✦ Shiny" view toggle.
+  - The status track wraps on phones (six options no longer fit one row).
+  - 1 browser test (35 in all).
+- **2026-12-28:** 7.6 progress link.
+  - "Copy progress link" beside Export on every dex copies
+    `/national/#p=<code>`: the whole save without prefs, JSON compressed
+    with `CompressionStream('deflate-raw')`, base64url (`src/lib/share.ts`).
+    A full national dex plus two games is ~2.7 KB of link; 400 scattered
+    catches ~1 KB. No clipboard: a prompt shows the link to copy.
+  - Opening any dex with `#p=` (also pasted into an open tab: `hashchange`)
+    shows an offer with the link's counts and Replace mine / Add to mine /
+    Ignore (focus on Add). Replace keeps this browser's prefs. It is the
+    whole save even on a game's dex (the link is made for the national
+    dex), unlike a file import there. Then `#p=` is removed from the
+    address. A damaged code says so and changes nothing.
+  - 4 unit tests (`tests/share.test.ts`, 58 in all), 3 browser tests
+    (`tests/e2e/share.e2e.ts`, including dark mode; 38 in all).
+- **2026-12-28:** 7.5 lighter dex pages.
+  - Every dex page now carries its cards as one compact JSON
+    (`<script type="application/json" id="dex-data">`, `pack` / `unpack`
+    in `src/lib/dexcard.ts`: shared sprite folders and ability names,
+    0 for the usual values) and only the first section's cards as HTML,
+    up to 151 (all of Generation I; Sword / Shield's first 151 of Galar).
+  - The script renders the rest from the JSON, in page order, as they come
+    within 1,500 px of the screen (an IntersectionObserver on a sentinel
+    after each section's grid) or when a filter shows them; printing
+    renders all. One `cardHtml()` makes the card for both the build and
+    the browser, so they are identical; card styles became global under
+    `.dex` (with a copy of the small type badge look) because cards made by
+    the script carry no scoped-style attributes.
+  - Search, filters, marks, counts, "Mark all", shift-click and the Missing
+    view work from the data, so cards not rendered yet count and can be
+    bulk-marked. Without JS the first section shows, with a note.
+  - HTML: /national/ 1,418 KB -> 247 KB (29 KB gzipped);
+    /games/sword-shield/ 1,094 KB -> 283 KB (32 KB gzipped; 1,384 KB just
+    before this step, with shiny buttons and where lines). Every dex page
+    is under 300 KB.
+  - 3 unit tests (`tests/dexcard.test.ts`, 61 in all), 4 browser tests
+    (`tests/e2e/lazy.e2e.ts`: sizes, data-driven counts / bulk / search on
+    unrendered cards, in-order rendering and shift-click on script-made
+    cards, no-JS; 42 in all).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

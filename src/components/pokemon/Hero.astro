@@ -44,6 +44,7 @@ const num = String(species.id).padStart(4, '0');
       <div class="track" data-track-group>
         <button type="button" class="mark" data-track="seen" aria-pressed="false">Seen</button>
         <button type="button" class="mark" data-track="caught" aria-pressed="false">Caught</button>
+        <button type="button" class="mark shiny-mark" data-track="shiny" aria-pressed="false">✦ Caught shiny</button>
         <button type="button" class="mark fav" data-track="favorite" aria-pressed="false">★ Favorite</button>
       </div>
     </div>
@@ -121,7 +122,8 @@ const num = String(species.id).padStart(4, '0');
     background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
   }
   .mark[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
-  .mark[aria-pressed='true']:not(.fav)::before { content: '✓ '; }
+  .mark[aria-pressed='true']:not(.fav, .shiny-mark)::before { content: '✓ '; }
+  .shiny-mark[aria-pressed='true'] { border-color: var(--star); background: var(--star-soft); color: var(--star-ink); }
   .fav[aria-pressed='true'] { border-color: var(--star); background: var(--star-soft); color: var(--star-ink); }
   .boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
   .box { border: 1px solid var(--line); border-radius: var(--radius-inner); padding: 14px 16px; }

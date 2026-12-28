@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Encounter, TypeChart, VersionGroup, EvoDetail } from './pokemon.ts';
-import { SKIPPED_MOVE_GAMES, tmLabel, compareMachines, titleCase } from './pokemon.ts';
+import { SKIPPED_MOVE_GAMES, tmLabel, compareMachines, titleCase, whereText, versionNames } from './pokemon.ts';
 
 // Labels for PokeAPI's less common learn methods (learnset "other").
 const OTHER_METHOD: Record<string, string> = {
@@ -14,6 +14,7 @@ import type { GameMoves, MovesPayload, MoveRow } from './moves-render.ts';
 import type { LearnerPayload, LearnerGame } from './learners-render.ts';
 import { url } from './url.ts';
 import { TYPE_COLOR, isType } from './types.ts';
+import type { GridCard } from './dexcard.ts';
 import { GAMES, gameSections, encounterSections, regionalNumber, SPRITE_SET, SPRITE_COVERAGE, spriteIn, JAPAN_ONLY, type Game } from './games.ts';
 import { gameVersionGroups } from './team.ts';
 
@@ -412,19 +413,16 @@ let abilityNames: Map<string, string> | undefined;
  * "#006"). `form` overrides the species' regular form (a game's regional
  * form), `sprite` the sprite (a game's own).
  */
-export function gridCard(s: Species, number: string, form?: Pokemon, sprite?: { src: string; pixel: boolean } | null) {
+export function gridCard(s: Species, number: string, form?: Pokemon, sprite?: { src: string; pixel: boolean } | null): GridCard {
   abilityNames ??= new Map(getAbilities().map((a) => [a.slug, a.name]));
   const p = form ?? defaultForm(s);
-  const first = p.types[0];
   return {
     id: s.id, slug: s.slug, name: s.name, number,
     formSlug: p.isDefault ? null : p.slug,
     types: p.types, sprite: sprite?.src ?? p.sprite,
     // Default sprites and Gen I–V game sprites are pixel art; later game sprites are renders.
     pixel: sprite ? sprite.pixel : true,
-    // Name, both numbers (without "#" or leading zeros) and abilities.
-    search: [s.name, String(s.id), number.replace(/^#0*/, ''), ...p.abilities.map((a) => abilityNames!.get(a.slug) ?? a.slug)].join('|').toLowerCase(),
-    tint: isType(first) ? `${TYPE_COLOR[first]}24` : 'var(--table-head)',
+    abilities: p.abilities.map((a) => abilityNames!.get(a.slug) ?? a.slug),
   };
 }
 
@@ -466,6 +464,26 @@ export function encounterMethods(version: string): Map<string, Set<string>> {
     encounterCache.set(version, m);
   }
   return m;
+}
+
+/**
+ * Where to find a species in a game, for its card in the "Missing" view: the
+ * game form's encounters in the game's versions (DLC included), else any
+ * form's; null if the game lists none (see whereText).
+ */
+export function whereInGame(s: Species, form: Pokemon, game: Game): string | null {
+  const all = getVersionGroups();
+  const groups = gameVersionGroups(game.slug).map((g) => all.find((x) => x.slug === g)).filter((g) => g !== undefined);
+  const names = versionNames(groups);
+  const versions = groups.flatMap((g, i) => g.versions.map((v) => ({ slug: v, name: names.get(v) ?? v, base: i === 0 })));
+  const forms = [form, ...s.varieties.map((v) => getPokemon(v.pokemon)).filter((f) => f.slug !== form.slug && !f.isMega && !f.isGmax)];
+  for (const f of forms) {
+    const text = whereText(versions.map((v) => ({
+      ...v, encounters: (f.encounters[v.slug] ?? []).filter((e) => !e.conditions.includes(JAPAN_ONLY)),
+    })));
+    if (text) return text;
+  }
+  return null;
 }
 
 /** A game's dex sections: its regional dexes, or (Colosseum, XD) what you can get there. */

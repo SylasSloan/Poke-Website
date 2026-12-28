@@ -2,29 +2,19 @@
 // A trackable Pokédex grid: seen / caught / favorite buttons, totals, filters.
 // Used by the national dex (/national/, sections = generations) and by each
 // game's dex (/games/<slug>/, sections = that game's regional dexes).
-// Cards are rendered statically; the script reads saved progress
-// (src/lib/storage.ts, migrating older saves) and applies it. Marks are kept
-// per game (`scope`); the national dex shows its own plus every game's.
+// Only the first cards are in the HTML (the first section, up to
+// FIRST_CARDS); every card is also in one compact JSON (src/lib/dexcard.ts),
+// from which the script (src/scripts/dexgrid.ts) renders the rest as you
+// scroll or filter, so /national/ stays small. Filters, counts and bulk marks
+// work from that data, not the DOM. Saved progress (src/lib/storage.ts,
+// migrating older saves) is painted on. Marks are kept per game (`scope`);
+// the national dex shows its own plus every game's.
 import TypeBadge from './TypeBadge.astro';
 import { TYPES } from '../lib/types';
 import { url } from '../lib/url';
+import { cardHtml, pack, type GridCard } from '../lib/dexcard';
 
-export interface GridCard {
-  id: number;
-  slug: string;
-  name: string;
-  /** The number shown on the card: "#0006" nationally, "#006" in a regional dex. */
-  number: string;
-  types: string[];
-  sprite: string | null;
-  /** Pixel art (scaled without smoothing) or a render. */
-  pixel: boolean;
-  /** A form other than the regular one (a game's regional form), for the link. */
-  formSlug: string | null;
-  /** Lower-case text the filter box matches against. */
-  search: string;
-  tint: string;
-}
+export type { GridCard };
 export interface GridSection {
   /** Key the section chips filter on (a generation number, or a dex slug). */
   key: string;
@@ -48,16 +38,24 @@ interface Props {
   scope: string;
   /** National dex only: game slug -> name, for "Caught in Red · Blue". */
   gameNames?: Record<string, string>;
+  /** Shown in the Missing view when the cards have no "where" lines (a game with no location data). */
+  whereNote?: string;
 }
-const { title, lead, sections, chipsLabel, scope, gameNames = {} } = Astro.props;
+const { title, lead, sections, chipsLabel, scope, gameNames = {}, whereNote } = Astro.props;
 const national = scope === 'national';
 const STATUS_TABS = [
-  ['all', 'All'], ['seen', 'Seen'], ['caught', 'Caught'], ['not-caught', 'Not caught'], ['favorites', 'Favorites'],
+  ['all', 'All'], ['seen', 'Seen'], ['caught', 'Caught'], ['shiny', 'Shiny'], ['missing', 'Missing'], ['favorites', 'Favorites'],
 ] as const;
 const total = new Set(sections.flatMap((s) => s.cards.map((c) => c.id))).size;
 const fmt = (n: number) => n.toLocaleString('en-US');
+/** Cards in the HTML: the first section's, up to this many (a Gen I's worth); the rest come from the JSON. */
+const FIRST_CARDS = 151;
+const firstHtml = sections[0].cards.slice(0, FIRST_CARDS).map((c, i) => cardHtml(c, i, scope)).join('');
+const more = sections.reduce((n, s) => n + s.cards.length, 0) - Math.min(FIRST_CARDS, sections[0].cards.length);
+// JSON inside <script>: escape "<" so "</script>" in data can never end the tag.
+const json = JSON.stringify(pack(sections)).replace(/</g, '\\u003c');
 ---
-<div class="dex" data-scope={scope} data-total={total} data-game-names={national ? JSON.stringify(gameNames) : undefined}>
+<div class="dex" data-scope={scope} data-total={total} data-national-url={url('/national/')} data-game-names={national ? JSON.stringify(gameNames) : undefined}>
   <header class="intro">
     <div class="intro-text">
       <slot name="before-title" />
@@ -75,8 +73,14 @@ const fmt = (n: number) => n.toLocaleString('en-US');
         <span class="meter-num num"><b data-count="caught">0</b> / {fmt(total)}</span>
         <span class="bar"><span class="fill" data-fill="caught"></span></span>
       </div>
+      <div class="meter" data-meter="shiny">
+        <span class="label">✦ Shiny</span>
+        <span class="meter-num num"><b data-count="shiny">0</b> / {fmt(total)}</span>
+        <span class="bar"><span class="fill" data-fill="shiny"></span></span>
+      </div>
       <div class="io">
         <button type="button" class="btn" id="export">Export</button>
+        <button type="button" class="btn" id="share">Copy progress link</button>
         <button type="button" class="btn" id="import">Import</button>
         <input type="file" id="import-file" accept="application/json,.json" hidden />
       </div>
@@ -84,6 +88,15 @@ const fmt = (n: number) => n.toLocaleString('en-US');
   </header>
 
   <p class="notice" id="notice" role="status" hidden></p>
+  <div class="offer" id="link-offer" role="region" aria-labelledby="offer-text" hidden>
+    <p id="offer-text"></p>
+    <div class="offer-actions">
+      <button type="button" class="btn btn-sm" data-offer="replace">Replace mine</button>
+      <button type="button" class="btn btn-sm" data-offer="merge">Add to mine</button>
+      <button type="button" class="btn btn-sm" data-offer="ignore">Ignore</button>
+    </div>
+  </div>
+  <div class="undo" id="undo" role="status"><span id="undo-text"></span> <button type="button" class="btn btn-sm" id="undo-btn" hidden>Undo</button></div>
 
   <section class="toolbar" aria-label="Filters">
     <input id="q" class="search" type="search" placeholder="Filter by name, number or ability" aria-label="Filter by name, number or ability" />
@@ -111,245 +124,30 @@ const fmt = (n: number) => n.toLocaleString('en-US');
     )}
   </section>
 
-  {sections.map((s) => (
-    <section class="gen" data-group-section={s.key} aria-labelledby={`sec-${s.key}`}>
+  {whereNote && <p class="where-note muted">{whereNote}</p>}
+
+  {sections.map((s, i) => (
+    <section class="gen" data-group-section={s.key} data-title={s.title} aria-labelledby={`sec-${s.key}`}>
       <div class="gen-head">
         <h2 id={`sec-${s.key}`}>{s.title} {s.subtitle && <span class="region">· {s.subtitle}</span>}</h2>
-        <span class="muted gen-count"><b data-group-caught={s.key}>0</b> of {fmt(s.cards.length)} caught</span>
+        <span class="muted gen-count"><b data-group-caught={s.key}>0</b> of {fmt(s.cards.length)} caught · <b data-group-shiny={s.key}>0</b> shiny</span>
+        <span class="bulk">
+          <button type="button" class="btn btn-sm" data-bulk="seen" data-section={s.key} aria-label={`Mark all seen in ${s.title}`}>Mark all seen</button>
+          <button type="button" class="btn btn-sm" data-bulk="caught" data-section={s.key} aria-label={`Mark all caught in ${s.title}`}>Mark all caught</button>
+        </span>
       </div>
-      <ul class="grid">
-        {s.cards.map((c) => (
-          <li class="poke-card" data-id={c.id} data-group={s.key} data-types={c.types.join(' ')} data-search={c.search}>
-            <div class="art" style={`background: ${c.tint}`}>
-              {c.sprite && <img src={c.sprite} alt="" width="96" height="96" loading="lazy" decoding="async" class:list={{ smooth: !c.pixel }} />}
-              <button type="button" class="fav" data-act="favorite" aria-pressed="false" aria-label={`Favorite ${c.name}`}>★</button>
-            </div>
-            <div class="body">
-              <span class="label num">{c.number}</span>
-              <a class="name" href={url(`/pokemon/${c.slug}/${c.formSlug ? `?form=${c.formSlug}` : ''}`)}>{c.name}</a>
-              <span class="types">{c.types.map((t) => <TypeBadge type={t} size="sm" />)}</span>
-              <span class="marks">
-                <button type="button" class="mark" data-act="seen" aria-pressed="false" aria-label={`Seen ${c.name}`}>Seen</button>
-                <button type="button" class="mark" data-act="caught" aria-pressed="false" aria-label={`Caught ${c.name}`}>Caught</button>
-              </span>
-              {national && <span class="via muted" hidden></span>}
-            </div>
-          </li>
-        ))}
-      </ul>
+      {i === 0 ? <ul class="grid" set:html={firstHtml} /> : <ul class="grid"></ul>}
+      <div class="more" data-more={s.key}></div>
+      {i === 0 && more > 0 && <noscript><p class="muted">Turn on JavaScript to see the other {fmt(more)} cards and to track your progress.</p></noscript>}
     </section>
   ))}
 
+  <script type="application/json" id="dex-data" set:html={json} />
   <p class="empty muted" id="empty" hidden>No Pokémon match these filters.</p>
 </div>
 
 <script>
-  import {
-    load, save, serialize, parseImport, merge, toggle, toggleFavorite, effective, marksIn, withMarks,
-    gamesWith, migrationNotice, KEY, STATUSES, type SaveData, type Status, type Marks,
-  } from '../lib/storage';
-
-  const root = document.querySelector<HTMLElement>('.dex')!;
-  const scope = root.dataset.scope!;
-  const national = scope === 'national';
-  const gameNames: Record<string, string> = JSON.parse(root.dataset.gameNames ?? '{}');
-  // Release order, as the games page lists them.
-  const gameOrder = new Map(Object.keys(gameNames).map((g, i) => [g, i]));
-  const inOrder = (gs: string[]) => [...gs].sort((a, b) => (gameOrder.get(a) ?? 99) - (gameOrder.get(b) ?? 99));
-  const cards = [...root.querySelectorAll<HTMLLIElement>('.poke-card')];
-  const ids = new Set(cards.map((c) => Number(c.dataset.id)));
-  const sections = [...root.querySelectorAll<HTMLElement>('[data-group-section]')];
-  const notice = document.getElementById('notice')!;
-  const q = document.getElementById('q') as HTMLInputElement;
-  const typeBoxes = [...root.querySelectorAll<HTMLInputElement>('#types-pick input[type=checkbox]')];
-  const chips = [...root.querySelectorAll<HTMLButtonElement>('.gen-chip')];
-  const segBtns = [...root.querySelectorAll<HTMLButtonElement>('.seg-btn')];
-
-  let { data, migrated } = load(localStorage);
-  // The national dex remembers its generation chips; a game's dex chips are
-  // its own regional dexes, so they reset on each visit.
-  let localGroups = new Set<string>();
-  const groups = (): Set<string> => national ? new Set((data.prefs.generations ?? []).map(String)) : localGroups;
-
-  function say(text: string) {
-    notice.textContent = text;
-    notice.hidden = false;
-  }
-  const first = migrationNotice(migrated, data);
-  if (first) say(first);
-
-  function commit(next: SaveData) {
-    data = next;
-    if (!save(localStorage, data)) say('Could not save: this browser refused to store progress (storage may be full or disabled). Your latest change may be lost on reload.');
-  }
-
-  /** What the cards show: this game's marks, or on the national dex its own plus every game's. */
-  const shown = (): Marks => (national ? effective(data) : marksIn(data, scope));
-
-  function paint() {
-    const m = shown();
-    const own = marksIn(data, scope);
-    const seen = new Set(m.seen), caught = new Set(m.caught), fav = new Set(data.favorites);
-    const ownSeen = new Set(own.seen), ownCaught = new Set(own.caught);
-    const caughtByGroup = new Map<string, number>();
-    for (const card of cards) {
-      const id = Number(card.dataset.id);
-      const state = { seen: seen.has(id), caught: caught.has(id), favorite: fav.has(id) };
-      for (const btn of card.querySelectorAll<HTMLButtonElement>('[data-act]')) {
-        const act = btn.dataset.act as keyof typeof state;
-        btn.setAttribute('aria-pressed', String(state[act]));
-        // National dex: a mark that comes only from a game is shown, but is undone in that game.
-        const fromGames = national && act !== 'favorite' && state[act] && !(act === 'seen' ? ownSeen : ownCaught).has(id);
-        btn.disabled = fromGames;
-      }
-      if (national) {
-        const via = card.querySelector<HTMLElement>('.via')!;
-        const where = inOrder(gamesWith(data, id, 'caught'));
-        const list = (where.length ? where : inOrder(gamesWith(data, id, 'seen'))).map((g) => gameNames[g] ?? g);
-        via.hidden = list.length === 0;
-        via.textContent = list.length ? `${where.length ? 'Caught' : 'Seen'} in ${list.join(', ')}` : '';
-      }
-      card.classList.toggle('is-caught', state.caught);
-      if (state.caught) caughtByGroup.set(card.dataset.group!, (caughtByGroup.get(card.dataset.group!) ?? 0) + 1);
-    }
-    const count = (list: number[]) => list.filter((id) => ids.has(id)).length;
-    for (const [kind, n] of [['seen', count(m.seen)], ['caught', count(m.caught)]] as const) {
-      root.querySelector(`[data-count="${kind}"]`)!.textContent = n.toLocaleString('en-US');
-      (root.querySelector(`[data-fill="${kind}"]`) as HTMLElement).style.width = `${(n / ids.size) * 100}%`;
-    }
-    for (const el of root.querySelectorAll<HTMLElement>('[data-group-caught]')) {
-      el.textContent = String(caughtByGroup.get(el.dataset.groupCaught!) ?? 0);
-    }
-    filter();
-  }
-
-  function filter() {
-    const p = data.prefs;
-    const status: Status = p.status ?? 'all';
-    const types = new Set(p.types ?? []);
-    const chosen = groups();
-    const text = q.value.trim().toLowerCase().replace(/^#0*/, '');
-    const m = shown();
-    const seen = new Set(m.seen), caught = new Set(m.caught), fav = new Set(data.favorites);
-
-    for (const card of cards) {
-      const id = Number(card.dataset.id);
-      const ok =
-        (chosen.size === 0 || chosen.has(card.dataset.group!)) &&
-        (types.size === 0 || card.dataset.types!.split(' ').some((t) => types.has(t))) &&
-        (!text || card.dataset.search!.includes(text)) &&
-        (status === 'all' ||
-          (status === 'seen' && seen.has(id)) ||
-          (status === 'caught' && caught.has(id)) ||
-          (status === 'not-caught' && !caught.has(id)) ||
-          (status === 'favorites' && fav.has(id)));
-      card.hidden = !ok;
-    }
-    let any = false;
-    for (const s of sections) {
-      const visible = s.querySelector('.poke-card:not([hidden])') !== null;
-      s.hidden = !visible;
-      any ||= visible;
-    }
-    document.getElementById('empty')!.hidden = any;
-
-    for (const b of segBtns) b.setAttribute('aria-checked', String(b.dataset.status === status));
-    for (const c of chips) c.setAttribute('aria-pressed', String(chosen.has(c.dataset.group!)));
-    for (const box of typeBoxes) box.checked = types.has(box.value);
-    document.getElementById('types-summary')!.textContent = types.size === 0 ? 'All' : types.size === 1 ? [...types][0].replace(/^./, (c) => c.toUpperCase()) : `${types.size} selected`;
-  }
-
-  function setPrefs(patch: Partial<SaveData['prefs']>) {
-    commit({ ...data, prefs: { ...data.prefs, ...patch } });
-    filter();
-  }
-
-  // One listener for every card button.
-  root.addEventListener('click', (e) => {
-    const btn = (e.target as Element).closest<HTMLButtonElement>('.poke-card [data-act]');
-    if (!btn || btn.disabled) return;
-    const id = Number(btn.closest<HTMLElement>('.poke-card')!.dataset.id);
-    const act = btn.dataset.act;
-    commit(act === 'favorite' ? toggleFavorite(data, id) : toggle(data, scope, act as 'seen' | 'caught', id));
-    paint();
-  });
-
-  for (const b of segBtns) b.addEventListener('click', () => setPrefs({ status: b.dataset.status as Status }));
-  // Arrow keys move between the status options, as a radio group should.
-  root.querySelector('.seg')!.addEventListener('keydown', (e) => {
-    const k = (e as KeyboardEvent).key;
-    if (k !== 'ArrowRight' && k !== 'ArrowLeft') return;
-    const i = STATUSES.indexOf(data.prefs.status ?? 'all');
-    const next = STATUSES[(i + (k === 'ArrowRight' ? 1 : STATUSES.length - 1)) % STATUSES.length];
-    setPrefs({ status: next });
-    segBtns.find((b) => b.dataset.status === next)?.focus();
-  });
-  for (const c of chips) c.addEventListener('click', () => {
-    const next = new Set(groups());
-    const g = c.dataset.group!;
-    if (next.has(g)) next.delete(g); else next.add(g);
-    if (national) setPrefs({ generations: [...next].map(Number) });
-    else { localGroups = next; filter(); }
-  });
-  for (const box of typeBoxes) box.addEventListener('change', () => {
-    setPrefs({ types: typeBoxes.filter((b) => b.checked).map((b) => b.value) });
-  });
-  document.getElementById('types-clear')!.addEventListener('click', () => setPrefs({ types: [] }));
-  q.addEventListener('input', filter);
-
-  // Export (the whole save, every game) / import.
-  document.getElementById('export')!.addEventListener('click', () => {
-    const blob = new Blob([serialize(data)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `pokedex-progress-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  });
-  const fileInput = document.getElementById('import-file') as HTMLInputElement;
-  document.getElementById('import')!.addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files?.[0];
-    fileInput.value = '';
-    if (!file) return;
-    try {
-      const incoming = parseImport(await file.text());
-      if (national) {
-        const m = effective(incoming);
-        const replace = confirm(
-          `This file has ${m.seen.length} seen, ${m.caught.length} caught and ${incoming.favorites.length} favorites` +
-          ` (${Object.keys(incoming.games).length} games).\n\n` +
-          'OK: replace all your progress with it.\nCancel: add it to your progress.');
-        commit(replace ? { ...incoming, prefs: data.prefs } : merge(data, incoming));
-        say(replace ? 'Progress replaced from the imported file.' : 'Imported progress was added to yours.');
-      } else {
-        // A game's dex imports into that game only: the file's marks for this
-        // game if it has them, otherwise everything in it (an older export).
-        const own = incoming.games[scope];
-        const m = own ?? effective(incoming);
-        const name = root.querySelector('h1')!.textContent;
-        const replace = confirm(
-          `${own ? `For ${name}, this file has` : 'This file has'} ${m.seen.length} seen and ${m.caught.length} caught.\n\n` +
-          `OK: replace your ${name} progress with it.\nCancel: add it to your ${name} progress.`);
-        const cur = marksIn(data, scope);
-        const next = replace ? m : { seen: [...cur.seen, ...m.seen], caught: [...cur.caught, ...m.caught], shiny: [...cur.shiny, ...m.shiny] };
-        commit(withMarks(data, scope, next));
-        say(replace ? `${name} progress replaced from the imported file.` : `Imported progress was added to ${name}.`);
-      }
-      paint();
-    } catch (err) {
-      say(`Import failed: ${(err as Error).message}`);
-    }
-  });
-
-  // Keep tabs in sync: another tab saving progress updates this one.
-  window.addEventListener('storage', (e) => {
-    if (e.key !== KEY) return;
-    data = load(localStorage).data;
-    paint();
-  });
-
-  paint();
+  import '../scripts/dexgrid';
 </script>
 
 <style>
@@ -372,6 +170,13 @@ const fmt = (n: number) => n.toLocaleString('en-US');
     display: inline-flex; align-items: center; gap: 6px;
   }
   .btn:hover, .types-pick > summary:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .btn-sm { min-height: 30px; padding: 0 12px; font-size: 13px; }
+  .undo { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin: 0; padding: 8px 14px; border-radius: var(--radius-inner); background: var(--table-head); color: var(--ink); font-weight: 600; }
+  .undo:has(#undo-text:empty) { display: none; }
+  .offer { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--accent); border-radius: var(--radius-inner); background: var(--accent-soft); color: var(--ink); }
+  .offer p { margin: 0; font-weight: 600; }
+  .offer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .io { flex-wrap: wrap; }
   .notice { margin: 0; padding: 10px 14px; border-radius: var(--radius-inner); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 
   .toolbar {
@@ -382,7 +187,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
     flex: 1 1 260px; min-height: 38px; padding: 0 14px; border-radius: var(--radius-pill);
     border: 1px solid var(--line); background: var(--paper); font: inherit; font-size: 14px; color: var(--ink);
   }
-  .seg { display: inline-flex; background: var(--tab-track); border-radius: var(--radius-pill); padding: 3px; }
+  .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; background: var(--tab-track); border-radius: var(--radius-card); padding: 3px; }
   .seg-btn {
     border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted);
     padding: 7px 12px; border-radius: var(--radius-pill); cursor: pointer;
@@ -408,47 +213,65 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 
   .gen { display: flex; flex-direction: column; gap: 14px; }
   .gen-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
-  .gen-count { font-size: 14px; }
+  .gen-count { font-size: 14px; margin-left: auto; }
+  .bulk { display: flex; gap: 6px; flex-wrap: wrap; }
   .gen-count b { color: var(--ink); }
   .region { font-weight: 800; font-size: 18px; color: var(--muted); }
-  .grid {
+  [data-meter="shiny"] .fill { background: var(--star); }
+  .empty { text-align: center; padding: var(--s6) 0; }
+  [hidden] { display: none !important; }
+</style>
+
+<style is:global>
+  /* Cards: rendered by the build and by the script (src/lib/dexcard.ts), so not scoped. */
+  .dex .grid {
     list-style: none; margin: 0; padding: 0;
     display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--s4);
   }
-  .poke-card {
+  .dex .poke-card {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
     overflow: hidden; display: flex; flex-direction: column;
   }
-  .poke-card.is-caught { border-color: var(--accent); }
-  .art { position: relative; height: 112px; display: flex; align-items: center; justify-content: center; }
-  .art img { image-rendering: pixelated; object-fit: contain; }
-  .art img.smooth { image-rendering: auto; }
-  .fav {
+  .dex .poke-card.is-caught { border-color: var(--accent); }
+  .dex .art { position: relative; height: 112px; display: flex; align-items: center; justify-content: center; }
+  .dex .art img { image-rendering: pixelated; object-fit: contain; }
+  .dex .art img.smooth { image-rendering: auto; }
+  .dex .fav {
     position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%;
     border: 0; background: var(--glass-soft); color: var(--star-off); font-size: 18px; line-height: 1; cursor: pointer;
   }
-  .fav[aria-pressed="true"] { color: var(--star); }
-  .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
-  .name { font-family: var(--font-head); font-weight: 900; font-size: 18px; color: var(--ink); }
-  .types { display: flex; gap: var(--s1); flex-wrap: wrap; }
-  .marks { display: flex; gap: 6px; margin-top: 4px; }
-  .mark {
+  .dex .fav[aria-pressed="true"] { color: var(--star); }
+  .dex .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .dex .name { font-family: var(--font-head); font-weight: 900; font-size: 18px; color: var(--ink); }
+  .dex .types { display: flex; gap: var(--s1); flex-wrap: wrap; }
+  .dex .marks { display: flex; gap: 6px; margin-top: 4px; }
+  .dex .mark {
     flex: 1; min-height: 34px; padding: 0 6px; border-radius: var(--radius-pill); font: inherit; font-size: 12px; font-weight: 700;
     cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--muted);
   }
-  .mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .dex .mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .dex .mark.shiny { flex: 0 0 34px; padding: 0; font-size: 15px; }
+  .dex .mark.shiny[aria-pressed="true"] { border-color: var(--star); background: var(--star-soft); color: var(--star-ink); }
   /* National dex: marked in a game, so it is unmarked there, not here. */
-  .mark:disabled { cursor: default; border-style: dashed; }
-  .via { font-size: 12px; line-height: 1.35; }
-  .empty { text-align: center; padding: var(--s6) 0; }
+  .dex .mark:disabled { cursor: default; border-style: dashed; }
+  .dex .via, .dex .where { font-size: 12px; line-height: 1.35; }
   /* Phones: two cards a row instead of one, so the grid stays scannable. */
   @media (max-width: 520px) {
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .art { height: 92px; }
-    .body { padding: 8px 10px 10px; gap: 4px; }
-    .name { font-size: 16px; }
-    .marks { gap: 4px; }
-    .mark { padding: 0 4px; }
+    .dex .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .dex .art { height: 92px; }
+    .dex .body { padding: 8px 10px 10px; gap: 4px; }
+    .dex .name { font-size: 16px; }
+    .dex .marks { gap: 4px; }
+    .dex .mark { padding: 0 4px; }
   }
-  [hidden] { display: none !important; }
+  /* Type badges on cards (TypeBadge's look; the script renders cards too, so these are global). */
+  .dex .poke-card .type-badge {
+    display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-pill);
+    padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    background: var(--badge-bg, var(--table-head)); color: var(--badge-ink, var(--ink));
+  }
+  /* Where to find it: only in the Missing view. */
+  .dex:not([data-status="missing"]) :is(.where, .where-note) { display: none; }
+  .dex .where-note { margin: 0; }
+  .dex [hidden] { display: none !important; }
 </style>

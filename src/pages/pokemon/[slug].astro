@@ -289,8 +289,8 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
     const all = game ? own : effective(data);
     for (const b of buttons) {
       const act = b.dataset.track;
-      const list = act === 'seen' ? all.seen : act === 'caught' ? all.caught : data.favorites;
-      const mine = act === 'seen' ? own.seen : act === 'caught' ? own.caught : data.favorites;
+      const list = act === 'seen' ? all.seen : act === 'caught' ? all.caught : act === 'shiny' ? all.shiny : data.favorites;
+      const mine = act === 'seen' ? own.seen : act === 'caught' ? own.caught : act === 'shiny' ? own.shiny : data.favorites;
       b.setAttribute('aria-pressed', String(list.includes(id)));
       b.disabled = list.includes(id) && !mine.includes(id);
       b.title = b.disabled ? 'Marked in a game: change it in that game\'s dex' : '';
@@ -300,7 +300,7 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
     b.addEventListener('click', () => {
       if (b.disabled) return;
       const act = b.dataset.track;
-      data = act === 'favorite' ? toggleFavorite(data, id) : toggle(data, scope, act as 'seen' | 'caught', id);
+      data = act === 'favorite' ? toggleFavorite(data, id) : toggle(data, scope, act as 'seen' | 'caught' | 'shiny', id);
       save(localStorage, data);
       paint();
     });
