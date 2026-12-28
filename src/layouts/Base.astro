@@ -16,6 +16,8 @@ const { title, description = 'A Pokédex with seen, caught and favorite tracking
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Before first paint: the stored theme (Nav.astro's toggle), else the system's; "js" lets the phone nav collapse. -->
+    <script is:inline>(function(){var d=document.documentElement,t=null;d.classList.add('js');try{t=localStorage.getItem('pokedex.theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t)})();</script>
     <title>{title === 'Pokédex' ? title : `${title} · Pokédex`}</title>
     <meta name="description" content={description} />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />

@@ -230,6 +230,43 @@ the design system. Every page board imports `Nav.dc.html`.
     Git Bash set `MSYS_NO_PATHCONV=1` or the base path gets mangled.
   - CI runs them after the build, in the runner's Chrome; a failure stops
     the deploy.
+- **2026-12-28:** 7.5 (part): phone nav and dark mode.
+  - Phones (<= 640 px): one header row (brand, search, theme, menu). The
+    menu button (`aria-expanded`, `aria-controls="site-menu"`) opens the
+    links as a panel under the header and focuses the first one; Escape
+    returns focus to the button; a click outside or tabbing away closes
+    it. The search button unfolds the box over the row (Escape closes the
+    results, a second Escape or the X folds it back); `/` works on both.
+    Without JS (`html.js` is set by the head script) the old wrapped header
+    stays. Desktop is unchanged at >= 1024 px apart from the toggle, which
+    takes its room from the search box's basis (320 px max as before).
+  - Dark mode: `data-theme` on `<html>`, set before first paint by an
+    inline script in `Base.astro` from `localStorage["pokedex.theme"]`
+    (its own key, not `pokedex.v2`), else `prefers-color-scheme`. The nav
+    toggle is one `aria-pressed` "Dark theme" button (moon / sun): it flips
+    the theme; choosing what the system already shows clears the key, so
+    the site follows the system again (and system changes, other tabs).
+  - Dark tokens sit under `:root[data-theme='dark']` in `global.css`: paper
+    `#121519`, surface `#1b1f26`, ink `#ecebe7`, ink-soft `#cdd1d8`, muted
+    `#a3abb8`, line `#343a46`, accent `#e5534b`, accent-ink `#ff8f85`,
+    accent-soft `#3d2221`, table-head `#252a33`, tab-track `#2b313c`,
+    raised `#3b4250` (selected segment). Damage: 2x `#7a4120`, 1/2x
+    `#24502f` (light text), 4x `#c8372d`, 1/4x `#2f7d3f` (white), 0x flips to
+    `#ecebe7` with dark text. New tokens for former hard-coded colours (both
+    themes): `--row-hover`, `--col-sorted`, `--chart-cell`, `--glass`,
+    `--glass-soft`, `--star-off/-soft/-ink`, `--hl-ring`, `--shadow-rgb`,
+    `--dmg-0-ink`, `--dmg-on`, `--raised`.
+  - Contrast on dark surface: ink 13.9, ink-soft 10.8, muted 7.1 (6.2 on
+    table-head), accent-ink 7.5 (6.6 on accent-soft), ink on 2x 6.8, on
+    1/2x 7.8, white on 4x 5.2, on 1/4x 5.1, dark on 0x 15.4, star-ink on
+    star-soft 8.2. Type badges keep their colours and text (5.6 : 1 or
+    better on every badge). Category icons and stat bars are not text; the
+    darker ones (special, status, Fighting / Poison / Ghost / Dragon / Dark
+    badges) sit at 2.5-2.9 : 1 against the dark surface, carried by their
+    light glyphs and labels.
+  - `tests/e2e/design.e2e.ts`: 5 tests (phone row, menu keyboard / click
+    outside, phone search, desktop header, toggle persistence, system dark
+    via `emulateMediaFeatures`). 21 e2e tests in all.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

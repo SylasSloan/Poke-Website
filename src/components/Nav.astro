@@ -21,19 +21,34 @@ const links = [
       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" fill="#fff" stroke="#1d2433" stroke-width="2" /><path d="M1.5 14a12.5 12.5 0 0 1 25 0z" fill="#d6453d" stroke="#1d2433" stroke-width="2" /><circle cx="14" cy="14" r="4" fill="#fff" stroke="#1d2433" stroke-width="2" /></svg>
       <span>Pokédex</span>
     </a>
-    <nav aria-label="Main">
+    <nav id="site-menu" aria-label="Main">
       {links.map((l) => (
         <a href={l.href} class:list={{ active: l.id === active }} aria-current={l.id === active ? 'page' : undefined}>{l.label}</a>
       ))}
     </nav>
     <form class="search" role="search" action="/search/">
       <label for="global-search" class="visually-hidden">Search Pokémon, moves, abilities and items</label>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5b6472" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
       <input id="global-search" name="q" type="search" placeholder="Search everything" autocomplete="off"
         role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" />
       <kbd aria-hidden="true">/</kbd>
+      <button type="button" class="icon-btn search-close" aria-label="Close search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
       <div id="search-results" class="results" role="listbox" aria-label="Search results" hidden></div>
     </form>
+    <div class="tools">
+      <button type="button" class="icon-btn phone-only search-open" aria-label="Search" aria-controls="global-search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      </button>
+      <button type="button" class="icon-btn theme-toggle" aria-pressed="false" aria-label="Dark theme" title="Dark theme">
+        <svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+        <svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></svg>
+      </button>
+      <button type="button" class="icon-btn phone-only menu-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bars" d="M4 7h16M4 12h16M4 17h16" /><path class="cross" d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -48,15 +63,18 @@ const links = [
     font-family: var(--font-head); font-weight: 900; font-size: 20px; color: var(--ink);
   }
   .brand:hover { color: var(--ink); text-decoration: none; }
-  nav { display: flex; flex-wrap: wrap; gap: 0 var(--s1); flex: 1 1 440px; }
+  /* 456 px: the six links on one line, so the search box wraps before they do. */
+  nav { display: flex; flex-wrap: wrap; gap: 0 var(--s1); flex: 1 1 456px; }
   nav a {
     display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--s3);
     font-size: 15px; font-weight: 600; color: var(--ink);
   }
   nav a:hover { color: var(--accent-ink); text-decoration: none; }
   nav a.active { font-weight: 700; color: var(--accent-ink); box-shadow: inset 0 -3px 0 var(--accent); }
-  .search { position: relative; flex: 0 1 320px; min-width: 240px; }
-  .search svg { position: absolute; left: 14px; top: 14px; }
+  /* Basis 320 px less the theme toggle and its gap; it takes the free space
+     first, back up to 320 px, so wide screens look as before the toggle. */
+  .search { position: relative; flex: 100 1 248px; max-width: 320px; min-width: 240px; }
+  .search-icon { position: absolute; left: 14px; top: 14px; color: var(--muted); }
   .search input {
     width: 100%; height: 44px; padding: 0 40px 0 38px;
     border: 1px solid var(--line); border-radius: var(--radius-pill);
@@ -65,7 +83,7 @@ const links = [
   .results {
     position: absolute; right: 0; top: 52px; width: 420px; max-width: 92vw; max-height: 70vh; overflow-y: auto;
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
-    box-shadow: 0 12px 32px rgba(29, 36, 51, 0.12); padding: var(--s2);
+    box-shadow: 0 12px 32px rgb(var(--shadow-rgb) / .12); padding: var(--s2);
   }
   .results :global(.group) { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 8px 12px 4px; }
   .results :global(a) {
@@ -74,12 +92,54 @@ const links = [
   }
   .results :global(a[aria-selected='true']) { background: var(--accent-soft); }
   .results :global(.r-name) { flex: 1; font-weight: 600; }
-  .results :global(.r-tag) { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill); background: var(--table-head); color: #1a1a1a; }
+  .results :global(.r-tag) { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-pill); background: var(--table-head); color: var(--ink); }
   .results :global(.r-meta) { min-width: 64px; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .results :global(.empty) { padding: 14px 12px; color: var(--muted); font-size: 14px; }
   .search kbd {
     position: absolute; right: 12px; top: 11px; font: inherit; font-size: 12px; color: var(--muted);
     border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; background: var(--surface);
+  }
+
+  /* Header buttons: the theme toggle everywhere; search and menu on phones. */
+  .tools { display: flex; align-items: center; gap: var(--s1); }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none;
+    border: 1px solid transparent; border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--table-head); }
+  .phone-only, .search-close { display: none; }
+  .theme-toggle .sun { display: none; }
+  :global([data-theme='dark']) .theme-toggle .sun { display: block; }
+  :global([data-theme='dark']) .theme-toggle .moon { display: none; }
+  .menu-toggle .cross { display: none; }
+  .menu-toggle[aria-expanded='true'] .cross { display: inline; }
+  .menu-toggle[aria-expanded='true'] .bars { display: none; }
+
+  /* Phones: one row (brand, search, theme, menu). The links open as a panel
+     under the header; search expands over the row. Without JS, the old
+     wrapped layout stays so nothing is out of reach. */
+  @media (max-width: 640px) {
+    :global(.js) .inner { flex-wrap: nowrap; gap: var(--s2); padding: var(--s1) var(--s3) var(--s1) var(--s4); }
+    :global(.js) .brand { margin-right: auto; }
+    :global(.js) .phone-only { display: inline-flex; }
+    :global(.js) nav {
+      display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0;
+      padding: var(--s2) var(--s3) var(--s3); background: var(--surface); border-bottom: 1px solid var(--line);
+      box-shadow: 0 12px 24px rgb(var(--shadow-rgb) / .12);
+    }
+    :global(.js) nav.open { display: flex; }
+    :global(.js) nav a { padding: 0 var(--s4); border-radius: var(--radius-inner); }
+    :global(.js) nav a.active { box-shadow: inset 3px 0 0 var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius-inner) var(--radius-inner) 0; }
+    :global(.js) .search {
+      display: none; position: absolute; inset: 0; z-index: 1; min-width: 0;
+      align-items: center; gap: var(--s2); padding: 0 var(--s3) 0 var(--s4); background: var(--surface);
+    }
+    :global(.js) .search.open { display: flex; }
+    :global(.js) .search-icon { left: 30px; top: 50%; transform: translateY(-50%); }
+    :global(.js) .search input { flex: 1; min-width: 0; padding-right: 14px; }
+    :global(.js) .search kbd { display: none; }
+    :global(.js) .search-close { display: inline-flex; }
+    :global(.js) .results { left: var(--s3); right: var(--s3); top: calc(100% + 4px); width: auto; max-width: none; }
   }
 </style>
 
@@ -178,10 +238,17 @@ const links = [
     if (e.key === 'ArrowDown' && links.length) { e.preventDefault(); highlight((active + 1) % links.length); }
     else if (e.key === 'ArrowUp' && links.length) { e.preventDefault(); highlight((active - 1 + links.length) % links.length); }
     else if (e.key === 'Enter' && links[active]) { e.preventDefault(); window.location.href = links[active].href; }
-    else if (e.key === 'Escape') { close(); }
+    else if (e.key === 'Escape') {
+      // First Escape closes the results; the next folds the phone search away.
+      if (!box.hidden) close();
+      else if (phone.matches && form.classList.contains('open')) { setSearch(false); searchBtn.focus(); }
+    }
   });
   document.addEventListener('click', (e) => {
-    if (!(e.target as HTMLElement).closest('.search')) close();
+    const t = e.target as HTMLElement;
+    if (!t.closest('.search')) close();
+    if (!t.closest('.search, .search-open')) setSearch(false);
+    if (!t.closest('#site-menu, .menu-toggle')) setMenu(false);
   });
 
   // "/" anywhere (outside a text field) jumps to search, as the design specifies.
@@ -189,6 +256,80 @@ const links = [
     const t = e.target as HTMLElement;
     if (e.key !== '/' || t.closest('input, textarea, select, [contenteditable="true"]')) return;
     e.preventDefault();
-    input.focus();
+    setMenu(false);
+    setSearch(true);
   });
+
+  // Phones (<= 640 px): one header row. The search button unfolds the search
+  // box over the row; the menu button opens the section links as a panel.
+  // On wider screens both buttons are hidden and the classes change nothing.
+  const phone = matchMedia('(max-width: 640px)');
+  const form = input.form as HTMLFormElement;
+  const searchBtn = document.querySelector('.search-open') as HTMLButtonElement;
+  const searchClose = document.querySelector('.search-close') as HTMLButtonElement;
+  const menu = document.getElementById('site-menu') as HTMLElement;
+  const menuBtn = document.querySelector('.menu-toggle') as HTMLButtonElement;
+
+  function setSearch(open: boolean) {
+    if (!open && !form.classList.contains('open')) return;
+    form.classList.toggle('open', open);
+    searchBtn.setAttribute('aria-expanded', String(open));
+    if (open) input.focus();
+    else close();
+  }
+  function setMenu(open: boolean) {
+    if (!open && !menu.classList.contains('open')) return;
+    menu.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  searchBtn.setAttribute('aria-expanded', 'false');
+  searchBtn.addEventListener('click', () => { setMenu(false); setSearch(true); });
+  searchClose.addEventListener('click', () => { setSearch(false); searchBtn.focus(); });
+  form.addEventListener('focusout', (e) => {
+    if (phone.matches && !form.contains(e.relatedTarget as Node | null) && e.relatedTarget !== searchBtn) setSearch(false);
+  });
+  menuBtn.addEventListener('click', () => {
+    const open = menuBtn.getAttribute('aria-expanded') !== 'true';
+    setSearch(false);
+    setMenu(open);
+    if (open) menu.querySelector('a')?.focus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); menuBtn.focus(); }
+  });
+  // Tabbing out of the open menu closes it.
+  document.addEventListener('focusin', (e) => {
+    const t = e.target as Node;
+    if (!menu.contains(t) && t !== menuBtn) setMenu(false);
+  });
+  phone.addEventListener('change', () => { setMenu(false); setSearch(false); });
+
+  // Theme: light or dark, following the system until the reader picks the
+  // other one. The choice is kept in its own key; choosing what the system
+  // already shows clears it, so the site follows the system again. Base.astro
+  // applies it before first paint.
+  const THEME_KEY = 'pokedex.theme';
+  const root = document.documentElement;
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const themeBtn = document.querySelector('.theme-toggle') as HTMLButtonElement;
+  const system = () => (systemDark.matches ? 'dark' : 'light');
+  function stored(): string | null {
+    try { const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : null; } catch { return null; }
+  }
+  function applyTheme(theme: string) {
+    root.setAttribute('data-theme', theme);
+    themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+    themeBtn.title = theme === 'dark' ? 'Dark theme (on)' : 'Dark theme (off)';
+  }
+  applyTheme(stored() ?? system());
+  themeBtn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    try {
+      if (next === system()) localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, next);
+    } catch { /* private mode: the choice lasts this page only */ }
+    applyTheme(next);
+  });
+  systemDark.addEventListener('change', () => { if (!stored()) applyTheme(system()); });
+  window.addEventListener('storage', (e) => { if (e.key === THEME_KEY || e.key === null) applyTheme(stored() ?? system()); });
 </script>
