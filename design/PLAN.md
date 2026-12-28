@@ -11,7 +11,8 @@ the design system. Every page board imports `Nav.dc.html`.
 ## Fixed constraints
 
 - Data comes from PokeAPI through a Python pipeline. Never scrape PokemonDB or Serebii.
-- Seen / caught / favorite tracking stays, and the tracking grid is the home page.
+- Seen / caught / favorite tracking stays. (The tracking grid was the home page
+  until 2026-12-28; it is now `/national/`, and the home page picks a game.)
 - Saved progress is migrated, never lost.
 - Features: rich move tables with game tabs, min/max stats, forms and Megas,
   regional dex numbers, sortable stats table, type chart and type pages, move
@@ -31,6 +32,8 @@ the design system. Every page board imports `Nav.dc.html`.
 | Forms | Forms appear on the Pokémon page (tabs) and in the stats table, but get no home-grid cards | Tracking stays per species |
 | Min/max stats | Lv 50 and Lv 100; min = hindering nature, 0 IV, 0 EV; max = helpful nature, 31 IV, 252 EV | PokemonDB-style, readable |
 | Items | All PokeAPI items, merged into a few category filters | Complete, but still easy to browse |
+| Home page (2026-12-28) | A games page: one card per release (paired versions share one), showing its cover Pokémon's official artwork on the version colours. Each opens `/games/<slug>/`; the national grid moved to `/national/` | The user wanted box art; this needs no new image source or re-hosted cover scans |
+| Game dexes | Same grid and tracking as the national dex, in regional order, one section per dex (X/Y's three, DLC dexes under their base game). Colosseum / XD: obtainable Pokémon from encounters, national order. Tracking stays per species, so it is shared by every dex | No new storage; nothing to migrate |
 
 ## Design tokens (Field Guide)
 
@@ -173,6 +176,22 @@ the design system. Every page board imports `Nav.dc.html`.
     300-500).
   - These browser checks ran from throwaway scripts (puppeteer-core driving
     Edge), not from the repo. Worth adding as an e2e suite later.
+- **2026-12-28:** Games home page.
+  - `src/lib/games.ts`: 24 single-player releases (cover forms, version
+    colours, dexes). Champions is left out (not single-player); Japan-only
+    Red/Green/Blue share Red/Blue's card.
+  - Colosseum and XD have no Pokédex. Their pages list what PokeAPI's
+    encounters say you can get (Colosseum 55, XD 100), in national order,
+    as "Shadow Pokémon" (Snag) and "Gifts / trades / Poké Spots". PokeAPI
+    counts 51 and 82 Shadow Pokémon (the games have 48 and 83); left as is.
+  - `/` is the games grid with caught counts per game; it also runs the v1
+    migration. `/national/` is the old home grid; `/games/<slug>/` is a
+    game's dex. Both use `src/components/DexGrid.astro` (moved out of the
+    old `index.astro`). Export / import stay on the national dex only.
+  - The Pokémon page breadcrumb and the 404 page link to `/national/`.
+  - 6 tests in `tests/games.test.ts` (35 total). Build: 4,251 pages.
+    Browser check: marking a Pokémon caught in a game dex shows on the
+    home cards and the national dex; no console errors; home images 338 KB.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

@@ -13,6 +13,8 @@ const OTHER_METHOD: Record<string, string> = {
 import type { GameMoves, MovesPayload, MoveRow } from './moves-render.ts';
 import type { LearnerPayload, LearnerGame } from './learners-render.ts';
 import { url } from './url.ts';
+import { TYPE_COLOR, isType } from './types.ts';
+import { gameSections, encounterSections, type Game } from './games.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const cache = new Map<string, unknown>();
@@ -385,4 +387,47 @@ export function evolutionsByItem(item: string): ItemUse[] {
     for (const c of readJson<{ id: number; chain: EvoNode }[]>('evolution-chains.json')) walk(c.chain);
   }
   return itemEvoCache.get(item) ?? [];
+}
+
+// ---------------------------------------------------------------- dex grids (national and per game)
+
+let abilityNames: Map<string, string> | undefined;
+/** One trackable card for DexGrid; `number` is the label shown ("#0006" or "#006"). */
+export function gridCard(s: Species, number: string) {
+  abilityNames ??= new Map(getAbilities().map((a) => [a.slug, a.name]));
+  const p = defaultForm(s);
+  const first = p.types[0];
+  return {
+    id: s.id, slug: s.slug, name: s.name, number,
+    types: p.types, sprite: p.sprite,
+    // Name, both numbers (without "#" or leading zeros) and abilities.
+    search: [s.name, String(s.id), number.replace(/^#0*/, ''), ...p.abilities.map((a) => abilityNames!.get(a.slug) ?? a.slug)].join('|').toLowerCase(),
+    tint: isType(first) ? `${TYPE_COLOR[first]}24` : 'var(--table-head)',
+  };
+}
+
+let encounterCache: Map<string, Map<string, Set<string>>> | undefined;
+/** Species slug -> encounter methods it has in one version (any of its forms). */
+export function encounterMethods(version: string): Map<string, Set<string>> {
+  encounterCache ??= new Map();
+  let m = encounterCache.get(version);
+  if (!m) {
+    m = new Map();
+    for (const { form, species } of allForms()) {
+      for (const e of form.encounters[version] ?? []) {
+        const set = m.get(species.slug) ?? new Set<string>();
+        set.add(e.method);
+        m.set(species.slug, set);
+      }
+    }
+    encounterCache.set(version, m);
+  }
+  return m;
+}
+
+/** A game's dex sections: its regional dexes, or (Colosseum, XD) what you can get there. */
+export function gameDex(game: Game) {
+  return game.encounters
+    ? encounterSections(getSpecies(), encounterMethods(game.encounters))
+    : gameSections(game, getSpecies());
 }

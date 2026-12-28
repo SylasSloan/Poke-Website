@@ -51,7 +51,7 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
 <Base title={species.name} description={description} active="pokedex">
   <div class="bar">
     <nav aria-label="Breadcrumb" class="crumbs">
-      <a href={url('/')}>Pokédex</a> / Generation {ROMAN[species.generation]} / <span aria-current="page">{species.name}</span>
+      <a href={url('/national/')}>Pokédex</a> / Generation {ROMAN[species.generation]} / <span aria-current="page">{species.name}</span>
     </nav>
     <div class="pager">
       {prev && <a class="pill" href={url(`/pokemon/${prev.slug}/`)} rel="prev">‹ {dexNumber(prev.id)} {prev.name}</a>}

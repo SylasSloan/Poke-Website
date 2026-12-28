@@ -1,0 +1,45 @@
+---
+// One game's Pokédex: its regional dex (or dexes, one section each) in
+// regional order, with the same tracking as the national dex. Colosseum and
+// XD have no dex, so they list what you can get there (Shadow Pokémon, then
+// gifts, trades and Poké Spots) in national order.
+import Base from '../../layouts/Base.astro';
+import DexGrid, { type GridSection } from '../../components/DexGrid.astro';
+import { gridCard, gameDex, dexNumber } from '../../lib/data';
+import { GAMES, regionalNumber, type Game } from '../../lib/games';
+import { url } from '../../lib/url';
+
+export function getStaticPaths() {
+  return GAMES.map((game) => ({ params: { slug: game.slug }, props: { game } }));
+}
+interface Props { game: Game }
+const { game } = Astro.props;
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+const { sections: dexes, ids } = gameDex(game);
+// Colosseum and XD have no Pokédex: their lists use national numbers.
+const number = game.encounters ? dexNumber : regionalNumber;
+const sections: GridSection[] = dexes.map((d) => ({
+  key: d.dex,
+  title: d.title,
+  subtitle: dexes.length > 1 ? `${d.entries.length} Pokémon` : undefined,
+  cards: d.entries.map((e) => gridCard(e.species, number(e.number))),
+}));
+const lead = game.encounters
+  ? `Every Pokémon you can get: ${ids.length} in all. ${game.name} has no Pokédex of its own, so they're in national order. Progress is shared with the national dex and every other game.`
+  : dexes.length > 1
+  ? `${ids.length} Pokémon across ${dexes.length} dexes. Progress is shared with the national dex and every other game.`
+  : `${ids.length} Pokémon in regional order. Progress is shared with the national dex and every other game.`;
+---
+<Base title={`${game.name} Pokédex`} description={game.encounters ? `Every Pokémon you can get in ${game.name}, with seen and caught tracking.` : `The ${game.name} regional Pokédex with seen and caught tracking.`} active="pokedex">
+  <DexGrid title={game.name} lead={lead} sections={sections} chipsLabel={game.encounters ? 'Show' : 'Dex'}>
+    <span slot="before-title" class="crumbs">
+      <a href={url('/')}>All games</a> / Generation {ROMAN[game.generation]} · {game.region}
+    </span>
+  </DexGrid>
+</Base>
+
+<style>
+  .crumbs { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .crumbs a { font-weight: 700; }
+</style>

@@ -1,0 +1,39 @@
+---
+// The national Pokédex: every species, by generation, with tracking.
+// (Until the games page took over "/", this was the home page.)
+import Base from '../layouts/Base.astro';
+import DexGrid, { type GridSection } from '../components/DexGrid.astro';
+import { getSpecies, gridCard, dexNumber } from '../lib/data';
+import { url } from '../lib/url';
+
+const GEN_REGION: Record<number, string> = {
+  1: 'Kanto', 2: 'Johto', 3: 'Hoenn', 4: 'Sinnoh', 5: 'Unova',
+  6: 'Kalos', 7: 'Alola', 8: 'Galar', 9: 'Paldea',
+};
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+const species = getSpecies();
+const generations = [...new Set(species.map((s) => s.generation))].sort((a, b) => a - b);
+const sections: GridSection[] = generations.map((g) => ({
+  key: String(g),
+  title: `Generation ${ROMAN[g]}`,
+  subtitle: GEN_REGION[g],
+  chip: ROMAN[g],
+  cards: species.filter((s) => s.generation === g).map((s) => gridCard(s, dexNumber(s.id))),
+}));
+---
+<Base title="National Pokédex" active="pokedex">
+  <DexGrid
+    national
+    title="National Pokédex"
+    lead="Mark what you've seen and caught. Progress saves in this browser and is shared with every game's dex."
+    sections={sections}
+    chipsLabel="Generation"
+  >
+    <a slot="before-title" class="back" href={url('/')}>← All games</a>
+  </DexGrid>
+</Base>
+
+<style>
+  .back { font-size: 14px; font-weight: 700; }
+</style>
