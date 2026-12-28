@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {
   statRange, typeDefenses, multLabel, formatHeight, formatWeight, genderText, evYieldText,
   growthRateName, eggGroupName, versionNames, tmLabel, compareMachines, megaStoneFor,
-  evoCondition, evoConditions, summarizeEncounters, regionalDex, conditionText, titleCase,
+  evoCondition, evoConditions, summarizeEncounters, regionalDex, conditionText, titleCase, whereText,
 } from '../src/lib/pokemon.ts';
 import { renderGame, renderMoves, gamesFor, defaultGame, formGames, type MovesPayload } from '../src/lib/moves-render.ts';
 
@@ -249,4 +249,17 @@ test('summarizeEncounters keeps story stages apart', () => {
     ['26–28', 'Weather: Raining · Story: before the Hall of Fame'],
     ['60', 'Weather: Raining · Story: after the Hall of Fame'],
   ]);
+});
+
+test('whereText: first areas, "…" for more, and version-only games', () => {
+  const e = (area: string) => ({ area, method: 'Walk', minLevel: 3, maxLevel: 5, chance: 10, conditions: [] });
+  const red = { slug: 'red', name: 'Red', base: true };
+  const blue = { slug: 'blue', name: 'Blue', base: true };
+  assert.equal(whereText([{ ...red, encounters: [e('Route 1 Area'), e('Route 22 Area')] }, { ...blue, encounters: [e('Route 1 Area')] }]), 'Route 1, Route 22');
+  assert.equal(whereText([{ ...red, encounters: [e('A'), e('B'), e('C')] }, { ...blue, encounters: [] }]), 'A, B… (Red only)');
+  assert.equal(whereText([{ ...red, encounters: [] }, { ...blue, encounters: [] }]), null);
+  // A DLC version counts for its base version.
+  const sword = { slug: 'sword', name: 'Sword', base: true }, shield = { slug: 'shield', name: 'Shield', base: true };
+  const ioa = { slug: 'the-isle-of-armor-shield', name: 'The Isle of Armor (Shield)', base: false };
+  assert.equal(whereText([{ ...sword, encounters: [] }, { ...shield, encounters: [] }, { ...ioa, encounters: [e('Fields of Honor')] }]), 'Fields of Honor (Shield only)');
 });

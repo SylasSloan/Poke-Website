@@ -110,7 +110,7 @@ function filter() {
       (status === 'all' ||
         (status === 'seen' && seen.has(id)) ||
         (status === 'caught' && caught.has(id)) ||
-        (status === 'not-caught' && !caught.has(id)) ||
+        (status === 'missing' && !caught.has(id)) ||
         (status === 'favorites' && fav.has(id)));
     el.hidden = !ok;
     if (ok) visibleGroups.add(group);
@@ -119,6 +119,7 @@ function filter() {
   for (const s of sections) s.hidden = !visibleGroups.has(s.dataset.groupSection!);
   document.getElementById('empty')!.hidden = visibleGroups.size > 0;
 
+  root.dataset.status = status; // the Missing view shows where to find each card
   for (const b of segBtns) b.setAttribute('aria-checked', String(b.dataset.status === status));
   for (const c of chips) c.setAttribute('aria-pressed', String(chosen.has(c.dataset.group!)));
   for (const box of typeBoxes) box.checked = types.has(box.value);

@@ -22,7 +22,7 @@ export const LEGACY_KEYS = {
   types: 'selectedTypesV1',         // ["fire", ...]
 } as const;
 
-export const STATUSES = ['all', 'seen', 'caught', 'not-caught', 'favorites'] as const;
+export const STATUSES = ['all', 'seen', 'caught', 'missing', 'favorites'] as const;
 export type Status = (typeof STATUSES)[number];
 
 export interface Prefs {
@@ -94,7 +94,9 @@ export function generationFromRegion(name: unknown): number | undefined {
 function cleanPrefs(value: unknown): Prefs {
   if (!isObject(value)) return {};
   const prefs: Prefs = {};
-  if (STATUSES.includes(value.status as Status)) prefs.status = value.status as Status;
+  // "not-caught" was renamed "missing" (7.4).
+  const status = value.status === 'not-caught' ? 'missing' : value.status;
+  if (STATUSES.includes(status as Status)) prefs.status = status as Status;
   if (Array.isArray(value.types)) {
     prefs.types = [...new Set(value.types.filter((t) => typeof t === 'string' && t).map((t) => String(t).toLowerCase()))];
   }

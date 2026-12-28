@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Encounter, TypeChart, VersionGroup, EvoDetail } from './pokemon.ts';
-import { SKIPPED_MOVE_GAMES, tmLabel, compareMachines, titleCase } from './pokemon.ts';
+import { SKIPPED_MOVE_GAMES, tmLabel, compareMachines, titleCase, whereText, versionNames } from './pokemon.ts';
 
 // Labels for PokeAPI's less common learn methods (learnset "other").
 const OTHER_METHOD: Record<string, string> = {
@@ -452,6 +452,26 @@ export function encounterMethods(version: string): Map<string, Set<string>> {
     encounterCache.set(version, m);
   }
   return m;
+}
+
+/**
+ * Where to find a species in a game, for its card in the "Missing" view: the
+ * game form's encounters in the game's versions (DLC included), else any
+ * form's; null if the game lists none (see whereText).
+ */
+export function whereInGame(s: Species, form: Pokemon, game: Game): string | null {
+  const all = getVersionGroups();
+  const groups = gameVersionGroups(game.slug).map((g) => all.find((x) => x.slug === g)).filter((g) => g !== undefined);
+  const names = versionNames(groups);
+  const versions = groups.flatMap((g, i) => g.versions.map((v) => ({ slug: v, name: names.get(v) ?? v, base: i === 0 })));
+  const forms = [form, ...s.varieties.map((v) => getPokemon(v.pokemon)).filter((f) => f.slug !== form.slug && !f.isMega && !f.isGmax)];
+  for (const f of forms) {
+    const text = whereText(versions.map((v) => ({
+      ...v, encounters: (f.encounters[v.slug] ?? []).filter((e) => !e.conditions.includes(JAPAN_ONLY)),
+    })));
+    if (text) return text;
+  }
+  return null;
 }
 
 /** A game's dex sections: its regional dexes, or (Colosseum, XD) what you can get there. */

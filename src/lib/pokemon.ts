@@ -344,6 +344,35 @@ export function summarizeEncounters(list: Encounter[]): EncounterRow[] {
   }));
 }
 
+/**
+ * A short "where to find it" line for a dex card: the first `max` areas
+ * across a game's versions (summarized as on the Pokémon page), "…" if
+ * there are more, and "(Red only)" when only some of the game's own
+ * versions have it. `versions` are the game's versions, base game first
+ * (DLC versions end in a base version's slug: "the-isle-of-armor-sword").
+ * Null when the game lists no encounters for it.
+ */
+export function whereText(
+  versions: { slug: string; name: string; base: boolean; encounters: Encounter[] }[], max = 2,
+): string | null {
+  const areas: string[] = [];
+  const bases = versions.filter((v) => v.base);
+  const found = new Set<string>();
+  for (const v of versions) {
+    const rows = summarizeEncounters(v.encounters);
+    if (!rows.length) continue;
+    const base = bases.find((b) => v.slug === b.slug || v.slug.endsWith('-' + b.slug));
+    if (base) found.add(base.slug);
+    for (const r of rows) if (!areas.includes(r.area)) areas.push(r.area);
+  }
+  if (!areas.length) return null;
+  let text = areas.slice(0, max).join(', ') + (areas.length > max ? '…' : '');
+  if (bases.length > 1 && found.size > 0 && found.size < bases.length) {
+    text += ` (${bases.filter((b) => found.has(b.slug)).map((b) => b.name).join(', ')} only)`;
+  }
+  return text;
+}
+
 // Families of encounter conditions, shown once: "Weather: Normal, Fog".
 const FAMILIES: [string, string][] = [
   ['Weather ', 'Weather'], ['Time ', 'Time'], ['Season ', 'Season'], ['Story Progress ', 'Story'],

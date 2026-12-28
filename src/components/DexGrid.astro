@@ -21,6 +21,8 @@ export interface GridCard {
   pixel: boolean;
   /** A form other than the regular one (a game's regional form), for the link. */
   formSlug: string | null;
+  /** Game dexes: where to find it there ("Route 1, Route 22…"), shown in the Missing view. */
+  where?: string | null;
   /** Lower-case text the filter box matches against. */
   search: string;
   tint: string;
@@ -48,11 +50,13 @@ interface Props {
   scope: string;
   /** National dex only: game slug -> name, for "Caught in Red · Blue". */
   gameNames?: Record<string, string>;
+  /** Shown in the Missing view when the cards have no "where" lines (a game with no location data). */
+  whereNote?: string;
 }
-const { title, lead, sections, chipsLabel, scope, gameNames = {} } = Astro.props;
+const { title, lead, sections, chipsLabel, scope, gameNames = {}, whereNote } = Astro.props;
 const national = scope === 'national';
 const STATUS_TABS = [
-  ['all', 'All'], ['seen', 'Seen'], ['caught', 'Caught'], ['not-caught', 'Not caught'], ['favorites', 'Favorites'],
+  ['all', 'All'], ['seen', 'Seen'], ['caught', 'Caught'], ['missing', 'Missing'], ['favorites', 'Favorites'],
 ] as const;
 const total = new Set(sections.flatMap((s) => s.cards.map((c) => c.id))).size;
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -117,6 +121,8 @@ const cardHref = (c: GridCard) => {
     )}
   </section>
 
+  {whereNote && <p class="where-note muted">{whereNote}</p>}
+
   {sections.map((s) => (
     <section class="gen" data-group-section={s.key} data-title={s.title} aria-labelledby={`sec-${s.key}`}>
       <div class="gen-head">
@@ -143,6 +149,7 @@ const cardHref = (c: GridCard) => {
                 <button type="button" class="mark" data-act="caught" aria-pressed="false" aria-label={`Caught ${c.name}`}>Caught</button>
               </span>
               {national && <span class="via muted" hidden></span>}
+              {c.where && <span class="where muted"><span class="visually-hidden">Where to find: </span>{c.where}</span>}
             </div>
           </li>
         ))}
@@ -248,7 +255,10 @@ const cardHref = (c: GridCard) => {
   .mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
   /* National dex: marked in a game, so it is unmarked there, not here. */
   .mark:disabled { cursor: default; border-style: dashed; }
-  .via { font-size: 12px; line-height: 1.35; }
+  .via, .where { font-size: 12px; line-height: 1.35; }
+  /* Where to find it: only in the Missing view. */
+  .dex:not([data-status="missing"]) :is(.where, .where-note) { display: none; }
+  .where-note { margin: 0; }
   .empty { text-align: center; padding: var(--s6) 0; }
   /* Phones: two cards a row instead of one, so the grid stays scannable. */
   @media (max-width: 520px) {

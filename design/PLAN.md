@@ -337,6 +337,18 @@ the design system. Every page board imports `Nav.dc.html`.
     `src/lib/dexview.ts`. Game dex card links also carry `?game=` (for 7.3).
   - 2 unit tests (`tests/dexview.test.ts`, 50 in all), 4 browser tests
     (`tests/e2e/bulk.e2e.ts`, including dark mode; 31 in all).
+- **2026-12-28:** 7.4 "Missing" view.
+  - The "Not caught" status became "Missing" (`missing`; a saved
+    `not-caught` pref reads as it). It lists what this dex hasn't caught.
+  - On game dexes each card carries a short line of where to find it there,
+    shown only in the Missing view: the first two areas over the game's
+    versions (DLC included; `summarizeEncounters` names), "…" for more, and
+    "(Red only)" when only some of its versions have it (`whereText` in
+    `pokemon.ts`, `whereInGame` in `data.ts`). No encounters but a
+    pre-evolution: "Evolve Bulbasaur". Games PokeAPI has no locations for
+    (BDSP, Legends, Scarlet / Violet, Z-A) show one note instead; 7.7 fills
+    them. Adds ~40 KB to Sword / Shield's HTML (7.5 slims it).
+  - 2 unit tests (52 in all), 2 browser tests (`tests/e2e/views.e2e.ts`; 33 in all).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

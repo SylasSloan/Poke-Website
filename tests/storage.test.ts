@@ -164,3 +164,8 @@ test('normalize drops invalid ids, bad game keys and unknown prefs', () => {
   assert.deepEqual(d, { version: 3, national: { seen: [3], caught: [], shiny: [] }, games: { ok: { seen: [2], caught: [], shiny: [] } }, favorites: [], prefs: { types: ['fire'] } });
   assert.deepEqual(fromV2(null), emptySave());
 });
+
+test('the old "not-caught" status pref reads as "missing"', () => {
+  assert.equal(normalize({ prefs: { status: 'not-caught' } }).prefs.status, 'missing');
+  assert.equal(normalize({ prefs: { status: 'missing' } }).prefs.status, 'missing');
+});
