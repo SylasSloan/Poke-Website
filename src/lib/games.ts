@@ -91,7 +91,10 @@ export function gameSections<S extends { id: number; dexNumbers: Record<string, 
 }
 
 /** How a Pokémon is obtained in an encounter-listed game, by PokeAPI method name. */
-const SHADOW_METHODS = new Set(['Snag', 'Snag Rematch']);
+// "Shadow Gift": XD's Togepi, given by Hordel (marked by the pipeline).
+const SHADOW_METHODS = new Set(['Snag', 'Snag Rematch', 'Shadow Gift']);
+/** Encounter condition the pipeline adds to Colosseum's Japan-only e-Reader Shadow Pokémon. */
+export const JAPAN_ONLY = 'Japan only (e-Reader)';
 const OTHER_LABEL: Record<string, string> = { Gift: 'gifts', 'NPC Trade': 'trades', Pokespot: 'Poké Spots' };
 
 /**

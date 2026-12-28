@@ -182,8 +182,7 @@ the design system. Every page board imports `Nav.dc.html`.
     Red/Green/Blue share Red/Blue's card.
   - Colosseum and XD have no Pokédex. Their pages list what PokeAPI's
     encounters say you can get (Colosseum 55, XD 100), in national order,
-    as "Shadow Pokémon" (Snag) and "Gifts / trades / Poké Spots". PokeAPI
-    counts 51 and 82 Shadow Pokémon (the games have 48 and 83); left as is.
+    as "Shadow Pokémon" (Snag) and "Gifts / trades / Poké Spots".
   - `/` is the games grid with caught counts per game; it also runs the v1
     migration. `/national/` is the old home grid; `/games/<slug>/` is a
     game's dex. Both use `src/components/DexGrid.astro` (moved out of the
@@ -192,6 +191,33 @@ the design system. Every page board imports `Nav.dc.html`.
   - 6 tests in `tests/games.test.ts` (35 total). Build: 4,251 pages.
     Browser check: marking a Pokémon caught in a game dex shows on the
     home cards and the national dex; no console errors; home images 338 KB.
+- **2026-12-28:** Quality pass: Shadow Pokémon, locations, sprites.
+  - Shadow counts are now 48 (Colosseum) and 83 (XD). PokeAPI lists the
+    Japan-only e-Reader Shadow Togepi, Mareep and Scizor (Card E Room): the
+    pipeline marks them "Japan only (e-Reader)" and the game page leaves
+    them out. XD's Togepi (Hordel's gift) is a Shadow Pokémon; PokeAPI has
+    it as a plain gift, so the pipeline calls it "Shadow Gift". Checked
+    against TheGamer's XD table; Bulbapedia and StrategyWiki refused fetches.
+    `validate` checks both counts.
+  - Locations: the pipeline fetched encounters for default forms only, so
+    regional forms showed none (Alolan Rattata, Galarian Meowth...). It now
+    fetches every form: 81 non-default forms have encounters.
+  - Location rows keep story stages apart ("26–28 before the Hall of Fame",
+    "60 after"), not one merged "26–60". Place names get apostrophes,
+    floors and Poké words ("Dragon's Den", "Silph Co. 7F", "Shadow Pokémon
+    Lab B2F", "Miror B.'s Hideout"); `validate` flags raw ones.
+  - Every Locations section says PokeAPI has no location data for BDSP,
+    Legends: Arceus, Scarlet / Violet and Legends: Z-A (computed).
+  - Sprites: PokeAPI/sprites' Black / White folder holds sprites for later
+    Pokémon (670 forms, e.g. Sprigatito, Megas, Alolan forms). A game's
+    sprite is now kept only if the form existed by then (form's
+    introduction version group) and has moves in that game (its default
+    form's for Gigantamax); partial-learnset games (Z-A, Champions) only
+    get the generation rule. This also drops Cosplay Pikachu's USUM sprite
+    and Deoxys Normal's Emerald / FRLG ones (those games have other
+    Formes). `validate` checks no sprite predates its species.
+  - Known PokeAPI oddities left as they are: a single Ultra Sun row for
+    Kantonian Rattata (Route 1 South).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

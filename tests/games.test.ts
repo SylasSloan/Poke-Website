@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { GAMES, DEX_TITLE, gameSections, encounterSections, regionalNumber } from '../src/lib/games.ts';
+import { GAMES, DEX_TITLE, gameSections, encounterSections, regionalNumber, JAPAN_ONLY } from '../src/lib/games.ts';
 
 const read = (f: string) => JSON.parse(fs.readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf-8'));
 const species: { id: number; slug: string; dexNumbers: Record<string, number> }[] = read('species.json');
@@ -61,13 +61,15 @@ test('single-player games only: no Champions; Colosseum and XD are in', () => {
   assert.ok(slugs.includes('colosseum') && slugs.includes('xd'));
 });
 
-// Encounter methods per species for one version, read straight from data/pokemon/.
+// Encounter methods per species for one version, read straight from data/pokemon/
+// (Japan-only e-Reader encounters left out, as data.ts does).
 function methodsIn(version: string) {
   const m = new Map<string, Set<string>>();
   const dir = new URL('../data/pokemon/', import.meta.url);
   for (const f of fs.readdirSync(dir)) {
     const p = JSON.parse(fs.readFileSync(new URL(f, dir), 'utf-8'));
     for (const e of p.encounters[version] ?? []) {
+      if (e.conditions.includes(JAPAN_ONLY)) continue;
       if (!m.has(p.species)) m.set(p.species, new Set());
       m.get(p.species)!.add(e.method);
     }
@@ -78,6 +80,9 @@ function methodsIn(version: string) {
 test('Colosseum and XD list Shadow Pokémon, then everything else, in national order', () => {
   const col = encounterSections(species, methodsIn('colosseum'));
   assert.deepEqual(col.sections.map((s) => s.title), ['Shadow Pokémon', 'Gifts']);
+  // 48 Shadow Pokémon outside Japan: the e-Reader Togepi, Mareep and Scizor are left out.
+  assert.equal(col.sections[0].entries.length, 48);
+  assert.ok(!col.sections[0].entries.some((e) => ['togepi', 'mareep', 'scizor'].includes(e.species.slug)));
   const gifts = col.sections[1].entries.map((e) => e.species.slug);
   assert.ok(gifts.includes('espeon') && gifts.includes('umbreon'), gifts.join());
 
@@ -85,6 +90,9 @@ test('Colosseum and XD list Shadow Pokémon, then everything else, in national o
   assert.deepEqual(xd.sections.map((s) => s.title), ['Shadow Pokémon', 'Gifts, trades and Poké Spots']);
   assert.ok(xd.sections[1].entries.some((e) => e.species.slug === 'eevee'));
   assert.ok(xd.sections[0].entries.some((e) => e.species.slug === 'lugia'));
+  // 83, with Togepi (a Shadow Pokémon Hordel gives you, not snagged).
+  assert.equal(xd.sections[0].entries.length, 83);
+  assert.ok(xd.sections[0].entries.some((e) => e.species.slug === 'togepi'));
   for (const s of [...col.sections, ...xd.sections]) {
     const nums = s.entries.map((e) => e.number);
     assert.deepEqual(nums, [...nums].sort((a, b) => a - b), s.title);

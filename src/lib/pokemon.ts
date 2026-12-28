@@ -314,11 +314,16 @@ export interface EncounterRow {
 const QUIET = /\b(Off|None|No|Inactive)$/;
 const METHOD: Record<string, string> = { Sos: 'SOS', Pokespot: 'Poké Spot' };
 
-/** Merges raw encounters into one row per area + method, with level and chance ranges. */
+/**
+ * Merges raw encounters into one row per area + method, with level and chance
+ * ranges. Story stages stay apart (Sword: level 26-28 before the Hall of
+ * Fame, 60 after), so a level range never spans two stages.
+ */
 export function summarizeEncounters(list: Encounter[]): EncounterRow[] {
   const map = new Map<string, { area: string; method: string; lo: number; hi: number; cmin: number; cmax: number; cond: Set<string> }>();
   for (const e of list) {
-    const key = e.area + '|' + e.method;
+    const stage = e.conditions.filter((c) => c.startsWith('Story Progress ')).sort().join('+');
+    const key = e.area + '|' + e.method + '|' + stage;
     let r = map.get(key);
     if (!r) {
       r = { area: e.area, method: e.method, lo: e.minLevel, hi: e.maxLevel, cmin: e.chance, cmax: e.chance, cond: new Set() };
@@ -345,6 +350,9 @@ const FAMILIES: [string, string][] = [
   ['Max Den Rating ', 'Den rating'], ['Max Den Rarity ', 'Den rarity'], ['Coins ', 'Coins'],
 ];
 
+// PokeAPI's story stages, as they read in a table.
+const STORY: Record<string, string> = { 'Hall of Fame': 'after the Hall of Fame', 'Before Hall of Fame': 'before the Hall of Fame' };
+
 /** Encounter conditions as one line, grouped by family; "any time" pairs dropped. */
 export function conditionText(conds: string[]): string {
   let list = conds;
@@ -361,7 +369,7 @@ export function conditionText(conds: string[]): string {
     if (!groups.has(fam[1])) { groups.set(fam[1], []); out.push(fam[1]); }
     groups.get(fam[1])!.push(value);
   }
-  return out.map((x) => (groups.has(x) ? `${x}: ${groups.get(x)!.join(', ')}` : x)).join(' · ');
+  return out.map((x) => (groups.has(x) ? `${x}: ${groups.get(x)!.map((v) => (x === 'Story' ? STORY[v] ?? v : v)).join(', ')}` : x)).join(' · ');
 }
 
 // ---------------------------------------------------------------- regional dex

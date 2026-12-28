@@ -3,13 +3,15 @@
 // into one row per area and method (summarizeEncounters). Versions of one
 // game that share every row ("Red" and "Blue") share one table.
 import type { Pokemon } from '../../lib/data';
-import { getVersionGroups } from '../../lib/data';
+import { getVersionGroups, gamesWithoutEncounters } from '../../lib/data';
 import { summarizeEncounters, versionNames, type EncounterRow } from '../../lib/pokemon';
 
 interface Props { form: Pokemon; displayName: string }
 const { form, displayName } = Astro.props;
 const groups = getVersionGroups();
 const vname = versionNames(groups);
+const missing = gamesWithoutEncounters();
+const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs.at(-1)}`;
 
 interface Block { label: string; rows: EncounterRow[] }
 const blocks: Block[] = [];
@@ -31,7 +33,7 @@ for (const g of [...groups].sort((a, b) => b.order - a.order)) {
 }
 ---
 {blocks.length === 0
-  ? <p class="muted none">No wild encounters are recorded for {displayName}. It may only be obtained by evolving, breeding, trading or an in-battle change.</p>
+  ? <p class="muted none">PokeAPI records no encounters for {displayName}. It may only be obtained by evolving, breeding, trading or an in-battle change{missing.length > 0 && ', or only in games without location data'}.</p>
   : (
     <div class="games">
       {blocks.map((b, i) => (
@@ -54,9 +56,11 @@ for (const g of [...groups].sort((a, b) => b.order - a.order)) {
       ))}
     </div>
   )}
+{missing.length > 0 && <p class="muted none gap">PokeAPI has no location data for {list(missing)}, so they aren't listed.</p>}
 
 <style>
   .none { margin: 0; }
+  .gap { margin-top: var(--s3); font-size: 13px; }
   .games { display: flex; flex-direction: column; gap: var(--s2); }
   details { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-inner); overflow: hidden; }
   summary {

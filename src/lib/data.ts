@@ -14,7 +14,7 @@ import type { GameMoves, MovesPayload, MoveRow } from './moves-render.ts';
 import type { LearnerPayload, LearnerGame } from './learners-render.ts';
 import { url } from './url.ts';
 import { TYPE_COLOR, isType } from './types.ts';
-import { gameSections, encounterSections, type Game } from './games.ts';
+import { gameSections, encounterSections, JAPAN_ONLY, type Game } from './games.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const cache = new Map<string, unknown>();
@@ -407,7 +407,7 @@ export function gridCard(s: Species, number: string) {
 }
 
 let encounterCache: Map<string, Map<string, Set<string>>> | undefined;
-/** Species slug -> encounter methods it has in one version (any of its forms). */
+/** Species slug -> encounter methods it has in one version (any of its forms), Japan-only e-Reader ones left out. */
 export function encounterMethods(version: string): Map<string, Set<string>> {
   encounterCache ??= new Map();
   let m = encounterCache.get(version);
@@ -415,6 +415,7 @@ export function encounterMethods(version: string): Map<string, Set<string>> {
     m = new Map();
     for (const { form, species } of allForms()) {
       for (const e of form.encounters[version] ?? []) {
+        if (e.conditions.includes(JAPAN_ONLY)) continue; // not in the games sold outside Japan
         const set = m.get(species.slug) ?? new Set<string>();
         set.add(e.method);
         m.set(species.slug, set);
@@ -430,4 +431,19 @@ export function gameDex(game: Game) {
   return game.encounters
     ? encounterSections(getSpecies(), encounterMethods(game.encounters))
     : gameSections(game, getSpecies());
+}
+
+let noEncounterGames: string[] | undefined;
+/** Main-series games PokeAPI has no location data for at all (BDSP, Legends, SV...), oldest first. */
+export function gamesWithoutEncounters(): string[] {
+  if (!noEncounterGames) {
+    const seen = new Set<string>();
+    for (const { form } of allForms()) for (const [v, rows] of Object.entries(form.encounters)) if (rows.length) seen.add(v);
+    noEncounterGames = getVersionGroups()
+      .filter((g) => !SKIPPED_MOVE_GAMES.has(g.slug) && !g.slug.startsWith('the-') && g.slug !== 'champions' && g.slug !== 'mega-dimension')
+      .filter((g) => !g.versions.some((v) => seen.has(v)))
+      .sort((a, b) => a.order - b.order)
+      .map((g) => g.name);
+  }
+  return noEncounterGames;
 }

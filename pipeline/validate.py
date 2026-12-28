@@ -96,6 +96,28 @@ def main() -> int:
                     if mv not in moves:
                         errors.append(f"{slug}: {vg} {kind} move {mv} missing")
 
+    # Game sprites: none from a generation before the form existed (PokeAPI's
+    # Black / White folder has sprites for later Pokémon; see sprite_games).
+    for slug, p in pokemon.items():
+        sp = next((s for s in species if s["slug"] == p["species"]), None)
+        for gen in p["spritesByGen"]:
+            if sp and int(gen) < sp["generation"]:
+                errors.append(f"{slug}: Generation {gen} sprites, but it arrived in Generation {sp['generation']}")
+
+    # Locations: no area names left as raw slugs ("1f", "Pokemon", "Dragons Den").
+    raw_area = re.compile(r"\b(\d+f|B\d+f|Bf\d+|Pokemon|Pokespot|Dragons Den)\b")
+    bad_areas = sorted({e["area"] for p in pokemon.values() for rows in p["encounters"].values() for e in rows if raw_area.search(e["area"])})
+    if bad_areas:
+        errors.append(f"raw area names {bad_areas[:5]}")
+
+    # Colosseum and XD: 48 and 83 Shadow Pokémon in the games sold worldwide.
+    if not limited:
+        for version, want in (("colosseum", 48), ("xd", 83)):
+            shadow = {p["species"] for p in pokemon.values() for e in p["encounters"].get(version, [])
+                      if e["method"] in ("Snag", "Snag Rematch", "Shadow Gift") and "Japan only (e-Reader)" not in e["conditions"]}
+            if len(shadow) != want:
+                errors.append(f"{version}: {len(shadow)} Shadow Pokémon, expected {want}")
+
     # Evolution chains: every species in a chain exists (full builds only).
     if not limited:
         def walk(n):

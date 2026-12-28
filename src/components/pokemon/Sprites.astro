@@ -10,7 +10,8 @@ const groups = getVersionGroups();
 const vg = new Map(groups.map((g) => [g.slug, g.name]));
 const vn = versionNames(groups);
 // Sprite keys are version groups ("red-blue"), versions ("gold") or other sets.
-const label = (key: string) => vg.get(key) ?? vn.get(key) ?? titleCase(key);
+const OTHER: Record<string, string> = { icons: 'Menu icon' };
+const label = (key: string) => vg.get(key) ?? vn.get(key) ?? OTHER[key] ?? titleCase(key);
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const gens = Object.entries(form.spritesByGen)
   .map(([g, sets]) => ({

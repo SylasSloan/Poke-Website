@@ -263,15 +263,48 @@ def learnset(raw_moves: list[dict], machine_labels: dict[tuple[str, str], str], 
     return out
 
 
+# Place names PokeAPI spells without their apostrophe or punctuation.
+AREA_PHRASES = [
+    ("Axews Eye", "Axew's Eye"), ("Bills House", "Bill's House"), ("Brawlers Cave", "Brawlers' Cave"),
+    ("Challengers Cave", "Challenger's Cave"), ("Digletts", "Diglett's"), ("Dragons Den", "Dragon's Den"),
+    ("Dukings House", "Duking's House"), ("Giants", "Giant's"), ("Kirks House", "Kirk's House"),
+    ("Leons Room", "Leon's Room"), ("Mayors House", "Mayor's House"), ("Mirors Hideout", "Miror B.'s Hideout"),
+    ("Team Rockets Castle", "Team Rocket's Castle"), ("Stevens House", "Steven's House"),
+    ("Totems Den", "Totem's Den"), ("Zygardes Chamber", "Zygarde's Chamber"), ("Manias House", "Mania's House"),
+    ("Trainers School", "Trainers' School"), ("Sea Spirits Den", "Sea Spirit's Den"),
+    ("Pokespot", "Poké Spot"), ("Pokecenter", "Pokémon Center"), ("Pokemart", "Poké Mart"),
+    ("Poke Pelago", "Poké Pelago"), ("Poke Mart", "Poké Mart"), ("Pokemon", "Pokémon"),
+    ("Silph Co", "Silph Co."), ("Mt ", "Mt. "), (" Hq", " HQ"), ("Onbs", "ONBS"),
+]
+FLOOR = re.compile(r"^(?:b(\d+)f|bf(\d+)|(\d+)f)$", re.I)
+
+
+def area_name(slug: str) -> str:
+    """'pyrite-cave-mirors-hideout' -> "Pyrite Cave Miror B.'s Hideout"; '1f' -> '1F', 'bf2' -> 'B2F'."""
+    words = []
+    for i, w in enumerate(titleize(slug).split(" ")):
+        m = FLOOR.match(w)
+        if m:
+            words.append(f"B{m[1] or m[2]}F" if (m[1] or m[2]) else f"{m[3]}F")
+        elif len(w) == 1 and i:
+            words.append(w.upper())  # "Max Den a" -> "Max Den A"
+        else:
+            words.append(w)
+    name = " ".join(words)
+    for old, new in AREA_PHRASES:
+        name = name.replace(old, new)
+    return re.sub(r" Oras$", "", name)  # "Hoenn Route 104 North Oras": the ORAS map's half of the route
+
+
 def encounters(raw: list[dict], version_rank: dict[str, int]) -> dict:
     by_version: dict[str, list] = {}
     for area in raw or []:
-        area_name = titleize(area["location_area"]["name"])
+        area_name_ = area_name(area["location_area"]["name"])
         for vd in area["version_details"]:
             version = vd["version"]["name"]
             for d in vd["encounter_details"]:
                 by_version.setdefault(version, []).append({
-                    "area": area_name,
+                    "area": area_name_,
                     "method": titleize(d["method"]["name"]),
                     "minLevel": d["min_level"],
                     "maxLevel": d["max_level"],
@@ -292,6 +325,55 @@ def encounters(raw: list[dict], version_rank: dict[str, int]) -> dict:
                 cur["chance"] = min(100, cur["chance"] + row["chance"])
         out[version] = list(merged.values())
     return out
+
+
+# Colosseum's "Card E Room" Shadow Pokémon (Togepi, Mareep, Scizor) came only
+# from Japanese e-Reader cards; XD's Togepi is a Shadow Pokémon given by
+# Hordel. PokeAPI records neither, so they are marked here.
+JAPAN_ONLY = "Japan only (e-Reader)"
+
+
+def orre_fixes(version: str, species: str, row: dict) -> dict:
+    if version == "colosseum" and row["area"] == "Phenac City Card E Room":
+        row["conditions"] = [*row["conditions"], JAPAN_ONLY]
+    if version == "xd" and species == "togepi" and row["method"] == "Gift":
+        row["method"] = "Shadow Gift"
+    return row
+
+
+def sprite_games(p: dict, intro_gen: int, default_learnset: dict, vg_gen: dict[str, int],
+                 version_vg: dict[str, str]) -> None:
+    """Drop game sprites from games a form isn't in.
+
+    PokeAPI/sprites fills some game folders (Black / White above all) with
+    sprites for Pokémon added later, so Sprigatito had a "Black / White"
+    sprite. A game's sprite is kept only if the form existed by then and has
+    moves in that game (its default form's, if it has none of its own:
+    Gigantamax). Games whose PokeAPI learnsets are partial are only held to
+    the generation rule.
+    """
+    own = p["learnset"] if any(p["learnset"].values()) else default_learnset
+    out: dict = {}
+    for gen, games in p["spritesByGen"].items():
+        if int(gen) < intro_gen:
+            continue
+        for key, s in games.items():
+            vg = version_vg.get(key, key)
+            if vg in vg_gen and vg not in PARTIAL_LEARNSETS:
+                if not any(own.get(g) for g in [vg, *SPRITE_ALSO.get(vg, [])]):
+                    continue
+            out.setdefault(gen, {})[key] = s
+    p["spritesByGen"] = out
+
+
+# Version groups whose PokeAPI learnsets are incomplete (see PLAN.md).
+PARTIAL_LEARNSETS = {"legends-za", "mega-dimension", "champions"}
+# A game's sprites also cover its DLC and its sequel that reuses them.
+SPRITE_ALSO = {
+    "black-white": ["black-2-white-2"],
+    "sword-shield": ["the-isle-of-armor", "the-crown-tundra"],
+    "scarlet-violet": ["the-teal-mask", "the-indigo-disk"],
+}
 
 
 def pokemon(raw: dict, form_raw: dict | None, species_name: str, machine_labels: dict,
@@ -338,7 +420,10 @@ def pokemon(raw: dict, form_raw: dict | None, species_name: str, machine_labels:
         "spriteShiny": sprites.get("front_shiny"),
         "spritesByGen": _sprites_by_gen(sprites),
         "learnset": learnset(raw.get("moves", []), machine_labels, vg_rank),
-        "encounters": encounters(encounter_raw, version_rank) if encounter_raw is not None else {},
+        "encounters": {
+            v: [orre_fixes(v, raw["species"]["name"], r) for r in rows]
+            for v, rows in (encounters(encounter_raw, version_rank) if encounter_raw is not None else {}).items()
+        },
     }
 
 

@@ -229,7 +229,7 @@ test('encounter conditions group by family and drop "any time" pairs', () => {
   assert.equal(conditionText(['Weather Normal', 'Story Progress Before Hall of Fame', 'Weather Fog', 'Story Progress Hall of Fame']),
     'Weather: Normal, Fog');
   assert.equal(conditionText(['Story Progress Before Hall of Fame', 'Max Den Rating 2 Star', 'Max Den Rating 3 Star', 'Swarm Yes']),
-    'Story: Before Hall of Fame · Den rating: 2 Star, 3 Star · Swarm Yes');
+    'Story: before the Hall of Fame · Den rating: 2 Star, 3 Star · Swarm Yes');
   assert.equal(conditionText([]), '');
 });
 
@@ -238,4 +238,15 @@ test('titleCase keeps small words lowercase and knows a few acronyms', () => {
   assert.equal(titleCase('the-isle-of-armor'), 'The Isle of Armor');
   assert.equal(titleCase('ss-anne'), 'S.S. Anne');
   assert.equal(titleCase('sos-from-bubbling-spot'), 'SOS from Bubbling Spot');
+});
+
+test('summarizeEncounters keeps story stages apart', () => {
+  const rows = summarizeEncounters([
+    { area: 'Stony Wilderness Main', method: 'Walk', minLevel: 26, maxLevel: 28, chance: 10, conditions: ['Weather Raining', 'Story Progress Before Hall of Fame'] },
+    { area: 'Stony Wilderness Main', method: 'Walk', minLevel: 60, maxLevel: 60, chance: 10, conditions: ['Weather Raining', 'Story Progress Hall of Fame'] },
+  ]);
+  assert.deepEqual(rows.map((r) => [r.levels, r.conditions]), [
+    ['26–28', 'Weather: Raining · Story: before the Hall of Fame'],
+    ['60', 'Weather: Raining · Story: after the Hall of Fame'],
+  ]);
 });

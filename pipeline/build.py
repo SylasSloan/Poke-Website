@@ -76,19 +76,34 @@ def main() -> None:
     pokemon_raw = c.get_many(variety_refs, "pokemon", missing_ok=True)
     form_refs = [p["forms"][0]["url"] for p in pokemon_raw.values() if not p.get("is_default", True) and p.get("forms")]
     form_raw = {T.id_of(u): v for u, v in c.get_many(form_refs, "forms", missing_ok=True).items()}
-    enc_refs = [f"pokemon/{p['id']}/encounters" for p in pokemon_raw.values() if p.get("is_default", True)]
+    # Every form: PokeAPI files regional forms' encounters under the form
+    # (Alolan Rattata's Alola routes are on rattata-alola, not rattata).
+    enc_refs = [f"pokemon/{p['id']}/encounters" for p in pokemon_raw.values()]
     enc_raw = c.get_many(enc_refs, "encounters", missing_ok=True)
 
     pokemon_records = []
+    form_of: dict[int, dict | None] = {}  # pokemon id -> its pokemon-form record
     for ref, p in pokemon_raw.items():
         form = None
         if not p.get("is_default", True) and p.get("forms"):
             form = form_raw.get(T.id_of(p["forms"][0]["url"]))
+        form_of[p["id"]] = form
         sp = species_by_slug.get(p["species"]["name"])
         pokemon_records.append(T.pokemon(
             p, form, sp["name"] if sp else T.titleize(p["species"]["name"]), machine_labels,
             vg_rank, version_rank, enc_raw.get(f"pokemon/{p['id']}/encounters"),
         ))
+
+    # Game sprites only for games each form is in (see transform.sprite_games).
+    vg_gen = {v["slug"]: v["generation"] for v in version_groups}
+    version_vg = {ver: v["slug"] for v in version_groups for ver in v["versions"]}
+    defaults = {p["species"]: p for p in pokemon_records if p["isDefault"]}
+    for p in pokemon_records:
+        form = form_of.get(p["id"])
+        sp = species_by_slug.get(p["species"])
+        intro = vg_gen.get(((form or {}).get("version_group") or {}).get("name"), 0) or (sp["generation"] if sp else 1)
+        base = defaults.get(p["species"], p)
+        T.sprite_games(p, intro, base["learnset"], vg_gen, version_vg)
 
     chain_ids = sorted({s["evolutionChain"] for s in species if s["evolutionChain"]})
     chains_raw = c.get_many([f"evolution-chain/{i}" for i in chain_ids], "evolution chains")
