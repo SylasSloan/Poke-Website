@@ -374,6 +374,20 @@ the design system. Every page board imports `Nav.dc.html`.
     artwork's "✦ Shiny" view toggle.
   - The status track wraps on phones (six options no longer fit one row).
   - 1 browser test (35 in all).
+- **2026-12-28:** 7.6 progress link.
+  - "Copy progress link" beside Export on every dex copies
+    `/national/#p=<code>`: the whole save without prefs, JSON compressed
+    with `CompressionStream('deflate-raw')`, base64url (`src/lib/share.ts`).
+    A full national dex plus two games is ~2.7 KB of link; 400 scattered
+    catches ~1 KB. No clipboard: a prompt shows the link to copy.
+  - Opening any dex with `#p=` (also pasted into an open tab: `hashchange`)
+    shows an offer with the link's counts and Replace mine / Add to mine /
+    Ignore (focus on Add). Replace keeps this browser's prefs. It is the
+    whole save even on a game's dex (the link is made for the national
+    dex), unlike a file import there. Then `#p=` is removed from the
+    address. A damaged code says so and changes nothing.
+  - 4 unit tests (`tests/share.test.ts`, 58 in all), 3 browser tests
+    (`tests/e2e/share.e2e.ts`, including dark mode; 38 in all).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

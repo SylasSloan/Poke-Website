@@ -6,6 +6,7 @@ import {
   gamesWith, migrationNotice, KEY, STATUSES, type SaveData, type Status, type Marks, type Mark,
 } from '../lib/storage';
 import { rangeIds, toMark, parseView, viewSearch, type View } from '../lib/dexview';
+import { encodeSave, decodeSave, linkCode, LINK_KEY } from '../lib/share';
 
 const root = document.querySelector<HTMLElement>('.dex')!;
 const scope = root.dataset.scope!;
@@ -290,6 +291,67 @@ fileInput.addEventListener('change', async () => {
     say(`Import failed: ${(err as Error).message}`);
   }
 });
+
+// ---- Progress link: the save in a URL fragment (`/national/#p=...`).
+document.getElementById('share')!.addEventListener('click', async () => {
+  const link = new URL(root.dataset.nationalUrl!, location.href);
+  link.hash = `${LINK_KEY}=${await encodeSave(data)}`;
+  try {
+    await navigator.clipboard.writeText(link.href);
+    say('Progress link copied. Opening it offers to replace or add to the progress in that browser. It holds your whole save; for very big saves, Export is safer.');
+  } catch {
+    // No clipboard (an old browser, or permission refused): let them copy it by hand.
+    prompt('Copy this progress link:', link.href);
+  }
+});
+
+/** Removes `#p=` from the address (keeping anything else in the fragment). */
+function dropLinkFromUrl() {
+  const rest = new URLSearchParams(location.hash.replace(/^#/, ''));
+  rest.delete(LINK_KEY);
+  const hash = rest.toString();
+  history.replaceState(history.state, '', location.pathname + location.search + (hash ? `#${hash}` : ''));
+}
+
+const offerBox = document.getElementById('link-offer')!;
+/** The save from a progress link, while Replace / Add / Ignore is offered. */
+let offered: SaveData | null = null;
+async function offerLink() {
+  const code = linkCode(location.hash);
+  if (!code) return;
+  try {
+    offered = await decodeSave(code);
+  } catch (err) {
+    offered = null;
+    offerBox.hidden = true;
+    say(`${(err as Error).message} Nothing was changed.`);
+    dropLinkFromUrl();
+    return;
+  }
+  const m = effective(offered);
+  const games = Object.keys(offered.games).length;
+  document.getElementById('offer-text')!.textContent =
+    `This progress link has ${m.seen.length} seen, ${m.caught.length} caught, ${m.shiny.length} shiny and ${offered.favorites.length} favorites` +
+    ` (${games} ${games === 1 ? 'game' : 'games'}). Use it here?`;
+  offerBox.hidden = false;
+  offerBox.querySelector<HTMLButtonElement>('[data-offer="merge"]')!.focus();
+}
+offerBox.addEventListener('click', (e) => {
+  const choice = (e.target as Element).closest<HTMLElement>('[data-offer]')?.dataset.offer;
+  if (!choice || !offered) return;
+  const incoming = offered;
+  offered = null;
+  offerBox.hidden = true;
+  dropLinkFromUrl();
+  if (choice === 'ignore') { say('The progress link was not used.'); return; }
+  clearUndo();
+  commit(choice === 'replace' ? { ...incoming, prefs: data.prefs } : merge(data, incoming));
+  say(choice === 'replace' ? 'Progress replaced from the link.' : 'The link\'s progress was added to yours.');
+  paint();
+});
+offerLink();
+// A link pasted into a tab that already shows a dex only changes the fragment.
+window.addEventListener('hashchange', offerLink);
 
 // Keep tabs in sync: another tab saving progress updates this one.
 window.addEventListener('storage', (e) => {

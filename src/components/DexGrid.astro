@@ -66,7 +66,7 @@ const cardHref = (c: GridCard) => {
   return url(`/pokemon/${c.slug}/${query ? `?${query}` : ''}`);
 };
 ---
-<div class="dex" data-scope={scope} data-total={total} data-game-names={national ? JSON.stringify(gameNames) : undefined}>
+<div class="dex" data-scope={scope} data-total={total} data-national-url={url('/national/')} data-game-names={national ? JSON.stringify(gameNames) : undefined}>
   <header class="intro">
     <div class="intro-text">
       <slot name="before-title" />
@@ -91,6 +91,7 @@ const cardHref = (c: GridCard) => {
       </div>
       <div class="io">
         <button type="button" class="btn" id="export">Export</button>
+        <button type="button" class="btn" id="share">Copy progress link</button>
         <button type="button" class="btn" id="import">Import</button>
         <input type="file" id="import-file" accept="application/json,.json" hidden />
       </div>
@@ -98,6 +99,14 @@ const cardHref = (c: GridCard) => {
   </header>
 
   <p class="notice" id="notice" role="status" hidden></p>
+  <div class="offer" id="link-offer" role="region" aria-labelledby="offer-text" hidden>
+    <p id="offer-text"></p>
+    <div class="offer-actions">
+      <button type="button" class="btn btn-sm" data-offer="replace">Replace mine</button>
+      <button type="button" class="btn btn-sm" data-offer="merge">Add to mine</button>
+      <button type="button" class="btn btn-sm" data-offer="ignore">Ignore</button>
+    </div>
+  </div>
   <div class="undo" id="undo" role="status"><span id="undo-text"></span> <button type="button" class="btn btn-sm" id="undo-btn" hidden>Undo</button></div>
 
   <section class="toolbar" aria-label="Filters">
@@ -193,6 +202,10 @@ const cardHref = (c: GridCard) => {
   .btn-sm { min-height: 30px; padding: 0 12px; font-size: 13px; }
   .undo { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin: 0; padding: 8px 14px; border-radius: var(--radius-inner); background: var(--table-head); color: var(--ink); font-weight: 600; }
   .undo:has(#undo-text:empty) { display: none; }
+  .offer { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--accent); border-radius: var(--radius-inner); background: var(--accent-soft); color: var(--ink); }
+  .offer p { margin: 0; font-weight: 600; }
+  .offer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .io { flex-wrap: wrap; }
   .notice { margin: 0; padding: 10px 14px; border-radius: var(--radius-inner); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 
   .toolbar {
