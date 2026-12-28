@@ -23,6 +23,8 @@ interface PlaceBase {
   event?: string[];
   /** Short note shown in the panel ("Reached by the S.S. Tidal after the Hall of Fame."). */
   note?: string;
+  /** Games (GAMES slugs) this place exists in, when not every game on the map (Aspertia City: Black 2 / White 2). */
+  games?: string[];
   /** Labels for areas whose names don't read well ("Hoenn Safari Zone Nwmach Bike Area" -> "North-west (Mach Bike)"). */
   subNames?: Record<string, string>;
 }
@@ -100,12 +102,18 @@ export function midpoint(points: [number, number][]): [number, number] {
   return points[0];
 }
 
+/** Region words PokeAPI puts in front of area names ("Kanto Route 1 Area"). */
+const REGION_PREFIX = /^(Kanto|Johto|Hoenn|Sinnoh|Unova|Kalos|Alola|Galar|Sevii|Orre) /;
+
+/** Whether a place is on the map for a game (places can be limited to some of a map's games). */
+export const inGame = (p: Place, game: string) => !p.games || p.games.includes(game);
+
 /** The sub-area label of an encounter area inside a place: "Granite Cave B1F" in Granite Cave -> "B1F". */
 export function subArea(place: Place, area: string): string | null {
   if (place.areas.length < 2) return null;
   if (place.subNames?.[area]) return place.subNames[area];
   const words = place.name.split(' ');
-  let rest = area.replace(/^Hoenn /, '');
+  let rest = area.replace(REGION_PREFIX, '');
   for (const w of words) if (rest.startsWith(w + ' ')) rest = rest.slice(w.length + 1); else if (rest === w) rest = '';
   rest = rest.replace(/\bArea$/, '').replace(/1fsmall Room/, '1F small room').replace(/Backsmall Room/, 'Back, small room').trim();
   return rest || null;

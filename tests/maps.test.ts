@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../src/lib/games.ts';
-import { MAPS, mapFor, subArea, midpoint } from '../src/lib/maps/index.ts';
+import { MAPS, mapFor, subArea, midpoint, inGame } from '../src/lib/maps/index.ts';
 import { mapView, unplacedAreas } from '../src/lib/mapdata.ts';
 import { allForms, getVersionGroups } from '../src/lib/data.ts';
 
@@ -14,7 +14,10 @@ test('every encounter area of a mapped game lands on one place, and no place nam
     const ids = map.places.map((p) => p.id);
     assert.equal(new Set(ids).size, ids.length, `${map.slug}: duplicate place ids`);
     const areas = map.places.flatMap((p) => p.areas);
-    assert.equal(new Set(areas).size, areas.length, `${map.slug}: an area is on two places`);
+    for (const g of map.games) {
+      const here = map.places.filter((p) => inGame(p, g)).flatMap((p) => p.areas);
+      assert.equal(new Set(here).size, here.length, `${g}: an area is on two places`);
+    }
     const known = new Set<string>();
     for (const slug of map.games) {
       assert.deepEqual(unplacedAreas(game(slug)), [], `${slug}: areas with no place`);
