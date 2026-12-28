@@ -268,6 +268,21 @@ the design system. Every page board imports `Nav.dc.html`.
     browser tests in `tests/e2e/team.e2e.ts`. Linked from the 404 page;
     the nav link is still to add. Not in global search (its groups are
     data kinds only).
+- **2026-12-28:** 7.2 done: each game's sprites and forms in its dex.
+  - `SPRITE_SET` in `games.ts` maps a game to its sprite key (Black 2 /
+    White 2 use Black / White's, Let's Go uses its own). `spriteIn()`
+    returns `{src, pixel}`; pixel art is Gen 1–5. A dex uses its game's
+    set only when at least 90% of its Pokémon have one (`SPRITE_COVERAGE`),
+    so Gen 1–6 dexes get their own art and the newer games keep the
+    default sprites (their sets are too sparse to look consistent).
+  - Pixel sprites render `pixelated`; 3-D era ones get `.smooth`.
+  - `gameForm()` in `data.ts` picks the form the game actually has: the
+    region's own regional form (Alolan Rattata in Sun / Moon, Galarian in
+    Sword / Shield, Paldean Tauros and Wooper, Hisuian in Legends:
+    Arceus), else the regular form. Caps, Megas, Gigantamax and battle-only
+    forms never count. Card links carry `?form=`.
+  - Unit tests for `spriteIn` and the covers; browser tests for Red / Blue
+    sprites, X / Y smoothing and Alolan Rattata (48 unit, 22 e2e).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

@@ -183,3 +183,21 @@ test('importing on a game page fills only that game', async () => {
   assert.deepEqual(problems, []);
   await close();
 });
+
+test("a game's dex shows its own sprites and its regional forms", async () => {
+  const { page, problems, close } = await open('/games/red-blue/');
+  assert.match(await page.$eval('.poke-card img', (i) => (i as HTMLImageElement).src), /generation-i\/red-blue\//);
+  await page.goto(at('/games/x-y/'), { waitUntil: 'networkidle0' });
+  assert.equal(await page.$eval('.poke-card img', (i) => i.classList.contains('smooth')), true, 'X / Y renders are not pixel art');
+  await page.goto(at('/games/sun-moon/'), { waitUntil: 'networkidle0' });
+  const rattata = await page.$eval('.poke-card[data-id="19"]', (c) => ({
+    href: c.querySelector('.name')!.getAttribute('href'),
+    types: [...c.querySelectorAll('.types > *')].map((t) => t.textContent!.trim()),
+  }));
+  assert.ok(rattata.href!.endsWith('?form=rattata-alola'), rattata.href!);
+  assert.deepEqual(rattata.types, ['Dark', 'Normal']);
+  const pikachu = await page.$eval('.poke-card[data-id="25"] .name', (a) => a.getAttribute('href'));
+  assert.ok(!pikachu!.includes('?form='), 'a cap Pikachu is not a regional form');
+  assert.deepEqual(problems, []);
+  await close();
+});

@@ -17,6 +17,10 @@ export interface GridCard {
   number: string;
   types: string[];
   sprite: string | null;
+  /** Pixel art (scaled without smoothing) or a render. */
+  pixel: boolean;
+  /** A form other than the regular one (a game's regional form), for the link. */
+  formSlug: string | null;
   /** Lower-case text the filter box matches against. */
   search: string;
   tint: string;
@@ -117,12 +121,12 @@ const fmt = (n: number) => n.toLocaleString('en-US');
         {s.cards.map((c) => (
           <li class="poke-card" data-id={c.id} data-group={s.key} data-types={c.types.join(' ')} data-search={c.search}>
             <div class="art" style={`background: ${c.tint}`}>
-              {c.sprite && <img src={c.sprite} alt="" width="96" height="96" loading="lazy" decoding="async" />}
+              {c.sprite && <img src={c.sprite} alt="" width="96" height="96" loading="lazy" decoding="async" class:list={{ smooth: !c.pixel }} />}
               <button type="button" class="fav" data-act="favorite" aria-pressed="false" aria-label={`Favorite ${c.name}`}>★</button>
             </div>
             <div class="body">
               <span class="label num">{c.number}</span>
-              <a class="name" href={url(`/pokemon/${c.slug}/`)}>{c.name}</a>
+              <a class="name" href={url(`/pokemon/${c.slug}/${c.formSlug ? `?form=${c.formSlug}` : ''}`)}>{c.name}</a>
               <span class="types">{c.types.map((t) => <TypeBadge type={t} size="sm" />)}</span>
               <span class="marks">
                 <button type="button" class="mark" data-act="seen" aria-pressed="false" aria-label={`Seen ${c.name}`}>Seen</button>
@@ -417,7 +421,8 @@ const fmt = (n: number) => n.toLocaleString('en-US');
   }
   .poke-card.is-caught { border-color: var(--accent); }
   .art { position: relative; height: 112px; display: flex; align-items: center; justify-content: center; }
-  .art img { image-rendering: pixelated; }
+  .art img { image-rendering: pixelated; object-fit: contain; }
+  .art img.smooth { image-rendering: auto; }
   .fav {
     position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%;
     border: 0; background: rgb(255 255 255 / .7); color: #c9c2b4; font-size: 18px; line-height: 1; cursor: pointer;

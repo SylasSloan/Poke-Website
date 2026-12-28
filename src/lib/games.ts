@@ -131,3 +131,35 @@ export function encounterSections<S extends { id: number; slug: string }>(specie
 
 /** "#001": regional numbers use three digits, like the games. */
 export const regionalNumber = (n: number) => '#' + String(n).padStart(3, '0');
+
+/**
+ * The PokeAPI sprite set (a key of a form's spritesByGen) that shows each
+ * game's own sprites. Black 2 / White 2 reuse Black / White's. Colosseum and
+ * XD have none (3-D models). A dex uses its set only when it covers most of
+ * the dex (see SPRITE_COVERAGE); PokeAPI's later sets are sparse.
+ */
+export const SPRITE_SET: Record<string, string> = {
+  'red-blue': 'red-blue', yellow: 'yellow', 'gold-silver': 'gold', crystal: 'crystal',
+  'ruby-sapphire': 'ruby-sapphire', emerald: 'emerald', 'firered-leafgreen': 'firered-leafgreen',
+  'diamond-pearl': 'diamond-pearl', platinum: 'platinum', 'heartgold-soulsilver': 'heartgold-soulsilver',
+  'black-white': 'black-white', 'black-2-white-2': 'black-white', 'x-y': 'x-y',
+  'omega-ruby-alpha-sapphire': 'omega-ruby-alpha-sapphire', 'ultra-sun-ultra-moon': 'ultra-sun-ultra-moon',
+  'lets-go': 'lets-go-pikachu-lets-go-eevee', 'sword-shield': 'sword-shield',
+  'brilliant-diamond-shining-pearl': 'brilliant-diamond-shining-pearl', 'legends-arceus': 'legends-arceus',
+  'scarlet-violet': 'scarlet-violet', 'legends-za': 'legends-za',
+};
+/** Share of a dex that must have the game's own sprite before the dex uses them. */
+export const SPRITE_COVERAGE = 0.9;
+/** Sets drawn as pixel art (Generations I–V), scaled without smoothing. */
+const PIXEL_GENS = new Set(['1', '2', '3', '4', '5']);
+
+type SpritesByGen = Record<string, Record<string, { normal: string | null; shiny: string | null }>>;
+
+/** A form's sprite in one sprite set, and whether it is pixel art; null if the set has none. */
+export function spriteIn(spritesByGen: SpritesByGen, set: string): { src: string; pixel: boolean } | null {
+  for (const [gen, sets] of Object.entries(spritesByGen)) {
+    const s = sets[set]?.normal;
+    if (s) return { src: s, pixel: PIXEL_GENS.has(gen) };
+  }
+  return null;
+}

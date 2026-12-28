@@ -15,6 +15,7 @@ import type { LearnerPayload, LearnerGame } from './learners-render.ts';
 import { url } from './url.ts';
 import { TYPE_COLOR, isType } from './types.ts';
 import { gameSections, encounterSections, JAPAN_ONLY, type Game } from './games.ts';
+import { gameVersionGroups } from './team.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const cache = new Map<string, unknown>();
@@ -392,18 +393,45 @@ export function evolutionsByItem(item: string): ItemUse[] {
 // ---------------------------------------------------------------- dex grids (national and per game)
 
 let abilityNames: Map<string, string> | undefined;
-/** One trackable card for DexGrid; `number` is the label shown ("#0006" or "#006"). */
-export function gridCard(s: Species, number: string) {
+/**
+ * One trackable card for DexGrid; `number` is the label shown ("#0006" or
+ * "#006"). `form` overrides the species' regular form (a game's regional
+ * form), `sprite` the sprite (a game's own).
+ */
+export function gridCard(s: Species, number: string, form?: Pokemon, sprite?: { src: string; pixel: boolean } | null) {
   abilityNames ??= new Map(getAbilities().map((a) => [a.slug, a.name]));
-  const p = defaultForm(s);
+  const p = form ?? defaultForm(s);
   const first = p.types[0];
   return {
     id: s.id, slug: s.slug, name: s.name, number,
-    types: p.types, sprite: p.sprite,
+    formSlug: p.isDefault ? null : p.slug,
+    types: p.types, sprite: sprite?.src ?? p.sprite,
+    // Default sprites and Gen I–V game sprites are pixel art; later game sprites are renders.
+    pixel: sprite ? sprite.pixel : true,
     // Name, both numbers (without "#" or leading zeros) and abilities.
     search: [s.name, String(s.id), number.replace(/^#0*/, ''), ...p.abilities.map((a) => abilityNames!.get(a.slug) ?? a.slug)].join('|').toLowerCase(),
     tint: isType(first) ? `${TYPE_COLOR[first]}24` : 'var(--table-head)',
   };
+}
+
+/**
+ * The form a game's dex shows for a species: the form native to the game's
+ * region if it has one there (Alolan Rattata in Sun / Moon, Galarian Meowth
+ * in Sword / Shield), else the regular form if that is in the game (has
+ * moves there), else any regional form that is (Legends: Z-A's Alolan and
+ * Hisuian forms). Megas, Gigantamax and battle-only forms never.
+ */
+export function gameForm(s: Species, game: Game): Pokemon {
+  const groups = gameVersionGroups(game.slug);
+  const forms = s.varieties.map((v) => getPokemon(v.pokemon)).filter((f) => !f.isMega && !f.isGmax && !f.isBattleOnly);
+  const inGame = (f: Pokemon) => groups.some((g) => f.learnset[g]);
+  // Pikachu's caps ("alola-cap") are costumes, not regional forms.
+  const regional = forms.filter((f) => !f.isDefault && f.isRegional && !(f.formSlug ?? '').endsWith('-cap') && inGame(f));
+  const native = regional.find((f) => (f.formSlug ?? '').startsWith(game.region.toLowerCase()));
+  if (native) return native;
+  const regular = forms.find((f) => f.isDefault) ?? defaultForm(s);
+  if (inGame(regular)) return regular;
+  return regional[0] ?? regular;
 }
 
 let encounterCache: Map<string, Map<string, Set<string>>> | undefined;

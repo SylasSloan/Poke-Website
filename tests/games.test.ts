@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { GAMES, DEX_TITLE, gameSections, encounterSections, regionalNumber, JAPAN_ONLY } from '../src/lib/games.ts';
+import { GAMES, DEX_TITLE, gameSections, encounterSections, regionalNumber, JAPAN_ONLY, SPRITE_SET, spriteIn } from '../src/lib/games.ts';
 
 const read = (f: string) => JSON.parse(fs.readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf-8'));
 const species: { id: number; slug: string; dexNumbers: Record<string, number> }[] = read('species.json');
@@ -97,4 +97,15 @@ test('Colosseum and XD list Shadow Pokémon, then everything else, in national o
     const nums = s.entries.map((e) => e.number);
     assert.deepEqual(nums, [...nums].sort((a, b) => a - b), s.title);
   }
+});
+
+test('spriteIn finds a set and says whether it is pixel art', () => {
+  const sprites = {
+    '1': { 'red-blue': { normal: 'rb.png', shiny: null } },
+    '6': { 'x-y': { normal: 'xy.png', shiny: 'xy-s.png' } },
+  };
+  assert.deepEqual(spriteIn(sprites, 'red-blue'), { src: 'rb.png', pixel: true });
+  assert.deepEqual(spriteIn(sprites, 'x-y'), { src: 'xy.png', pixel: false });
+  assert.equal(spriteIn(sprites, 'emerald'), null);
+  for (const g of GAMES) if (SPRITE_SET[g.slug]) assert.ok(typeof SPRITE_SET[g.slug] === 'string', g.slug);
 });
