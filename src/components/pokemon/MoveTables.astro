@@ -106,7 +106,7 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
     min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--radius-pill); cursor: pointer;
     font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: transparent;
   }
-  .game-tabs :global([aria-selected='true']) { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(29, 36, 51, 0.14); }
+  .game-tabs :global([aria-selected='true']) { background: var(--raised); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / .14); }
   .hint { font-size: 13px; }
   .key { margin: 0; font-size: 13px; color: var(--muted); }
 
@@ -123,7 +123,7 @@ const json = JSON.stringify(payload).replace(/</g, '\\u003c');
   }
   .moves :global(.mv-table td) { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); }
   .moves :global(.mv-table tbody tr:last-child td) { border-bottom: 0; }
-  .moves :global(.mv-table tbody tr:hover td) { background: #fbf9f5; }
+  .moves :global(.mv-table tbody tr:hover td) { background: var(--row-hover); }
   .moves :global(.mv-table .n) { text-align: right; font-variant-numeric: tabular-nums; }
   .moves :global(.mv-table .c) { text-align: center; }
   .moves :global(.mv-table td.first) { width: 56px; color: var(--muted); font-weight: 600; white-space: nowrap; }

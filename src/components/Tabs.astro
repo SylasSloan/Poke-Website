@@ -33,7 +33,7 @@ const panels = await Promise.all(
     min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--radius-pill); cursor: pointer;
     font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: transparent;
   }
-  .segmented [aria-selected='true'] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(29, 36, 51, 0.14); }
+  .segmented [aria-selected='true'] { background: var(--raised); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / .14); }
   .underline { gap: 2px; border-bottom: 1px solid var(--line); }
   .underline [role='tab'] {
     min-height: 44px; padding: 0 14px; border: 0; background: transparent; cursor: pointer;

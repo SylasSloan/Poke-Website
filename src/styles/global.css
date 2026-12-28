@@ -16,7 +16,18 @@
   --accent-soft: #fbe9e7;
   --table-head: #f3f0e9;
   --tab-track: #ebe6db;
+  --raised: #ffffff;        /* the selected segment on a tab track */
   --star: #f5b301;
+  --star-off: #c9c2b4;      /* an unset favourite star */
+  --star-soft: #fff7dc;     /* a set favourite / shiny toggle */
+  --star-ink: #8a6500;
+  --row-hover: #fbf9f5;     /* table row hover, open <summary> hover */
+  --col-sorted: #faf7f1;    /* the sorted column of a data table */
+  --chart-cell: #f8f6f1;    /* a 1x cell in the type chart */
+  --glass: rgb(255 255 255 / .85);      /* buttons floating on artwork */
+  --glass-soft: rgb(255 255 255 / .7);
+  --hl-ring: rgb(29 36 51 / .25);
+  --shadow-rgb: 29 36 51;   /* rgb(var(--shadow-rgb) / a) */
 
   /* Damage multipliers (type chart, type defenses) */
   --dmg-4: #b3261e;
@@ -24,6 +35,9 @@
   --dmg-half: #cfe8d3;
   --dmg-quarter: #2f7d3f;
   --dmg-0: #1d2433;
+  --dmg-0-ink: #ffffff;     /* text on 0x */
+  --dmg-on: #ffffff;        /* text on 4x and 1/4x */
+  color-scheme: light;
 
   /* Stat bars */
   --stat-low: #d6453d;
@@ -41,6 +55,47 @@
   --radius-inner: 12px;
   --radius-pill: 999px;
   --page-width: 1184px;
+}
+
+/* Dark theme. The inline script in Base.astro sets data-theme on <html> before
+   first paint: the stored choice (localStorage "pokedex.theme"), else the
+   system setting. Type badges keep their classic colours in both themes.
+   Contrast (WCAG) on surface #1b1f26: ink 13.9, ink-soft 10.8, muted 7.1,
+   accent-ink 7.5; see design/PLAN.md for the rest. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #121519;
+  --surface: #1b1f26;
+  --ink: #ecebe7;
+  --ink-soft: #cdd1d8;
+  --muted: #a3abb8;
+  --line: #343a46;
+  --line-soft: #2a2f39;
+  --accent: #e5534b;
+  --accent-ink: #ff8f85;
+  --accent-ink-hover: #ffb8b0;
+  --accent-soft: #3d2221;
+  --table-head: #252a33;
+  --tab-track: #2b313c;
+  --raised: #3b4250;
+  --star-off: #5d6573;
+  --star-soft: #3a3115;
+  --star-ink: #f7c948;
+  --row-hover: #22262e;
+  --col-sorted: #1f232a;
+  --chart-cell: #242932;
+  --glass: rgb(27 31 38 / .85);
+  --glass-soft: rgb(27 31 38 / .7);
+  --hl-ring: rgb(236 235 231 / .35);
+  --shadow-rgb: 0 0 0;
+
+  /* 2x and 1/2x go dark with light text; 0x flips to the light ink. */
+  --dmg-4: #c8372d;
+  --dmg-2: #7a4120;
+  --dmg-half: #24502f;
+  --dmg-quarter: #2f7d3f;
+  --dmg-0: #ecebe7;
+  --dmg-0-ink: #121519;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -118,7 +173,7 @@ a:hover { color: var(--accent-ink-hover); text-decoration: underline; }
   min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: transparent; white-space: nowrap;
 }
-.seg-filter [aria-pressed='true'] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(29, 36, 51, 0.14); }
+.seg-filter [aria-pressed='true'] { background: var(--raised); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / .14); }
 .count-note { margin-left: auto; align-self: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .crumbs { font-size: 14px; color: var(--muted); }
 .crumbs a { font-weight: 600; }
