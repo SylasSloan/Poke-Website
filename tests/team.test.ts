@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   TEAM_SIZE, ALL_GAMES, cleanTeam, parseTeamQuery, serializeTeam, parseSavedTeam,
-  weaknesses, teamDefense, coverage, listText, gameVersionGroups, formsInGame,
+  weaknesses, teamDefense, coverage, listText, gameVersionGroups, formsInGame, eraTypes, eraChart, typesIn,
 } from '../src/lib/team.ts';
 import { TYPES } from '../src/lib/types.ts';
 import { GAMES } from '../src/lib/games.ts';
@@ -102,4 +102,32 @@ test('formsInGame keeps forms that have moves in the game', () => {
   assert.deepEqual(formsInGame(forms(['growlithe', 'growlithe-hisui']), ['legends-arceus']), [false, true]);
   // A regular form with no data for a game stays when no other form has any.
   assert.deepEqual(formsInGame([{ isDefault: true, groups: [] }], ['legends-za']), [true]);
+});
+
+test('older games use their own type chart', () => {
+  assert.equal(eraTypes(TYPES, 1).length, 15);
+  assert.ok(!eraTypes(TYPES, 3).includes('fairy') && eraTypes(TYPES, 3).includes('steel'));
+  assert.equal(eraTypes(TYPES, 9).length, 18);
+  const g1 = eraChart(chart, 1), g4 = eraChart(chart, 4);
+  assert.equal(g1.ghost.psychic, 0);
+  assert.equal(g1.bug.poison, 2);
+  assert.equal(g1.poison.bug, 2);
+  assert.equal(g1.ice.fire, 1);
+  assert.equal(g4.ghost.psychic, 2);
+  assert.equal(g4.dark.steel, 0.5);
+  assert.equal(chart.dark.steel ?? 1, 1); // today's chart is untouched
+  assert.equal(eraChart(chart, 6), chart);
+  // Gen 1 Gengar (Ghost / Poison) is weak to Bug there, not today.
+  const w = (c: typeof chart, gen: number) => weaknesses(c, eraTypes(TYPES, gen), ['ghost', 'poison']);
+  assert.ok(w(g1, 1).x2.includes('bug'));
+  assert.ok(!w(chart, 9).x2.includes('bug'));
+});
+
+test('typesIn picks the types a form had in a generation', () => {
+  const past = [{ generation: 5, types: ['normal'] }];
+  assert.deepEqual(typesIn(['fairy'], past, 1), ['normal']);
+  assert.deepEqual(typesIn(['fairy'], past, 5), ['normal']);
+  assert.deepEqual(typesIn(['fairy'], past, 6), ['fairy']);
+  assert.deepEqual(typesIn(['electric', 'steel'], [{ generation: 1, types: ['electric'] }], 2), ['electric', 'steel']);
+  assert.deepEqual(typesIn(['grass'], undefined, 1), ['grass']);
 });

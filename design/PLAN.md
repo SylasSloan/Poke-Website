@@ -259,7 +259,7 @@ the design system. Every page board imports `Nav.dc.html`.
   - Each member: sprite, types, 4× / 2× weaknesses, immunities, link,
     remove. Team defence table (18 attacking types × members, weak /
     resist counts; rows with 3+ weak and no resist are flagged) and STAB
-    offence coverage with gaps. Uses today's type chart for every game.
+    offence coverage with gaps. (Older type charts added later, see below.)
   - One embedded JSON row per form (1,317 rows; the page is 79 KB, 25 KB
     gzipped). Saved in its own key, `pokedex.team` (not in `pokedex.v2`
     prefs, so the 7.1 storage change doesn't touch it), and in the
@@ -355,6 +355,14 @@ the design system. Every page board imports `Nav.dc.html`.
   - Layout on load (Edge, 1280 px): items ~0.23 s (was ~0.4 s), moves
     ~0.19 s, stats ~0.24 s. Fixed table layout on items / moves didn't
     help further, so they keep auto layout.
+- **2026-12-28:** Team builder: older type charts. A game's generation
+  picks the chart: Gen 1 (no Dark / Steel / Fairy; Ghost 0× on Psychic,
+  Bug and Poison 2× on each other, Bug 1× on Ghost, Ice 1× on Fire) or
+  Gen 2–5 (no Fairy; Steel resists Ghost and Dark). Members show the types
+  they had then, from PokeAPI's `pastTypes` (Clefairy Normal to Gen 5,
+  Magnemite pure Electric in Gen 1). A note above the defence table says
+  which chart is in use. `eraTypes`, `eraChart`, `typesIn` in `team.ts`,
+  2 unit tests, 1 browser test; the Red / Blue test now expects 15 types.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

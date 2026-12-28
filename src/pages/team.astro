@@ -32,18 +32,21 @@ GAMES.forEach((game, i) => {
 });
 
 const typeIndex = new Map<string, number>(TYPES.map((t, i) => [t, i]));
-// [form slug, name, type indexes, sprite id (0 = none), national number, game mask, species slug (0 = same as form slug), 1 = not the regular form]
+// [form slug, name, type indexes, sprite id (0 = none), national number, game mask, species slug (0 = same as form slug),
+//  1 = not the regular form (else 0, only when past types follow), past types: [[last generation, type indexes], ...]]
 const mons = allForms().filter(isListedForm).map((e) => {
-  const row: (string | number | number[])[] = [
+  const row: (string | number | number[] | (number | number[])[][])[] = [
     e.form.slug, e.name, e.form.types.map((t) => typeIndex.get(t) ?? 0), e.form.sprite ? e.form.id : 0,
     e.species.id, masks.get(e.form.slug) ?? 0, e.species.slug === e.form.slug ? 0 : e.species.slug,
   ];
-  if (!e.form.isDefault) row.push(1);
+  const past = (e.form.pastTypes ?? []).map((p) => [p.generation, p.types.map((t) => typeIndex.get(t) ?? 0)]);
+  if (!e.form.isDefault || past.length) row.push(e.form.isDefault ? 0 : 1);
+  if (past.length) row.push(past);
   return row;
 });
 const chart = typeChart();
 const payload = JSON.stringify({
-  games: GAMES.map((g) => [g.slug, g.name]),
+  games: GAMES.map((g) => [g.slug, g.name, g.generation]),
   chart: TYPES.map((atk) => TYPES.map((def) => chart[atk]?.[def] ?? 1)),
   mons,
 }).replace(/</g, '\\u003c');
@@ -85,6 +88,7 @@ const payload = JSON.stringify({
 
     <Card class="team-defence">
       <h2 id="defence">Team defence</h2>
+      <p class="muted team-flat team-era" data-era hidden></p>
       <p class="muted team-flat" data-defence-note>Add a Pokémon to see how much damage each attacking type does to your team.</p>
       <div class="team-frame" data-defence-frame hidden>
         <table class="team-table" aria-labelledby="defence">
@@ -118,23 +122,28 @@ const payload = JSON.stringify({
   import { multLabel } from '../lib/pokemon';
   import {
     TEAM_SIZE, TEAM_KEY, ALL_GAMES, parseTeamQuery, serializeTeam, parseSavedTeam,
-    weaknesses, teamDefense, coverage, listText, type TeamState,
+    weaknesses, teamDefense, coverage, listText, eraTypes, eraChart, typesIn, type TeamState,
   } from '../lib/team';
 
-  type Row = [slug: string, name: string, types: number[], sprite: number, dex: number, mask: number, species: string | 0, form?: 1];
-  interface Payload { games: [string, string][]; chart: number[][]; mons: Row[] }
-  interface Mon { slug: string; name: string; types: TypeSlug[]; sprite: number; dex: number; mask: number; href: string; search: string }
+  type Row = [slug: string, name: string, types: number[], sprite: number, dex: number, mask: number, species: string | 0, form?: 0 | 1, past?: [number, number[]][]];
+  interface Payload { games: [string, string, number][]; chart: number[][]; mons: Row[] }
+  interface Mon {
+    slug: string; name: string; now: TypeSlug[]; past: { generation: number; types: TypeSlug[] }[];
+    sprite: number; dex: number; mask: number; href: string; search: string;
+  }
 
   const data: Payload = JSON.parse(document.getElementById('team-data')!.textContent!);
-  const chart: Record<string, Record<string, number>> = Object.fromEntries(
+  const today: Record<string, Record<string, number>> = Object.fromEntries(
     TYPES.map((atk, i) => [atk, Object.fromEntries(TYPES.map((def, j) => [def, data.chart[i][j]]))]));
   const gameIndex = new Map(data.games.map(([slug], i) => [slug, i]));
-  const gameName = new Map(data.games);
+  const gameName = new Map(data.games.map(([slug, name]) => [slug, name]));
+  const gameGen = new Map(data.games.map(([slug, , gen]) => [slug, gen]));
   const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
-  const mons: Mon[] = data.mons.map(([slug, name, types, sprite, dex, mask, species, form]) => {
+  const mons: Mon[] = data.mons.map(([slug, name, types, sprite, dex, mask, species, form, past]) => {
     const sp = species || slug;
     return {
-      slug, name, types: types.map((t) => TYPES[t]), sprite, dex, mask,
+      slug, name, now: types.map((t) => TYPES[t]), sprite, dex, mask,
+      past: (past ?? []).map(([generation, ts]) => ({ generation, types: ts.map((t) => TYPES[t]) })),
       href: url(form ? `/pokemon/${sp}/?form=${slug}` : `/pokemon/${sp}/`),
       search: name.toLowerCase(),
     };
@@ -163,6 +172,15 @@ const payload = JSON.stringify({
     history.replaceState(null, '', location.pathname + serializeTeam(state) + location.hash);
   }
 
+  // The chart, types and each Pokémon's types as the chosen game had them
+  // (Gen 1 has no Dark / Steel / Fairy, Clefairy was Normal until Gen 5...).
+  const gen = () => gameGen.get(state.game) ?? 99;
+  let era = { gen: -1, types: [...TYPES] as string[], chart: today };
+  const now = () => {
+    if (era.gen !== gen()) era = { gen: gen(), types: eraTypes(TYPES, gen()), chart: eraChart(today, gen()) };
+    return era;
+  };
+  const typesOf = (m: Mon) => typesIn(m.now, m.past, gen()) as TypeSlug[];
   const inGame = (m: Mon, game = state.game) => game === ALL_GAMES || ((m.mask >> gameIndex.get(game)!) & 1) === 1;
   const num = (n: number) => '#' + String(n).padStart(4, '0');
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -181,7 +199,7 @@ const payload = JSON.stringify({
     const team = state.team.map((s) => bySlug.get(s)!);
     const game = gameName.get(state.game);
     list.innerHTML = team.map((m, i) => {
-      const w = weaknesses(chart, TYPES, m.types);
+      const w = weaknesses(now().chart, now().types, typesOf(m));
       const line = (label: string, ts: string[]) => ts.length
         ? `<div class="wk"><span class="wk-label">${label}</span><span class="wk-types">${ts.map((t) => abbr(t as TypeSlug)).join('')}</span></div>` : '';
       return `<li class="member">
@@ -190,7 +208,7 @@ const payload = JSON.stringify({
           <div class="m-id">
             <span class="m-num num">${num(m.dex)}</span>
             <a class="m-name" href="${esc(m.href)}">${esc(m.name)}</a>
-            <span class="m-types">${m.types.map((t) => badge(t, 'sm')).join('')}</span>
+            <span class="m-types">${typesOf(m).map((t) => badge(t, 'sm')).join('')}</span>
           </div>
           <button type="button" class="m-remove" data-remove="${i}" aria-label="Remove ${esc(m.name)}">×</button>
         </div>
@@ -212,7 +230,7 @@ const payload = JSON.stringify({
       note.textContent = 'Add a Pokémon to see how much damage each attacking type does to your team.';
       return;
     }
-    const rows = teamDefense(chart, TYPES, team.map((m) => m.types));
+    const rows = teamDefense(now().chart, now().types, team.map(typesOf));
     const holes = rows.filter((r) => r.danger).map((r) => typeName(r.type));
     note.textContent = holes.length
       ? `Weak spot${holes.length > 1 ? 's' : ''}: ${listText(holes)}. Three or more members are weak and none resist.`
@@ -242,11 +260,11 @@ const payload = JSON.stringify({
       root.innerHTML = '<p class="muted team-flat">Add a Pokémon to see its coverage.</p>';
       return;
     }
-    const { hits, gaps } = coverage(chart, TYPES, team.map((m) => m.types));
-    const covered = TYPES.filter((t) => hits[t].length);
+    const { hits, gaps } = coverage(now().chart, now().types, team.map(typesOf));
+    const covered = now().types.filter((t) => hits[t].length);
     root.innerHTML = `
-      <h3 class="cov-h">Super-effective against <span class="cov-n num">${covered.length} of ${TYPES.length}</span></h3>
-      ${covered.length ? `<ul class="cov-list" data-covered>${covered.map((d) => `<li data-type="${d}">${badge(d, 'sm')}<span class="cov-by">with ${hits[d].map((a) => abbr(a as TypeSlug)).join('')}</span></li>`).join('')}</ul>`
+      <h3 class="cov-h">Super-effective against <span class="cov-n num">${covered.length} of ${now().types.length}</span></h3>
+      ${covered.length ? `<ul class="cov-list" data-covered>${covered.map((d) => `<li data-type="${d}">${badge(d as TypeSlug, 'sm')}<span class="cov-by">with ${hits[d].map((a) => abbr(a as TypeSlug)).join('')}</span></li>`).join('')}</ul>`
         : '<p class="muted team-flat">Nothing yet.</p>'}
       <h3 class="cov-h">Gaps <span class="cov-n num">${gaps.length}</span></h3>
       ${gaps.length ? `<ul class="cov-gaps" data-gaps>${gaps.map((d) => `<li data-type="${d}">${badge(d as TypeSlug, 'sm')}</li>`).join('')}</ul>`
@@ -255,6 +273,13 @@ const payload = JSON.stringify({
 
   function render() {
     gameSelect.value = state.game;
+    // Say when an older type chart (and older types) is in use.
+    const era = $<HTMLElement>('[data-era]');
+    const g = gen();
+    era.hidden = g >= 6;
+    era.textContent = g <= 1
+      ? 'Generation I type chart: no Dark, Steel or Fairy types; Ghost doesn’t affect Psychic; Bug and Poison are super effective on each other. Pokémon show the types they had then.'
+      : g <= 5 ? 'Generation II–V type chart: no Fairy type, and Steel also resists Ghost and Dark. Pokémon show the types they had then.' : '';
     renderMembers();
     renderDefence();
     renderCoverage();
@@ -305,7 +330,7 @@ const payload = JSON.stringify({
       box.innerHTML = options.length
         ? options.map((m, i) => `<div class="opt" id="team-opt-${i}" role="option" aria-selected="false" data-i="${i}">
             ${sprite(m, 40)}<span class="opt-num num">${num(m.dex)}</span><span class="opt-name">${esc(m.name)}</span>
-            <span class="opt-types">${m.types.map((t) => abbr(t)).join('')}</span></div>`).join('')
+            <span class="opt-types">${typesOf(m).map((t) => abbr(t)).join('')}</span></div>`).join('')
         : `<div class="opt-empty">No Pokémon match “${esc(q)}”${where}.</div>`;
     }
     box.hidden = false;
@@ -408,6 +433,7 @@ const payload = JSON.stringify({
     font-weight: 700; background: var(--badge-bg, var(--table-head)); color: var(--badge-ink, var(--ink)); white-space: nowrap;
     padding: 5px 14px; font-size: 14px; line-height: 1.2;
   }
+  .team-page .team-era { font-size: 13px; margin-bottom: var(--s2); }
   .team-page .tb.sm { padding: 3px 10px; font-size: 12px; }
   .team-page .tb.abbr { width: 38px; padding: 3px 0; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; }
 

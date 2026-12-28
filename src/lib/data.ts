@@ -62,6 +62,8 @@ export interface Pokemon {
   isRegional: boolean;
   isBattleOnly: boolean;
   types: string[];
+  /** Types it had before: each entry holds up to and including that generation (Clefairy: Normal to Gen 5). */
+  pastTypes?: { generation: number; types: string[] }[];
   abilities: { slug: string; hidden: boolean }[];
   stats: Record<'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe', number>;
   evYield: Partial<Record<'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe', number>>;

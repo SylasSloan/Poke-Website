@@ -50,18 +50,20 @@ test('pick a game, add Pokémon by keyboard, read the tables; reload and links k
   // Defence table: Rock 4× / 1× / 1×; Electric weak 2 (Charizard, Blastoise), resist 0.
   const head = await texts(page, '[data-defence-head] th');
   assert.deepEqual(head.slice(1, 4), ['Charizard', 'Blastoise', 'Venusaur']);
-  assert.equal(await page.$$eval('[data-defence-body] tr', (r) => r.length), 18);
+  // Red / Blue use the Gen 1 chart: no Dark, Steel or Fairy rows.
+  assert.equal(await page.$$eval('[data-defence-body] tr', (r) => r.length), 15);
   assert.deepEqual(await defenceRow(page, 'rock'), ['4Charizard: 4× damage', 'Blastoise: normal damage', 'Venusaur: normal damage', '1', '0']);
   const electric = await defenceRow(page, 'electric');
   assert.deepEqual(electric.slice(3), ['2', '1']); // Venusaur resists
   assert.equal(await page.$$eval('[data-defence-body] tr.danger', (r) => r.length), 0);
 
-  // Coverage from Fire, Flying, Water, Grass, Poison: Grass is covered, Dragon is a gap.
+  // Coverage from Fire, Flying, Water, Grass, Poison (Gen 1 chart): Grass is
+  // covered, and Bug (Poison was 2× on Bug then); Dragon is a gap.
   const covered = await page.$$eval('[data-covered] li', (lis) => lis.map((l) => (l as HTMLElement).dataset.type));
   const gaps = await page.$$eval('[data-gaps] li', (lis) => lis.map((l) => (l as HTMLElement).dataset.type));
-  assert.ok(covered.includes('grass') && covered.includes('fairy'), covered.join());
+  assert.ok(covered.includes('grass') && covered.includes('bug'), covered.join());
   assert.ok(gaps.includes('dragon') && gaps.includes('normal'), gaps.join());
-  assert.equal(covered.length + gaps.length, 18);
+  assert.equal(covered.length + gaps.length, 15);
 
   // The address holds the team; a reload keeps it.
   assert.ok(page.url().endsWith('/team/?game=red-blue&team=charizard,blastoise,venusaur'), page.url());
@@ -110,6 +112,26 @@ test('team builder fits a phone without sideways scrolling', async () => {
   await page.keyboard.type('mew');
   await page.waitForSelector('#team-options:not([hidden]) .opt-empty');
   assert.match(await page.$eval('#team-options', (b) => b.textContent!), /team is full/);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test('an older game uses its own type chart and the types Pokémon had then', async () => {
+  const { page, problems, close } = await open('/team/?game=red-blue&team=clefairy,gengar');
+  await ready(page);
+  assert.match(await page.$eval('[data-era]', (p) => p.textContent!), /Generation I type chart/);
+  assert.deepEqual(await texts(page, '[data-members] .m-types > *'), ['Normal', 'Ghost', 'Poison']);
+  const rows = await page.$$eval('[data-defence-body] tr', (trs) => trs.map((t) => (t as HTMLElement).dataset.type));
+  assert.equal(rows.length, 15);
+  assert.ok(!rows.includes('fairy') && !rows.includes('steel') && !rows.includes('dark'));
+  // Gen 1: Bug is 2× on Gengar (Bug → Poison 2×, Bug → Ghost 1×).
+  assert.equal((await defenceRow(page, 'bug'))[1], 'Gengar: 2× damage'.replace(/^/, '2'));
+
+  // Today's chart in Scarlet / Violet: Clefairy is Fairy again.
+  await page.select('#team-game', 'scarlet-violet');
+  assert.equal(await page.$eval('[data-era]', (p) => (p as HTMLElement).hidden), true);
+  assert.equal((await texts(page, '[data-members] .m-types > *'))[0], 'Fairy');
+  assert.equal((await page.$$('[data-defence-body] tr')).length, 18);
   assert.deepEqual(problems, []);
   await close();
 });

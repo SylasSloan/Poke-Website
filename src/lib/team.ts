@@ -165,3 +165,39 @@ export function formsInGame(forms: { isDefault: boolean; groups: readonly string
   const otherHas = forms.some((f, i) => !f.isDefault && has[i]);
   return forms.map((f, i) => has[i] || (f.isDefault && !otherHas));
 }
+
+/**
+ * The type chart a generation's games use. PokeAPI's chart (data/types.json)
+ * is today's; older games differ:
+ * - Gen 1: no Dark, Steel or Fairy. Ghost doesn't affect Psychic (a bug: it
+ *   was meant to be 2×), Bug and Poison are 2× on each other, Bug is 1× on
+ *   Ghost and Ice is 1× on Fire.
+ * - Gen 2–5: no Fairy, and Steel also resists Ghost and Dark.
+ * Gen 6 on is today's chart.
+ */
+export function eraTypes(order: readonly string[], gen: number): string[] {
+  const gone = gen <= 1 ? ['dark', 'steel', 'fairy'] : gen <= 5 ? ['fairy'] : [];
+  return order.filter((t) => !gone.includes(t));
+}
+
+export function eraChart(chart: TypeChart, gen: number): TypeChart {
+  if (gen >= 6) return chart;
+  const out: TypeChart = Object.fromEntries(Object.entries(chart).map(([atk, row]) => [atk, { ...row }]));
+  const set = (atk: string, def: string, mult: number) => { (out[atk] ??= {})[def] = mult; };
+  set('ghost', 'steel', 0.5);
+  set('dark', 'steel', 0.5);
+  if (gen <= 1) {
+    set('ghost', 'psychic', 0);
+    set('bug', 'poison', 2);
+    set('poison', 'bug', 2);
+    set('bug', 'ghost', 1);
+    set('ice', 'fire', 1);
+  }
+  return out;
+}
+
+/** A form's types in a generation: PokeAPI's pastTypes list the types up to (and including) a generation. */
+export function typesIn(types: string[], past: { generation: number; types: string[] }[] | undefined, gen: number): string[] {
+  const hit = [...(past ?? [])].sort((a, b) => a.generation - b.generation).find((p) => gen <= p.generation);
+  return hit ? hit.types : types;
+}
