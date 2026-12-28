@@ -230,6 +230,25 @@ the design system. Every page board imports `Nav.dc.html`.
     Git Bash set `MSYS_NO_PATHCONV=1` or the base path gets mangled.
   - CI runs them after the build, in the runner's Chrome; a failure stops
     the deploy.
+- **2026-12-28:** 7.6 team builder (`/team/`).
+  - Pick a game (or All Pokémon), then up to six from a search-as-you-type
+    picker (name or number; arrows / Enter / Escape). Forms included,
+    Gigantamax skipped. A form is in a game when it has moves in that
+    game's version groups (DLC under its base game); the regular form
+    always counts unless only another form does (Hisuian Growlithe in
+    Legends: Arceus). Members not in a newly picked game stay, marked.
+  - Each member: sprite, types, 4× / 2× weaknesses, immunities, link,
+    remove. Team defence table (18 attacking types × members, weak /
+    resist counts; rows with 3+ weak and no resist are flagged) and STAB
+    offence coverage with gaps. Uses today's type chart for every game.
+  - One embedded JSON row per form (1,317 rows; the page is 79 KB, 25 KB
+    gzipped). Saved in its own key, `pokedex.team` (not in `pokedex.v2`
+    prefs, so the 7.1 storage change doesn't touch it), and in the
+    address as `?game=&team=`; the address wins. "Copy link" copies it.
+  - Logic in `src/lib/team.ts` (unit tests in `tests/team.test.ts`);
+    browser tests in `tests/e2e/team.e2e.ts`. Linked from the 404 page;
+    the nav link is still to add. Not in global search (its groups are
+    data kinds only).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
