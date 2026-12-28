@@ -476,7 +476,7 @@ export function gameDex(game: Game) {
 }
 
 let noEncounterGames: string[] | undefined;
-/** Main-series games PokeAPI has no location data for at all (BDSP, Legends, SV...), oldest first. */
+/** Main-series games with no location data at all (from PokeAPI, PokemonDB or Serebii), oldest first. */
 export function gamesWithoutEncounters(): string[] {
   if (!noEncounterGames) {
     const seen = new Set<string>();

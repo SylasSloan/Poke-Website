@@ -50,8 +50,26 @@ test('regional forms have their own locations; story stages stay apart', async (
   assert.ok(labels.some((l) => l.includes('Sun · Moon')), labels.join(' | '));
 
   await page.goto(at('/pokemon/scizor/'), { waitUntil: 'networkidle0' });
-  const rows = await page.$$eval('details[open] tbody tr', (trs) => trs.map((t) => t.textContent!));
+  // Any table: Scarlet / Violet and Z-A (opened first) now come before Sword / Shield.
+  const rows = await page.$$eval('[data-form-panel="scizor"] details tbody tr', (trs) => trs.map((t) => t.textContent!));
   assert.ok(rows.some((r) => r.includes('before the Hall of Fame')) && rows.some((r) => r.includes('after the Hall of Fame')));
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test('Scarlet / Violet locations come from PokemonDB and say so', async () => {
+  const { page, problems, close } = await open('/pokemon/sprigatito/');
+  const block = await page.$$eval('[data-form-panel="sprigatito"] details', (ds) => ds.map((d) => ({
+    label: d.querySelector('summary span')!.textContent!,
+    rows: [...d.querySelectorAll('tbody tr')].map((t) => t.textContent!),
+    credit: d.querySelector('.credit a')?.getAttribute('href') ?? '',
+  })).find((b) => b.label === 'Scarlet · Violet'));
+  assert.ok(block, 'no Scarlet · Violet table');
+  assert.ok(block.rows.some((r) => r.includes('Cabo Poco') && r.includes('Gift')), block.rows.join(' | '));
+  assert.equal(block.credit, 'https://pokemondb.net/');
+  // The "no location data" note no longer names Scarlet / Violet.
+  const notes = await texts(page, '[data-form-panel="sprigatito"] .gap');
+  assert.ok(!notes.some((n) => n.includes('Scarlet')), notes.join(' | '));
   assert.deepEqual(problems, []);
   await close();
 });

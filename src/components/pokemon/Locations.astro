@@ -1,10 +1,12 @@
 ---
 // Where to find a form in each game, newest first. Raw encounters are merged
 // into one row per area and method (summarizeEncounters). Versions of one
-// game that share every row ("Red" and "Blue") share one table.
+// game that share every row ("Red" and "Blue") share one table. Rows PokeAPI
+// lacks (BDSP, Legends, Scarlet / Violet, Z-A) come from PokemonDB or Serebii
+// (pipeline/extra_locations.py); each table credits them.
 import type { Pokemon } from '../../lib/data';
 import { getVersionGroups, gamesWithoutEncounters } from '../../lib/data';
-import { summarizeEncounters, versionNames, type EncounterRow } from '../../lib/pokemon';
+import { summarizeEncounters, versionNames, sourcesOf, LOCATION_SOURCES, type EncounterRow } from '../../lib/pokemon';
 
 interface Props { form: Pokemon; displayName: string }
 const { form, displayName } = Astro.props;
@@ -13,7 +15,7 @@ const vname = versionNames(groups);
 const missing = gamesWithoutEncounters();
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs.at(-1)}`;
 
-interface Block { label: string; versions: string[]; rows: EncounterRow[] }
+interface Block { label: string; versions: string[]; rows: EncounterRow[]; sources: string[] }
 const blocks: Block[] = [];
 for (const g of [...groups].sort((a, b) => b.order - a.order)) {
   const per = g.versions
@@ -28,12 +30,12 @@ for (const g of [...groups].sort((a, b) => b.order - a.order)) {
     else merged.push({ versions: [p.v], rows: p.rows, key });
   }
   for (const m of merged) {
-    blocks.push({ label: m.versions.map((v) => vname.get(v) ?? v).join(' · '), versions: m.versions, rows: m.rows });
+    blocks.push({ label: m.versions.map((v) => vname.get(v) ?? v).join(' · '), versions: m.versions, rows: m.rows, sources: sourcesOf(m.rows) });
   }
 }
 ---
 {blocks.length === 0
-  ? <p class="muted none">PokeAPI records no encounters for {displayName}. It may only be obtained by evolving, breeding, trading or an in-battle change{missing.length > 0 && ', or only in games without location data'}.</p>
+  ? <p class="muted none">No encounters are recorded for {displayName}. It may only be obtained by evolving, breeding, trading or an in-battle change{missing.length > 0 && ', or only in games without location data'}.</p>
   : (
     <div class="games">
       {blocks.map((b, i) => (
@@ -52,15 +54,24 @@ for (const g of [...groups].sort((a, b) => b.order - a.order)) {
               </tbody>
             </table>
           </div>
+          {b.sources.length > 0 && (
+            <p class="muted credit">
+              {b.rows.some((r) => !r.source) ? 'Some locations' : 'Locations'} for {b.label} from{' '}
+              {b.sources.map((src, j) => (
+                <>{j > 0 && ' and '}<a href={LOCATION_SOURCES[src].url} rel="noopener">{LOCATION_SOURCES[src].name}</a></>
+              ))}.
+            </p>
+          )}
         </details>
       ))}
     </div>
   )}
-{missing.length > 0 && <p class="muted none gap">PokeAPI has no location data for {list(missing)}, so they aren't listed.</p>}
+{missing.length > 0 && <p class="muted none gap">There is no location data for {list(missing)}, so they aren't listed.</p>}
 
 <style>
   .none { margin: 0; }
   .gap { margin-top: var(--s3); font-size: 13px; }
+  .credit { margin: 0; padding: 8px 14px; font-size: 13px; border-top: 1px solid var(--line-soft); }
   .games { display: flex; flex-direction: column; gap: var(--s2); }
   details { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-inner); overflow: hidden; }
   summary {

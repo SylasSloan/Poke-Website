@@ -94,6 +94,12 @@ def main() -> None:
             vg_rank, version_rank, enc_raw.get(f"pokemon/{p['id']}/encounters"),
         ))
 
+    # Locations PokeAPI lacks (BDSP, Legends, Scarlet / Violet, Z-A), from the
+    # committed file pipeline.extra_locations writes. PokeAPI rows win.
+    extra = T.load_extra_encounters()
+    added = T.merge_extra_encounters(pokemon_records, extra, version_rank)
+    print(f"Extra locations: {added} form/version tables from {T.EXTRA_ENCOUNTERS.name}", flush=True)
+
     # Game sprites only for games each form is in (see transform.sprite_games).
     vg_gen = {v["slug"]: v["generation"] for v in version_groups}
     version_vg = {ver: v["slug"] for v in version_groups for ver in v["versions"]}
