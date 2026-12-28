@@ -1,0 +1,321 @@
+---
+// One game's region map. Every place is a link to #<place>; its panel (all
+// prerendered) shows what lives there, by stage: main story, after the Hall
+// of Fame, events. Without JS, :target shows the chosen panel; with JS the
+// map also marks the chosen place, filters by stage and ticks what you've
+// caught in this game.
+//
+// Styles are global under .map-page: scoped styles would tag every row and shape.
+import Base from '../../layouts/Base.astro';
+import { GAMES, type Game } from '../../lib/games';
+import { mapFor, midpoint, STAGE_LABEL, type Stage, type Place } from '../../lib/maps/index';
+import { mapView, type MapRow } from '../../lib/mapdata';
+import { url } from '../../lib/url';
+
+export function getStaticPaths() {
+  return GAMES.filter((g) => mapFor(g.slug)).map((game) => ({ params: { slug: game.slug }, props: { game } }));
+}
+interface Props { game: Game }
+const { game } = Astro.props;
+const view = mapView(game)!;
+const { map } = view;
+const STAGES: Stage[] = ['story', 'post', 'event'];
+const vb = map.view ?? [0, 0, map.width, map.height];
+
+const byId = new Map(view.places.map((p) => [p.place.id, p]));
+const onMap = view.places.filter((p) => p.place.kind !== 'elsewhere');
+const elsewhere = view.places.filter((p) => p.place.kind === 'elsewhere' && p.rows.length);
+const species = (rows: MapRow[]) => new Set(rows.map((r) => r.speciesId)).size;
+const has = (id: string) => (byId.get(id)?.rows.length ?? 0) > 0;
+const stagesOf = (id: string) => byId.get(id)!.stages.join(' ');
+const label = (p: Place) => {
+  const v = byId.get(p.id)!;
+  const n = species(v.rows);
+  return n ? `${p.name}: ${n} Pokémon` : p.name;
+};
+const W = 104, H = 30;
+const routeNo = (p: Place) => p.name.replace(/^Route /, '');
+const pts = (points: [number, number][]) => points.map((q) => q.join(',')).join(' ');
+const spotLabel = (p: { x: number; y: number; side?: string }) =>
+  p.side === 'left' ? { x: p.x - 11, y: p.y + 5, anchor: 'end' }
+  : p.side === 'above' ? { x: p.x, y: p.y - 12, anchor: 'middle' }
+  : p.side === 'below' ? { x: p.x, y: p.y + 22, anchor: 'middle' }
+  : { x: p.x + 11, y: p.y + 5, anchor: 'start' };
+---
+<Base title={`${game.name} map`} description={`A map of ${map.name} for ${game.name}: click a place to see its Pokémon in the main story and after the Hall of Fame.`} active="pokedex">
+  <div class="map-page" data-map data-game={game.slug}>
+    <header class="dex-head">
+      <span class="crumbs"><a href={url('/maps/')}>Maps</a> / <a href={url(`/games/${game.slug}/`)}>{game.name} Pokédex</a></span>
+      <h1>{game.name} · {map.name}</h1>
+      <p>Click a place to see the Pokémon there. Each place lists the main story first, then what appears after the Hall of Fame, then event-only Pokémon.</p>
+    </header>
+
+    <div class="stage-filter seg-filter" role="group" aria-label="Show" data-stage-filter hidden>
+      <button type="button" data-stage="" aria-pressed="true">All</button>
+      {STAGES.map((s) => <button type="button" data-stage={s} aria-pressed="false">{STAGE_LABEL[s]}</button>)}
+    </div>
+
+    <div class="layout">
+      <figure class="map">
+        <div class="scroller" tabindex="-1">
+        <svg viewBox={vb.join(' ')} role="group" aria-label={`Map of ${map.name}`}>
+          <rect class="sea" x={vb[0]} y={vb[1]} width={vb[2]} height={vb[3]} rx="18" />
+          {map.land.map((poly) => <polygon class="land" points={pts(poly)} />)}
+          {/* Routes under towns and spots, land routes under sea routes. */}
+          {[...onMap].sort((a, b) => Number(a.place.kind !== 'route') - Number(b.place.kind !== 'route')).map(({ place: p }) => {
+            const live = has(p.id);
+            if (p.kind === 'route') {
+              const [mx, my] = midpoint(p.points);
+              const inner = (
+                <>
+                  <polyline class="hit" points={pts(p.points)} />
+                  <polyline class:list={['line', { sea: p.sea }]} points={pts(p.points)} />
+                  <g class="tag"><rect x={mx - 19} y={my - 11} width="38" height="22" rx="11" /><text x={mx} y={my + 5}>{p.label ?? routeNo(p)}</text></g>
+                </>
+              );
+              return live
+                ? <a href={`#${p.id}`} class="pl route" data-place={p.id} data-stages={stagesOf(p.id)} aria-label={label(p)}>{inner}<title>{p.name}</title></a>
+                : <g class="pl route empty">{inner}</g>;
+            }
+            if (p.kind === 'town') {
+              const w = p.w ?? W;
+              const inner = (
+                <>
+                  <rect class="block" x={p.x - w / 2} y={p.y - H / 2} width={w} height={H} rx="6" />
+                  <text x={p.x} y={p.y + 5}>{p.name.replace(/ (Town|City)$/, '')}</text>
+                </>
+              );
+              return live
+                ? <a href={`#${p.id}`} class="pl town" data-place={p.id} data-stages={stagesOf(p.id)} aria-label={label(p)}>{inner}<title>{p.name}</title></a>
+                : <g class="pl town empty">{inner}</g>;
+            }
+            if (p.kind === 'spot') {
+              const l = spotLabel(p);
+              const inner = (
+                <>
+                  <circle class="hit" cx={p.x} cy={p.y} r="14" />
+                  <circle class="dot" cx={p.x} cy={p.y} r="6" />
+                  <text x={l.x} y={l.y} text-anchor={l.anchor}>{p.name}</text>
+                </>
+              );
+              return live
+                ? <a href={`#${p.id}`} class="pl spot" data-place={p.id} data-stages={stagesOf(p.id)} aria-label={label(p)}>{inner}<title>{p.name}</title></a>
+                : <g class="pl spot empty">{inner}</g>;
+            }
+            return null;
+          })}
+        </svg>
+        </div>
+        <p class="muted swipe">Swipe the map sideways to see all of {map.name}.</p>
+        {elsewhere.length > 0 && (
+          <figcaption class="elsewhere">
+            <span class="muted">Not on the map:</span>
+            {elsewhere.map(({ place: p }) => <a href={`#${p.id}`} class="pill" data-place={p.id} data-stages={stagesOf(p.id)}>{p.name}</a>)}
+          </figcaption>
+        )}
+      </figure>
+
+      <div class="panels" data-panels>
+        <section class="panel intro">
+          <h2>Pick a place</h2>
+          <p class="muted">Click a town, route or cave on the map. Places in grey have no wild or gift Pokémon in {game.name}.</p>
+          <ul class="key">
+            <li><span class="k k-route"></span>Land route</li>
+            <li><span class="k k-sea"></span>Sea route (Surf, Dive, fishing)</li>
+            <li><span class="k k-spot"></span>Cave, building or landmark</li>
+          </ul>
+        </section>
+        {view.places.filter((p) => p.rows.length).map(({ place: p, rows, stages }) => {
+          const subs = rows.some((r) => r.sub);
+          const notes = (r: MapRow) => [r.only && `${r.only} only`, r.conditions].filter(Boolean).join(' · ');
+          const anyNotes = rows.some((r) => notes(r));
+          return (
+            <section class="panel" id={p.id} tabindex="-1" data-panel={p.id}>
+              <h2>{p.name}</h2>
+              {p.note && <p class="note">{p.note}</p>}
+              {stages.map((s) => {
+                const list = rows.filter((r) => r.stage === s);
+                return (
+                  <div class="stage" data-stage-block={s}>
+                    <h3>{STAGE_LABEL[s]} <span class="muted n">{species(list)} Pokémon</span></h3>
+                    <div class="frame">
+                      <table>
+                        <thead><tr>
+                          <th scope="col">Pokémon</th>{subs && <th scope="col">Where</th>}<th scope="col">Method</th>
+                          <th scope="col" class="num">Levels</th><th scope="col" class="num">Chance</th>{anyNotes && <th scope="col">Notes</th>}
+                        </tr></thead>
+                        <tbody>
+                          {list.map((r) => (
+                            <tr data-id={r.speciesId}>
+                              <td class="mon">
+                                {r.sprite ? <img class:list={{ smooth: !r.pixel }} src={r.sprite} alt="" width="40" height="40" loading="lazy" /> : <span class="ph"></span>}
+                                <a href={r.href}>{r.name}</a><span class="got" title="Caught in this game" aria-label="caught" hidden>✓</span>
+                              </td>
+                              {subs && <td class="muted">{r.sub ?? ''}</td>}
+                              <td>{r.method}</td>
+                              <td class="num">{r.levels}</td>
+                              <td class="num">{r.chance}</td>
+                              {anyNotes && <td class="muted">{notes(r)}</td>}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+    <p class="muted source">Encounters from PokeAPI. {map.sources} The map is a schematic drawn for this site, not to scale.</p>
+  </div>
+</Base>
+
+<script>
+  import { load, marksIn, KEY } from '../../lib/storage';
+
+  const root = document.querySelector<HTMLElement>('[data-map]')!;
+  const game = root.dataset.game!;
+  const places = [...root.querySelectorAll<SVGElement | HTMLElement>('[data-place]')];
+
+  // The chosen place: marked on the map, its panel focused (the hash shows it via :target).
+  function pick(focus: boolean) {
+    const id = decodeURIComponent(location.hash.slice(1));
+    for (const el of places) {
+      const on = el.dataset.place === id;
+      el.classList.toggle('on', on);
+      if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
+    }
+    const panel = id ? document.getElementById(id) : null;
+    if (panel && focus) panel.focus({ preventScroll: window.matchMedia('(min-width: 1100px)').matches });
+  }
+  window.addEventListener('hashchange', () => pick(true));
+  pick(false);
+
+  // Stage filter: dims places with nothing in that stage and hides other stages' tables.
+  const filter = root.querySelector<HTMLElement>('[data-stage-filter]')!;
+  filter.hidden = false;
+  for (const b of filter.querySelectorAll<HTMLButtonElement>('button')) {
+    b.addEventListener('click', () => {
+      const stage = b.dataset.stage!;
+      for (const x of filter.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+      root.dataset.stage = stage;
+      for (const el of places) el.classList.toggle('dim', !!stage && !(el.dataset.stages ?? '').split(' ').includes(stage));
+      for (const blk of root.querySelectorAll<HTMLElement>('[data-stage-block]')) blk.hidden = !!stage && blk.dataset.stageBlock !== stage;
+    });
+  }
+
+  // ✓ for what you've caught in this game.
+  function ticks() {
+    const caught = new Set(marksIn(load(localStorage).data, game).caught);
+    for (const tr of root.querySelectorAll<HTMLElement>('tr[data-id]')) {
+      tr.querySelector<HTMLElement>('.got')!.hidden = !caught.has(Number(tr.dataset.id));
+    }
+  }
+  ticks();
+  window.addEventListener('storage', (e) => { if (e.key === KEY) ticks(); });
+</script>
+
+<style is:global>
+  /* Wider than other pages: the map is the page. */
+  .map-page {
+    display: flex; flex-direction: column; gap: var(--s4);
+    width: min(1640px, calc(100vw - 2 * var(--s5))); margin-inline: calc(50% - min(820px, 50vw - var(--s5)));
+  }
+  @media (max-width: 640px) { .map-page { width: auto; margin-inline: 0; } }
+  .map-page .crumbs { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .map-page .crumbs a { font-weight: 700; }
+  .map-page .stage-filter { align-self: flex-start; }
+  .map-page .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(360px, 1fr); gap: var(--s4); align-items: start; }
+  @media (max-width: 1099px) { .map-page .layout { grid-template-columns: 1fr; } }
+
+  .map-page .map { min-width: 0; margin: 0; position: sticky; top: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
+  @media (max-width: 1099px) { .map-page .map { position: static; } }
+  .map-page svg { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--radius-card); }
+  .map-page .swipe { display: none; margin: 0; font-size: 13px; }
+  /* Phones: the map keeps a readable size and scrolls sideways. */
+  @media (max-width: 640px) {
+    .map-page .scroller { overflow-x: auto; overscroll-behavior-x: contain; border-radius: var(--radius-card); }
+    .map-page .scroller svg { width: 900px; max-width: none; }
+    .map-page .swipe { display: block; }
+  }
+  .map-page {
+    --sea: #d7e8f5; --land: #f1ecdd; --land-edge: #d9cfb4; --road: #9a8f78; --sea-road: #3f7fb8;
+    --block: var(--surface); --block-ink: var(--ink); --spot: #6b5b95; --empty: #b9b2a2;
+  }
+  [data-theme='dark'] .map-page {
+    --sea: #142233; --land: #262d36; --land-edge: #3b4450; --road: #8c96a6; --sea-road: #5ea2dc;
+    --block: #1b1f26; --block-ink: var(--ink); --spot: #b9a6ef; --empty: #4d5562;
+  }
+  .map-page .sea { fill: var(--sea); }
+  .map-page .land { fill: var(--land); stroke: var(--land-edge); stroke-width: 2; stroke-linejoin: round; }
+  .map-page .line { fill: none; stroke: var(--road); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+  .map-page .line.sea { stroke: var(--sea-road); stroke-width: 4; stroke-dasharray: 2 9; }
+  .map-page .hit { fill: none; stroke: transparent; stroke-width: 24; stroke-linecap: round; }
+  .map-page circle.hit { fill: transparent; stroke: none; }
+  .map-page .tag rect { fill: var(--block); stroke: var(--road); stroke-width: 1.5; }
+  .map-page .tag text { font-size: 14px; font-weight: 800; text-anchor: middle; fill: var(--block-ink); }
+  .map-page .town .block { fill: var(--block); stroke: var(--block-ink); stroke-width: 1.5; }
+  .map-page .town text { font-size: 15px; font-weight: 800; text-anchor: middle; fill: var(--block-ink); }
+  .map-page .spot .dot { r: 7; fill: var(--spot); stroke: var(--block); stroke-width: 2; }
+  .map-page .spot text { font-size: 14px; font-weight: 700; fill: var(--ink-soft); paint-order: stroke; stroke: var(--land); stroke-width: 3px; }
+  .map-page .empty { pointer-events: none; }
+  .map-page .empty .line { stroke: var(--empty); }
+  .map-page .empty .block { stroke: var(--empty); }
+  .map-page .empty text { fill: var(--muted); }
+  .map-page a.pl { cursor: pointer; }
+  .map-page a.pl:hover .line, .map-page a.pl:focus-visible .line { stroke: var(--accent); }
+  .map-page a.pl:hover .block, .map-page a.pl:focus-visible .block, .map-page a.pl:hover .tag rect, .map-page a.pl:focus-visible .tag rect { stroke: var(--accent); stroke-width: 2.5; }
+  .map-page a.pl:hover .dot, .map-page a.pl:focus-visible .dot { fill: var(--accent); }
+  .map-page a.pl:focus { outline: none; }
+  .map-page a.pl:focus-visible .hit { stroke: var(--accent); stroke-opacity: .25; }
+  .map-page a.pl:focus-visible circle.hit { fill: var(--accent); fill-opacity: .25; }
+  .map-page .pl.on .line { stroke: var(--accent); }
+  .map-page .pl.on .block, .map-page .pl.on .tag rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+  .map-page .pl.on .dot { fill: var(--accent); r: 9; }
+  .map-page .pl.dim { opacity: .3; }
+
+  .map-page .elsewhere { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: 14px; }
+  .map-page .pill {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--line);
+    border-radius: var(--radius-pill); background: var(--surface); font-weight: 600; color: var(--ink);
+  }
+  .map-page .pill:hover, .map-page .pill.on { border-color: var(--accent); color: var(--accent-ink); text-decoration: none; }
+  .map-page .pill.dim { opacity: .4; }
+
+  .map-page .panels { min-width: 0; }
+  .map-page .panel {
+    display: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+    padding: var(--s4) var(--s5); scroll-margin-top: var(--s3);
+  }
+  .map-page .panel:target { display: block; }
+  .map-page .panel:focus { outline: none; }
+  .map-page .panels:not(:has(.panel:target)) .intro { display: block; }
+  .map-page .panel h2 { margin: 0 0 var(--s2); }
+  .map-page .note { margin: 0 0 var(--s3); color: var(--ink-soft); font-size: 14px; }
+  .map-page .stage { margin-top: var(--s3); }
+  .map-page .stage[hidden] { display: none; }
+  .map-page .stage h3 { margin: 0 0 var(--s2); font-size: 15px; }
+  .map-page .stage .n { font-weight: 600; font-size: 13px; }
+  .map-page .frame { overflow-x: auto; }
+  .map-page table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  .map-page th {
+    text-align: left; padding: 7px 8px; background: var(--table-head); border-bottom: 1px solid var(--line);
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
+  }
+  .map-page td { padding: 4px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  .map-page tbody tr:last-child td { border-bottom: 0; }
+  .map-page .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .map-page .mon { white-space: nowrap; font-weight: 700; }
+  .map-page .mon img, .map-page .ph { width: 40px; height: 40px; margin: -6px 4px -6px -6px; vertical-align: middle; image-rendering: pixelated; object-fit: contain; display: inline-block; }
+  .map-page .mon img.smooth { image-rendering: auto; }
+  .map-page .got { margin-left: 6px; color: var(--accent-ink); font-weight: 800; }
+  .map-page .key { list-style: none; padding: 0; margin: var(--s3) 0 0; display: flex; flex-direction: column; gap: var(--s2); font-size: 14px; }
+  .map-page .key li { display: flex; align-items: center; gap: var(--s2); }
+  .map-page .k { display: inline-block; width: 28px; height: 0; border-top: 6px solid var(--road); border-radius: 3px; }
+  .map-page .k-sea { border-top: 4px dotted var(--sea-road); }
+  .map-page .k-spot { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--spot); }
+  .map-page .source { font-size: 13px; margin: 0; }
+</style>

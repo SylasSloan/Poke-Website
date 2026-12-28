@@ -6,6 +6,7 @@ import type { APIRoute } from 'astro';
 import { getSpecies, defaultForm, dexNumber, getMoves, getAbilities, getItems } from '../lib/data';
 import { url } from '../lib/url';
 import { GAMES } from '../lib/games';
+import { mapFor } from '../lib/maps/index';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
@@ -23,5 +24,9 @@ export const GET: APIRoute = () => {
     rows.push([4, g.name, url(`/games/${g.slug}/`), 'Game', `Gen ${ROMAN[g.generation]} · ${g.region}`, `${g.region} ${g.slug.replace(/-/g, ' ')}`.toLowerCase()]);
   }
   rows.push([4, 'National Pokédex', url('/national/'), 'Dex', 'Every Pokémon', 'national pokedex all']);
+  for (const g of GAMES) {
+    const m = mapFor(g.slug);
+    if (m) rows.push([4, `${g.name} map`, url(`/maps/${g.slug}/`), 'Map', m.name, `${m.name} ${g.slug.replace(/-/g, ' ')} map`.toLowerCase()]);
+  }
   return new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json' } });
 };

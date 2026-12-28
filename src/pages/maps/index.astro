@@ -1,0 +1,49 @@
+---
+// The region maps: one card per game that has one, more as regions are drawn.
+import Base from '../../layouts/Base.astro';
+import { GAMES } from '../../lib/games';
+import { mapFor } from '../../lib/maps/index';
+import { getPokemon } from '../../lib/data';
+import { url } from '../../lib/url';
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const games = GAMES.filter((g) => mapFor(g.slug));
+const later = [...new Set(GAMES.filter((g) => !mapFor(g.slug)).map((g) => g.region))];
+---
+<Base title="Maps" description="Region maps: pick a game, then a place, to see the Pokémon there before and after the Hall of Fame." active="pokedex">
+  <header class="dex-head">
+    <h1>Maps</h1>
+    <p>Pick a game, then click a place on its map to see which Pokémon live there, in the main story and after the Hall of Fame.</p>
+  </header>
+  <ul class="maps">
+    {games.map((g) => (
+      <li>
+        <a class="map-card" href={url(`/maps/${g.slug}/`)} style={`--c1: ${g.covers[0].color}; --c2: ${(g.covers[1] ?? g.covers[0]).color}`}>
+          <span class="art">
+            {g.covers.map((c) => { const f = getPokemon(c.form); return <img src={f.art ?? f.sprite ?? ''} alt="" width="96" height="96" loading="lazy" />; })}
+          </span>
+          <span class="body">
+            <span class="name">{g.name}</span>
+            <span class="muted meta">Gen {ROMAN[g.generation]} · {mapFor(g.slug)!.name}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="muted later">Coming next, region by region: {later.join(', ')}.</p>
+</Base>
+
+<style>
+  .maps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s4); }
+  .map-card {
+    display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius-card);
+    background: var(--surface); overflow: hidden; color: var(--ink); text-decoration: none;
+  }
+  .map-card:hover { border-color: var(--accent); text-decoration: none; }
+  .art { display: flex; justify-content: center; gap: var(--s2); padding: var(--s3); background: linear-gradient(120deg, var(--c1), var(--c2)); }
+  .art img { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .25)); }
+  .body { display: flex; flex-direction: column; gap: 2px; padding: var(--s3) var(--s4); }
+  .name { font-weight: 800; font-size: 18px; }
+  .meta { font-size: 13px; }
+  .later { font-size: 14px; }
+</style>

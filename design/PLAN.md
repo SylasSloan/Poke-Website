@@ -518,6 +518,15 @@ the design system. Every page board imports `Nav.dc.html`.
     (`tests/e2e/lazy.e2e.ts`: sizes, data-driven counts / bulk / search on
     unrendered cards, in-order rendering and shift-click on script-made
     cards, no-JS; 42 in all).
+- **2026-12-28:** 8.1 first cut: Hoenn maps for Ruby / Sapphire and
+  Emerald (`/maps/`, `/maps/<game>/`). Original SVG schematic in
+  `src/lib/maps/hoenn.ts` (16 towns, 34 routes, 31 caves / landmarks, 7
+  places "Not on the map"); every encounter area of both games is on one
+  place (unit test). Panels prerendered, shown by `:target`; stage filter,
+  ✓ for caught in that game, keyboard links, phones scroll the map
+  sideways at 900 px. Linked from the home page, each Hoenn dex and search
+  ("Emerald map"). 410 KB HTML (19 KB gzipped). 6 unit, 5 browser tests.
+  Waiting on the user's review before other regions.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
@@ -653,3 +662,39 @@ more commits that go live separately, with tests and a browser check.
 - One build, static hosting, no server, no accounts: everything above
   works in the browser (the progress link included).
 
+
+## Phase 8 plan: region maps
+
+Asked 2026-12-28: pick a game, see its region map, click a place to see the
+Pokémon there before and after the Hall of Fame (concept:
+pokemoncompletion.com's Emerald map). Decisions with the user:
+
+- **Original drawn maps**, not game art: each region is an SVG in the site's
+  style (towns as blocks, land routes as paths, sea routes dashed, caves and
+  landmarks as dots), laid out like the game's geography. No images to
+  license; sharp at any size; every place is a real link.
+- **Hoenn first** (Ruby / Sapphire, Emerald), checked with the user, then
+  region by region. Omega Ruby / Alpha Sapphire waits for a location fill
+  (PokeAPI lacks most of its sea routes), like 7.7.
+
+### 8.1 Hoenn
+- `/maps/` lists the games with a map; `/maps/<game>/` shows the map with a
+  side panel (under it on phones). Game dexes link to their map.
+- Each place lists every encounter area it covers (exact PokeAPI names, so a
+  test can prove every area of the game lands on one place or in
+  "Elsewhere"). Floors and rooms (Granite Cave B1F) show as a sub-area.
+- Stages: **Main story**, **After the Hall of Fame** and **Events**. A
+  place's stage comes from the game (Sky Pillar is post-game in Ruby /
+  Sapphire, story in Emerald; the Battle Frontier, Artisan Cave, Desert
+  Underpass, Safari Zone extension, Terra / Marine Cave, Steven's Beldum and
+  the roaming Eon duo are post-game), rows PokeAPI marks "Hall of Fame" are
+  post-game, and event islands and distributions are Events. Facts from
+  Bulbapedia / Serebii.
+- A stage filter (All / Main story / Post-game / Events) dims places with
+  nothing in it. Rows: sprite (the game's own set), name (links with
+  `?game=`), method, levels, chance, conditions, version ("Ruby only"), and
+  a ✓ when caught in that game.
+- Places not on the map (roaming, moving caves, other-game distributions)
+  are listed under it as "Elsewhere".
+- Works without JS: every panel is prerendered and shown by `:target`.
+- `#<place>` in the address opens that place.

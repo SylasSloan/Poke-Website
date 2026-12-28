@@ -1,0 +1,12 @@
+// Every region map, and which game uses which.
+import { HOENN } from './hoenn.ts';
+import type { RegionMap } from './types.ts';
+
+export * from './types.ts';
+
+export const MAPS: RegionMap[] = [HOENN];
+
+/** The map a game (GAMES slug) uses, if it has one yet. */
+export function mapFor(game: string): RegionMap | undefined {
+  return MAPS.find((m) => m.games.includes(game));
+}

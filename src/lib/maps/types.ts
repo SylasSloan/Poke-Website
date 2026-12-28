@@ -1,0 +1,112 @@
+// Region maps (Phase 8): original SVG schematics of each region, with every
+// encounter area of a game assigned to one place on the map (or to
+// "Elsewhere"). Pure data and helpers: no data/ reads, so tests and the
+// browser can use it.
+
+export type Stage = 'story' | 'post' | 'event';
+
+export const STAGE_LABEL: Record<Stage, string> = {
+  story: 'Main story',
+  post: 'After the Hall of Fame',
+  event: 'Events',
+};
+
+interface PlaceBase {
+  /** URL fragment: /maps/emerald/#route-101. */
+  id: string;
+  name: string;
+  /** Exact PokeAPI encounter area names this place covers (any game on the map). */
+  areas: string[];
+  /** Games (GAMES slugs) where everything here comes after the Hall of Fame. */
+  post?: string[];
+  /** Games where everything here is event-only (tickets, distributions). */
+  event?: string[];
+  /** Short note shown in the panel ("Reached by the S.S. Tidal after the Hall of Fame."). */
+  note?: string;
+  /** Labels for areas whose names don't read well ("Hoenn Safari Zone Nwmach Bike Area" -> "North-west (Mach Bike)"). */
+  subNames?: Record<string, string>;
+}
+
+/** A town or city: a labelled block. */
+export interface Town extends PlaceBase { kind: 'town'; x: number; y: number; w?: number }
+/** A route: a path through its points; sea routes are drawn dashed. */
+export interface Route extends PlaceBase { kind: 'route'; points: [number, number][]; sea?: boolean; label?: string }
+/** A cave, building or landmark: a dot, labelled beside it. */
+export interface Spot extends PlaceBase { kind: 'spot'; x: number; y: number; side?: 'left' | 'right' | 'above' | 'below' }
+/** Somewhere with no fixed spot (roaming, moving caves, other games): listed under the map. */
+export interface Elsewhere extends PlaceBase { kind: 'elsewhere' }
+
+export type Place = Town | Route | Spot | Elsewhere;
+
+export interface RegionMap {
+  slug: string;
+  name: string;
+  /** GAMES slugs this map serves. */
+  games: string[];
+  width: number;
+  height: number;
+  /** The part of the box to show (x, y, width, height), when the edges are empty sea. */
+  view?: [number, number, number, number];
+  /** Land masses, as polygons, drawn under everything. */
+  land: [number, number][][];
+  places: Place[];
+  /**
+   * Rows that come later than their place says, matched by game, area and
+   * method (and species when given): Emerald's Johto starters in Littleroot
+   * come with the National Pokédex, after the Hall of Fame.
+   */
+  laterRows?: { game: string; area: string; method?: string; species?: string[]; stage: Stage }[];
+  /** Credit line for the facts behind the stages. */
+  sources: string;
+}
+
+/** A place's own stage in a game, before row-level conditions. */
+export function placeStage(p: Place, game: string): Stage {
+  if (p.event?.includes(game)) return 'event';
+  if (p.post?.includes(game)) return 'post';
+  return 'story';
+}
+
+/** The stage of one encounter row. Hall of Fame conditions and laterRows move a row later; never earlier. */
+export function rowStage(
+  map: RegionMap, p: Place, game: string,
+  row: { area: string; method: string; species: string; conditions: string[] },
+): Stage {
+  let s = placeStage(p, game);
+  if (s === 'story' && row.conditions.includes('Story Progress Hall of Fame') && !row.conditions.includes('Story Progress Before Hall of Fame')) s = 'post';
+  for (const r of map.laterRows ?? []) {
+    if (r.game !== game || r.area !== row.area) continue;
+    if (r.method && r.method !== row.method) continue;
+    if (r.species && !r.species.includes(row.species)) continue;
+    if (STAGE_ORDER[r.stage] > STAGE_ORDER[s]) s = r.stage;
+  }
+  return s;
+}
+
+export const STAGE_ORDER: Record<Stage, number> = { story: 0, post: 1, event: 2 };
+
+/** The midpoint of a route's path, by length: where its label goes. */
+export function midpoint(points: [number, number][]): [number, number] {
+  const seg = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
+  let half = seg.reduce((a, b) => a + b, 0) / 2;
+  for (let i = 0; i < seg.length; i++) {
+    if (half <= seg[i] || i === seg.length - 1) {
+      const t = seg[i] ? Math.min(1, half / seg[i]) : 0;
+      const [a, b] = [points[i], points[i + 1]];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    half -= seg[i];
+  }
+  return points[0];
+}
+
+/** The sub-area label of an encounter area inside a place: "Granite Cave B1F" in Granite Cave -> "B1F". */
+export function subArea(place: Place, area: string): string | null {
+  if (place.areas.length < 2) return null;
+  if (place.subNames?.[area]) return place.subNames[area];
+  const words = place.name.split(' ');
+  let rest = area.replace(/^Hoenn /, '');
+  for (const w of words) if (rest.startsWith(w + ' ')) rest = rest.slice(w.length + 1); else if (rest === w) rest = '';
+  rest = rest.replace(/\bArea$/, '').replace(/1fsmall Room/, '1F small room').replace(/Backsmall Room/, 'Back, small room').trim();
+  return rest || null;
+}

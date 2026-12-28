@@ -7,6 +7,7 @@ import Base from '../../layouts/Base.astro';
 import DexGrid, { type GridSection } from '../../components/DexGrid.astro';
 import { gridCard, gameView, whereInGame, getSpecies } from '../../lib/data';
 import { GAMES, type Game } from '../../lib/games';
+import { mapFor } from '../../lib/maps/index';
 import { url } from '../../lib/url';
 
 export function getStaticPaths() {
@@ -54,6 +55,7 @@ const lead = game.encounters
     whereNote={hasWhere ? undefined : `No locations for ${game.name} yet: PokeAPI has no location data for this game.`}>
     <span slot="before-title" class="crumbs">
       <a href={url('/')}>All games</a> / Generation {ROMAN[game.generation]} · {game.region}
+      {mapFor(game.slug) && <> · <a href={url(`/maps/${game.slug}/`)}>Map</a></>}
     </span>
   </DexGrid>
 </Base>
