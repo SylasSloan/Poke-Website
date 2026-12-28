@@ -22,7 +22,7 @@ export const LEGACY_KEYS = {
   types: 'selectedTypesV1',         // ["fire", ...]
 } as const;
 
-export const STATUSES = ['all', 'seen', 'caught', 'missing', 'favorites'] as const;
+export const STATUSES = ['all', 'seen', 'caught', 'shiny', 'missing', 'favorites'] as const;
 export type Status = (typeof STATUSES)[number];
 
 export interface Prefs {

@@ -56,7 +56,7 @@ interface Props {
 const { title, lead, sections, chipsLabel, scope, gameNames = {}, whereNote } = Astro.props;
 const national = scope === 'national';
 const STATUS_TABS = [
-  ['all', 'All'], ['seen', 'Seen'], ['caught', 'Caught'], ['missing', 'Missing'], ['favorites', 'Favorites'],
+  ['all', 'All'], ['seen', 'Seen'], ['caught', 'Caught'], ['shiny', 'Shiny'], ['missing', 'Missing'], ['favorites', 'Favorites'],
 ] as const;
 const total = new Set(sections.flatMap((s) => s.cards.map((c) => c.id))).size;
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -83,6 +83,11 @@ const cardHref = (c: GridCard) => {
         <span class="label">Caught</span>
         <span class="meter-num num"><b data-count="caught">0</b> / {fmt(total)}</span>
         <span class="bar"><span class="fill" data-fill="caught"></span></span>
+      </div>
+      <div class="meter" data-meter="shiny">
+        <span class="label">✦ Shiny</span>
+        <span class="meter-num num"><b data-count="shiny">0</b> / {fmt(total)}</span>
+        <span class="bar"><span class="fill" data-fill="shiny"></span></span>
       </div>
       <div class="io">
         <button type="button" class="btn" id="export">Export</button>
@@ -127,7 +132,7 @@ const cardHref = (c: GridCard) => {
     <section class="gen" data-group-section={s.key} data-title={s.title} aria-labelledby={`sec-${s.key}`}>
       <div class="gen-head">
         <h2 id={`sec-${s.key}`}>{s.title} {s.subtitle && <span class="region">· {s.subtitle}</span>}</h2>
-        <span class="muted gen-count"><b data-group-caught={s.key}>0</b> of {fmt(s.cards.length)} caught</span>
+        <span class="muted gen-count"><b data-group-caught={s.key}>0</b> of {fmt(s.cards.length)} caught · <b data-group-shiny={s.key}>0</b> shiny</span>
         <span class="bulk">
           <button type="button" class="btn btn-sm" data-bulk="seen" data-section={s.key} aria-label={`Mark all seen in ${s.title}`}>Mark all seen</button>
           <button type="button" class="btn btn-sm" data-bulk="caught" data-section={s.key} aria-label={`Mark all caught in ${s.title}`}>Mark all caught</button>
@@ -147,6 +152,7 @@ const cardHref = (c: GridCard) => {
               <span class="marks">
                 <button type="button" class="mark" data-act="seen" aria-pressed="false" aria-label={`Seen ${c.name}`}>Seen</button>
                 <button type="button" class="mark" data-act="caught" aria-pressed="false" aria-label={`Caught ${c.name}`}>Caught</button>
+                <button type="button" class="mark shiny" data-act="shiny" aria-pressed="false" aria-label={`Shiny ${c.name}`} title="Shiny">✦</button>
               </span>
               {national && <span class="via muted" hidden></span>}
               {c.where && <span class="where muted"><span class="visually-hidden">Where to find: </span>{c.where}</span>}
@@ -197,7 +203,7 @@ const cardHref = (c: GridCard) => {
     flex: 1 1 260px; min-height: 38px; padding: 0 14px; border-radius: var(--radius-pill);
     border: 1px solid var(--line); background: var(--paper); font: inherit; font-size: 14px; color: var(--ink);
   }
-  .seg { display: inline-flex; background: var(--tab-track); border-radius: var(--radius-pill); padding: 3px; }
+  .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; background: var(--tab-track); border-radius: var(--radius-card); padding: 3px; }
   .seg-btn {
     border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted);
     padding: 7px 12px; border-radius: var(--radius-pill); cursor: pointer;
@@ -253,6 +259,9 @@ const cardHref = (c: GridCard) => {
     cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--muted);
   }
   .mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .mark.shiny { flex: 0 0 34px; padding: 0; font-size: 15px; }
+  .mark.shiny[aria-pressed="true"] { border-color: var(--star); background: var(--star-soft); color: var(--star-ink); }
+  [data-meter="shiny"] .fill { background: var(--star); }
   /* National dex: marked in a game, so it is unmarked there, not here. */
   .mark:disabled { cursor: default; border-style: dashed; }
   .via, .where { font-size: 12px; line-height: 1.35; }

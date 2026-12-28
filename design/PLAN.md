@@ -361,6 +361,19 @@ the design system. Every page board imports `Nav.dc.html`.
   - `parseView` / `viewSearch` in `dexview.ts` (unknown values dropped,
     `not-caught` read as `missing`). 2 unit tests (54 in all), 1 browser
     test (34 in all).
+- **2026-12-28:** 7.6 shiny tracking.
+  - A third mark on every dex card, a compact ✦ button (`aria-label`
+    "Shiny Bulbasaur", star colours when set) beside Seen and Caught, per
+    scope. Shiny implies caught implies seen (storage already normalised
+    this); un-catching clears it. Shift-click ranges work for it too.
+  - Its own meter in the dex header, "· N shiny" in each section header,
+    and a "Shiny" status filter (also `?status=shiny`). On the national
+    dex a shiny marked only in a game is shown locked, like the others.
+  - Pokémon pages get "✦ Caught shiny" beside Seen / Caught (national
+    marks, locked when it comes from a game); named apart from the
+    artwork's "✦ Shiny" view toggle.
+  - The status track wraps on phones (six options no longer fit one row).
+  - 1 browser test (35 in all).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

@@ -3,7 +3,7 @@
 // src/lib/storage.ts (migrating older saves) and applies it to the cards.
 import {
   load, save, serialize, parseImport, merge, toggle, toggleFavorite, effective, marksIn, withMarks, markAll,
-  gamesWith, migrationNotice, KEY, STATUSES, type SaveData, type Status, type Marks,
+  gamesWith, migrationNotice, KEY, STATUSES, type SaveData, type Status, type Marks, type Mark,
 } from '../lib/storage';
 import { rangeIds, toMark, parseView, viewSearch, type View } from '../lib/dexview';
 
@@ -71,16 +71,17 @@ const shown = (): Marks => (national ? effective(data) : marksIn(data, scope));
 function paint() {
   const m = shown();
   const own = marksIn(data, scope);
-  const seen = new Set(m.seen), caught = new Set(m.caught), fav = new Set(data.favorites);
-  const ownSeen = new Set(own.seen), ownCaught = new Set(own.caught);
-  const caughtByGroup = new Map<string, number>();
+  const seen = new Set(m.seen), caught = new Set(m.caught), shiny = new Set(m.shiny), fav = new Set(data.favorites);
+  const ownSets = { seen: new Set(own.seen), caught: new Set(own.caught), shiny: new Set(own.shiny) };
+  const caughtByGroup = new Map<string, number>(), shinyByGroup = new Map<string, number>();
+  const bump = (map: Map<string, number>, g: string) => map.set(g, (map.get(g) ?? 0) + 1);
   for (const { id, group, el: card } of entries) {
-    const state = { seen: seen.has(id), caught: caught.has(id), favorite: fav.has(id) };
+    const state = { seen: seen.has(id), caught: caught.has(id), shiny: shiny.has(id), favorite: fav.has(id) };
     for (const btn of card.querySelectorAll<HTMLButtonElement>('[data-act]')) {
       const act = btn.dataset.act as keyof typeof state;
       btn.setAttribute('aria-pressed', String(state[act]));
       // National dex: a mark that comes only from a game is shown, but is undone in that game.
-      const fromGames = national && act !== 'favorite' && state[act] && !(act === 'seen' ? ownSeen : ownCaught).has(id);
+      const fromGames = national && act !== 'favorite' && state[act] && !ownSets[act].has(id);
       btn.disabled = fromGames;
     }
     if (national) {
@@ -91,15 +92,19 @@ function paint() {
       via.textContent = list.length ? `${where.length ? 'Caught' : 'Seen'} in ${list.join(', ')}` : '';
     }
     card.classList.toggle('is-caught', state.caught);
-    if (state.caught) caughtByGroup.set(group, (caughtByGroup.get(group) ?? 0) + 1);
+    if (state.caught) bump(caughtByGroup, group);
+    if (state.shiny) bump(shinyByGroup, group);
   }
   const count = (list: number[]) => list.filter((id) => ids.has(id)).length;
-  for (const [kind, n] of [['seen', count(m.seen)], ['caught', count(m.caught)]] as const) {
+  for (const [kind, n] of [['seen', count(m.seen)], ['caught', count(m.caught)], ['shiny', count(m.shiny)]] as const) {
     root.querySelector(`[data-count="${kind}"]`)!.textContent = n.toLocaleString('en-US');
     (root.querySelector(`[data-fill="${kind}"]`) as HTMLElement).style.width = `${(n / ids.size) * 100}%`;
   }
   for (const el of root.querySelectorAll<HTMLElement>('[data-group-caught]')) {
     el.textContent = String(caughtByGroup.get(el.dataset.groupCaught!) ?? 0);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>('[data-group-shiny]')) {
+    el.textContent = String(shinyByGroup.get(el.dataset.groupShiny!) ?? 0);
   }
   filter();
 }
@@ -110,7 +115,7 @@ function filter() {
   const chosen = new Set(view.groups);
   const text = view.q.trim().toLowerCase().replace(/^#0*/, '');
   const m = shown();
-  const seen = new Set(m.seen), caught = new Set(m.caught), fav = new Set(data.favorites);
+  const seen = new Set(m.seen), caught = new Set(m.caught), shiny = new Set(m.shiny), fav = new Set(data.favorites);
 
   const visibleGroups = new Set<string>();
   shownNow = entries.map(({ id, group, types: ts, search, el }) => {
@@ -121,6 +126,7 @@ function filter() {
       (status === 'all' ||
         (status === 'seen' && seen.has(id)) ||
         (status === 'caught' && caught.has(id)) ||
+        (status === 'shiny' && shiny.has(id)) ||
         (status === 'missing' && !caught.has(id)) ||
         (status === 'favorites' && fav.has(id)));
     el.hidden = !ok;
@@ -168,7 +174,7 @@ undoBtn.addEventListener('click', () => {
   undoNotice('Undone.');
 });
 
-function bulk(mark: 'seen' | 'caught', list: number[], where: string) {
+function bulk(mark: Mark, list: number[], where: string) {
   // Only what isn't marked yet; on the national dex, marks from games stay theirs.
   const add = toMark(list, shown()[mark]);
   if (add.length === 0) {
@@ -199,12 +205,12 @@ root.addEventListener('click', (e) => {
   } else if (e.shiftKey && anchor !== null && anchor !== at) {
     const from = anchor;
     anchor = at;
-    bulk(act as 'seen' | 'caught', rangeIds(entryIds, shownNow, from, at), 'in that range');
+    bulk(act as Mark, rangeIds(entryIds, shownNow, from, at), 'in that range');
     return;
   } else {
     anchor = at;
     clearUndo();
-    commit(toggle(data, scope, act as 'seen' | 'caught', id));
+    commit(toggle(data, scope, act as Mark, id));
   }
   paint();
 });
@@ -213,7 +219,7 @@ for (const b of root.querySelectorAll<HTMLButtonElement>('[data-bulk]')) {
   b.addEventListener('click', () => {
     const key = b.dataset.section!;
     const list = entries.filter((e, i) => e.group === key && shownNow[i]).map((e) => e.id);
-    bulk(b.dataset.bulk as 'seen' | 'caught', list, `in ${sectionTitle(key)}`);
+    bulk(b.dataset.bulk as Mark, list, `in ${sectionTitle(key)}`);
   });
 }
 

@@ -205,3 +205,36 @@ test("a game's dex shows its own sprites and its regional forms", async () => {
   assert.deepEqual(problems, []);
   await close();
 });
+
+test('shiny is a third mark: it catches, has its own counts and filter, and shows on the national dex', async () => {
+  const { page, problems, close } = await open('/games/red-blue/');
+  await page.click('.poke-card[data-id="1"] [data-act="shiny"]');
+  const pressed = (id: number, act: string) => page.$eval(`.poke-card[data-id="${id}"] [data-act="${act}"]`, (b) => b.getAttribute('aria-pressed'));
+  assert.deepEqual([await pressed(1, 'seen'), await pressed(1, 'caught'), await pressed(1, 'shiny')], ['true', 'true', 'true']);
+  for (const kind of ['seen', 'caught', 'shiny']) assert.equal(await caughtCount(`[data-count="${kind}"]`)(page), '1', kind);
+  assert.equal(await caughtCount('[data-group-shiny="kanto"]')(page), '1');
+  assert.equal(await page.$eval('.poke-card[data-id="1"] [data-act="shiny"]', (b) => b.getAttribute('aria-label')), 'Shiny Bulbasaur');
+  await page.click('.poke-card[data-id="4"] [data-act="caught"]');
+  await page.click('.seg-btn[data-status="shiny"]');
+  assert.deepEqual(await page.$$eval('.poke-card:not([hidden]) .name', (n) => n.map((x) => x.textContent)), ['Bulbasaur']);
+  // Un-catching clears shiny too.
+  await page.click('.poke-card[data-id="1"] [data-act="caught"]');
+  assert.equal(await caughtCount('[data-count="shiny"]')(page), '0');
+  await page.click('.seg-btn[data-status="all"]');
+  await page.click('.poke-card[data-id="1"] [data-act="shiny"]');
+
+  // The Pokémon page marks the national dex, shiny included.
+  await page.goto(at('/pokemon/pikachu/'), { waitUntil: 'networkidle0' });
+  await page.click('[data-track="shiny"]');
+  const track = await page.$$eval('[data-track]', (bs) => bs.slice(0, 4).map((b) => `${(b as HTMLElement).dataset.track}:${b.getAttribute('aria-pressed')}`));
+  assert.deepEqual(track, ['seen:true', 'caught:true', 'shiny:true', 'favorite:false']);
+  await page.goto(at('/pokemon/bulbasaur/'), { waitUntil: 'networkidle0' });
+  assert.equal(await page.$eval('[data-track="shiny"]', (b) => (b as HTMLButtonElement).disabled), true, 'shiny in Red / Blue is changed there');
+
+  await page.goto(at('/national/'), { waitUntil: 'networkidle0' });
+  assert.equal(await caughtCount('[data-count="shiny"]')(page), '2');
+  assert.equal(await page.$eval('.poke-card[data-id="1"] [data-act="shiny"]', (b) => (b as HTMLButtonElement).disabled), true);
+  assert.equal(await page.$eval('.poke-card[data-id="25"] [data-act="shiny"]', (b) => (b as HTMLButtonElement).disabled), false);
+  assert.deepEqual(problems, []);
+  await close();
+});
