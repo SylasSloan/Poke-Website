@@ -220,6 +220,16 @@ the design system. Every page board imports `Nav.dc.html`.
     Formes). `validate` checks no sprite predates its species.
   - Known PokeAPI oddities left as they are: a single Ultra Sun row for
     Kantonian Rattata (Route 1 South).
+- **2026-12-28:** 7.0 done: browser tests in the repo.
+  - `tests/e2e/` (puppeteer-core, no bundled browser): `harness.ts` serves
+    `dist/` with `astro preview`, finds Edge / Chrome
+    (`PUPPETEER_EXECUTABLE_PATH` overrides) and gives each test a fresh
+    context that fails on page errors, console errors and the site's own
+    failed requests. 16 tests in `tracking.e2e.ts` and `pages.e2e.ts`.
+  - `npm run e2e` after `npm run build` (~40 s). Honours `SITE_BASE`; on
+    Git Bash set `MSYS_NO_PATHCONV=1` or the base path gets mangled.
+  - CI runs them after the build, in the runner's Chrome; a failure stops
+    the deploy.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

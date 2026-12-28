@@ -36,6 +36,12 @@ jobs:
         env:
           SITE_BASE: /${{ github.event.repository.name }}/
           SITE_URL: https://${{ github.repository_owner }}.github.io
+      # Browser tests (tests/e2e/) against the build above, in the runner's
+      # preinstalled Chrome. A failure stops the deploy.
+      - run: npm run e2e
+        env:
+          SITE_BASE: /${{ github.event.repository.name }}/
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

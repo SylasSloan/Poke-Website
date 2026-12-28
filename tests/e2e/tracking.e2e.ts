@@ -1,0 +1,139 @@
+// Browser tests: the games page, game dexes, the national dex and saved
+// progress (marking, reload, other pages, migration, import / export).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { ElementHandle } from 'puppeteer-core';
+import { start, stop, open, at, texts, tempDir } from './harness.ts';
+
+before(start);
+after(stop);
+
+const caughtCount = (sel: string) => async (page: import('puppeteer-core').Page) =>
+  page.$eval(sel, (el) => el.textContent!.trim());
+
+test('the games page lists the national dex and 24 single-player games', async () => {
+  const { page, problems, close } = await open('/');
+  const names = await texts(page, '.game h3');
+  assert.equal(names.length, 24);
+  assert.equal(names[0], 'Red · Blue');
+  assert.ok(names.includes('Colosseum') && names.includes('XD: Gale of Darkness'));
+  assert.ok(!names.includes('Champions'));
+  assert.ok(await page.$('a.national[href$="/national/"]'));
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test('marking a Pokémon caught in a game dex counts everywhere and survives a reload', async () => {
+  const { page, problems, close } = await open('/');
+  await Promise.all([page.waitForNavigation(), page.click('a[data-game="sword-shield"]')]);
+  assert.equal(await page.$eval('h1', (h) => h.textContent), 'Sword · Shield');
+  assert.deepEqual(await texts(page, '[data-group-section] h2'), [
+    'Galar · 400 Pokémon', 'The Isle of Armor · 211 Pokémon', 'The Crown Tundra · 210 Pokémon',
+  ]);
+  const first = await page.$eval('.poke-card', (c) => [c.querySelector('.num')!.textContent, c.querySelector('.name')!.textContent]);
+  assert.deepEqual(first, ['#001', 'Grookey']);
+
+  await page.click('.poke-card [data-act="caught"]');
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '1');
+  assert.equal(await page.$eval('.poke-card [data-act="caught"]', (b) => b.getAttribute('aria-pressed')), 'true');
+
+  await page.reload({ waitUntil: 'networkidle0' });
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '1', 'kept after reload');
+
+  await page.goto(at('/'), { waitUntil: 'networkidle0' });
+  assert.equal(await caughtCount('a[data-game="sword-shield"] [data-caught]')(page), '1');
+  assert.equal(await caughtCount('a[data-game="national"] [data-caught]')(page), '1');
+  await page.goto(at('/national/'), { waitUntil: 'networkidle0' });
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '1');
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test('section chips and filters narrow a dex', async () => {
+  const { page, problems, close } = await open('/games/sword-shield/');
+  await page.click('.gen-chip[data-group="crown-tundra"]');
+  const shown = await page.$$eval('[data-group-section]:not([hidden])', (s) => s.map((x) => (x as HTMLElement).dataset.groupSection));
+  assert.deepEqual(shown, ['crown-tundra']);
+
+  await page.goto(at('/national/'), { waitUntil: 'networkidle0' });
+  await page.type('#q', 'pikachu');
+  const visible = await page.$$eval('.poke-card:not([hidden]) .name', (n) => n.map((x) => x.textContent));
+  assert.deepEqual(visible, ['Pikachu']);
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test('Colosseum and XD list 48 and 83 Shadow Pokémon', async () => {
+  const { page, problems, close } = await open('/games/colosseum/');
+  assert.deepEqual(await texts(page, '[data-group-section] h2'), ['Shadow Pokémon · 48 Pokémon', 'Gifts · 4 Pokémon']);
+  await page.goto(at('/games/xd/'), { waitUntil: 'networkidle0' });
+  assert.equal((await texts(page, '[data-group-section] h2'))[0], 'Shadow Pokémon · 83 Pokémon');
+  assert.deepEqual(problems, []);
+  await close();
+});
+
+test('an old-site (v1) save migrates on the first page opened', async () => {
+  const { page, problems, close } = await open('/404');
+  await page.evaluate(() => {
+    localStorage.setItem('pokemonProgress', JSON.stringify({ 'generation-i': { seen: [1, 4, 6, 25], caught: [4, 6] } }));
+    localStorage.setItem('pokemonFavoritesV1', JSON.stringify([25]));
+  });
+  await page.goto(at('/'), { waitUntil: 'networkidle0' });
+  assert.match(await page.$eval('#notice', (n) => n.textContent!), /4 seen, 2 caught, 1 favorites/);
+  // Charmander and Charizard are in the Kanto, Johto and Galar dexes.
+  for (const g of ['red-blue', 'gold-silver', 'sword-shield']) {
+    assert.equal(await caughtCount(`a[data-game="${g}"] [data-caught]`)(page), '2', g);
+  }
+  // The old keys stay as a backup.
+  assert.ok(await page.evaluate(() => localStorage.getItem('pokemonProgress')));
+  assert.deepEqual(problems.filter((p) => !p.includes('/404')), []);
+  await close();
+});
+
+test('export downloads the save; import replaces or merges, and a broken file changes nothing', async () => {
+  const dir = tempDir();
+  const { page, problems, close } = await open('/national/');
+  const cdp = await page.createCDPSession();
+  // Downloads in a private context need its id.
+  const browserContextId = (page.browserContext() as unknown as { id?: string }).id;
+  await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dir, ...(browserContextId ? { browserContextId } : {}) });
+
+  // Mark two, export.
+  await page.click('.poke-card[data-id="1"] [data-act="caught"]');
+  await page.click('.poke-card[data-id="25"] [data-act="seen"]');
+  await page.click('#export');
+  let file = '';
+  for (let i = 0; i < 40 && !file; i++) {
+    file = fs.readdirSync(dir).find((f) => f.endsWith('.json')) ?? '';
+    if (!file) await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.ok(file, 'an export file was downloaded');
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf-8'));
+  assert.deepEqual(saved.caught, [1]);
+  assert.deepEqual(saved.seen, [1, 25]);
+
+  const input = (await page.$('input#import-file')) as ElementHandle<HTMLInputElement>;
+  const write = (name: string, body: string) => { const p = path.join(dir, name); fs.writeFileSync(p, body); return p; };
+
+  // A v1 file, "OK" = replace.
+  page.once('dialog', (d) => d.accept());
+  await input.uploadFile(write('v1.json', JSON.stringify({ 'generation-i': { seen: [7], caught: [7] } })));
+  await page.waitForFunction(() => document.getElementById('notice')!.textContent!.includes('replaced'));
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '1');
+  assert.equal(await page.$eval('.poke-card[data-id="7"] [data-act="caught"]', (b) => b.getAttribute('aria-pressed')), 'true');
+
+  // A v2 file, "Cancel" = merge.
+  page.once('dialog', (d) => d.dismiss());
+  await input.uploadFile(write('v2.json', JSON.stringify({ version: 2, seen: [4], caught: [4], favorites: [], prefs: {} })));
+  await page.waitForFunction(() => document.getElementById('notice')!.textContent!.includes('added'));
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '2');
+
+  // A broken file: an error, nothing changed.
+  await input.uploadFile(write('broken.json', '{ not json'));
+  await page.waitForFunction(() => document.getElementById('notice')!.textContent!.startsWith('Import failed'));
+  assert.equal(await caughtCount('[data-count="caught"]')(page), '2');
+  assert.deepEqual(problems, []);
+  await close();
+});
