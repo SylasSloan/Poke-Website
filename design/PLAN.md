@@ -10,7 +10,9 @@ the design system. Every page board imports `Nav.dc.html`.
 
 ## Fixed constraints
 
-- Data comes from PokeAPI through a Python pipeline. Never scrape PokemonDB or Serebii.
+- Data comes from PokeAPI through a Python pipeline. Since 2026-12-28 the
+  user also allows PokemonDB and Serebii to fill gaps PokeAPI leaves
+  (Phase 7.7): facts only, cached, rate-limited, credited on the page.
 - Seen / caught / favorite tracking stays. (The tracking grid was the home page
   until 2026-12-28; it is now `/national/`, and the home page picks a game.)
 - Saved progress is migrated, never lost.
@@ -246,3 +248,109 @@ the design system. Every page board imports `Nav.dc.html`.
 5. **Database pages** — stats, types, moves, abilities, items.
 6. **Finish** — accessibility and speed checks, hosting, docs rewritten from
    scratch, old code removed. Done; live on GitHub Pages since 2026-12-15.
+7. **Games, tracking and polish** — planned 2026-12-28, approved in full by
+   the user. Steps below, in build order; each ships on its own.
+
+## Phase 7 plan
+
+Order: the safety net first, then the tracking change everything else
+builds on, then the rest roughly by value per effort. Each step is one or
+more commits that go live separately, with tests and a browser check.
+
+### 7.0 Browser tests in the repo
+- Move the throwaway puppeteer-core scripts into `tests/e2e/` (search,
+  tracking + reload, form tabs, move game picker, stats sort / filter, type
+  checker, items filter, import / export, games page, game dex).
+- `npm run e2e` builds, serves `dist/` and runs them against Edge or Chrome
+  (`PUPPETEER_EXECUTABLE_PATH`; GitHub's Ubuntu runner has Chrome). CI runs
+  them before deploy.
+- Every later step adds its own e2e checks.
+
+### 7.1 Progress per game (storage v3)
+- New key `pokedex.v3`: `{version: 3, games: {<game slug>: {seen[], caught[]}},
+  national: {seen[], caught[]}, favorites[], shiny[], prefs{}}`. Favorites
+  stay global (a liking, not a save file).
+- National dex = its own marks (for Pokémon HOME or "I have it somewhere")
+  plus everything caught in any game. Cards caught only through games show
+  it ("Caught in Red, Emerald") and can't be unmarked there.
+- Migration v2 → v3: today's seen / caught become the National marks, so
+  every count stays as it is and nothing is lost; game dexes start empty.
+  The v2 key is kept as a backup, like v1 was. v1 still migrates (v1 → v2 → v3).
+- Export / import write v3 and read v1, v2, v3. Import gets a third choice:
+  one game only.
+- Home cards and game pages count that game's own marks.
+- Decision for the user at the start of 7.1: whether migrated v2 progress
+  should go into the national marks only (planned) or also into every game.
+
+### 7.2 Each game's sprites in its dex
+- Game dex cards use that game's sprite from `spritesByGen` (Red / Blue's
+  for Red / Blue, Crystal's for Crystal). Where a game has none (Scarlet /
+  Violet, Legends: Arceus...), fall back to the current sprite.
+- Pixel sprites keep `image-rendering: pixelated`; 3-D era ones don't.
+- A `gameSprite(form, game)` helper with tests, so 7.3 can reuse it.
+
+### 7.3 Pokémon pages that know your game
+- Links from a game dex carry `?game=<slug>`. The page opens moves and
+  locations on that game and shows its sprite in the hero.
+- "#006 in Kanto" next to the national number when a game is chosen.
+- Previous / next links in that game's order (national order otherwise),
+  and ← / → keys.
+- Breadcrumb goes back to the game dex you came from.
+
+### 7.4 Quick improvements
+- **Bulk marking:** shift-click marks a range; each section gets "Mark all
+  seen / caught" with an undo notice.
+- **"Missing" view:** a status filter on game dexes listing what you haven't
+  caught, each with its locations in that game (after 7.7 this covers
+  every game).
+- **Filters in the URL:** `?q=&status=&types=&dex=` read on load and kept
+  up to date, so a filtered view is a link. Saved prefs still apply when the
+  URL has none.
+- **Games in search:** a fifth search group, "Games" (name and region).
+
+### 7.5 Design
+- **Phone nav:** one row on phones: the brand, a search button and a menu
+  button that opens the section links. Desktop stays as it is.
+- **Dark mode:** follows the system setting, with a toggle in the nav saved
+  in prefs. Dark tokens beside the Field Guide ones in `global.css`; type
+  badges and damage colours checked for 4.5 : 1 contrast on both.
+- **Lighter National dex:** render the first generation, the rest as you
+  scroll (or on filter), from one compact JSON. Target: under 300 KB of
+  HTML (now 1.3 MB). Same for big game dexes (Sword / Shield, 821 cards).
+- Items table layout (~0.4 s) gets the same treatment if it's still slow.
+
+### 7.6 Bigger features
+- **Shiny tracking:** a third mark (✦) beside seen and caught, per game,
+  with its own count and filter. Needs 7.1.
+- **Team builder** (`/team/`): pick up to six from a game's dex (or all),
+  with forms. Shows each member's weaknesses, a team weakness table,
+  offensive coverage from their types, and gaps. Saved in prefs and as a
+  link (`?game=&team=`). Uses the existing type chart.
+- **Progress link:** "Copy progress link" puts your save, compressed, in
+  a URL fragment (`#p=...`, never sent to a server). Opening it offers
+  replace or merge, as import does. Export / import stay for big saves.
+
+### 7.7 Location data PokeAPI lacks
+- Missing: Brilliant Diamond / Shining Pearl, Legends: Arceus, Scarlet /
+  Violet (with The Teal Mask and The Indigo Disk), Legends: Z-A (with
+  Mega Dimension). Also the regional-form gaps PokeAPI leaves (Kantonian
+  Rattata in Ultra Sun).
+- Source: PokemonDB's per-Pokémon location tables first (its markup is
+  regular), Serebii to check doubtful rows. Both allow these pages in
+  robots.txt; PokemonDB asks for a 2-second crawl delay, used for both.
+- `pipeline/extra_locations.py`: fetch once into the cache
+  (`pipeline/.cache/extra/`), never on a normal build. A clear user agent,
+  one request at a time, 2 s apart (about 1,000 pages, roughly 35 minutes
+  the first time).
+- Store facts only (place, method, levels, conditions) in PokeAPI's shape,
+  marked with their source, so the site renders them the same way. No text
+  copied. Each Locations section credits the source for those games.
+- `validate` checks every species in those games' dexes has at least one
+  way to get it (wild, gift, evolution, trade).
+- If either site changes its pages or asks automated tools to stop, the
+  cache keeps working and the step is re-run by hand.
+
+### Not changing
+- One build, static hosting, no server, no accounts: everything above
+  works in the browser (the progress link included).
+
