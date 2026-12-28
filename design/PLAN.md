@@ -249,6 +249,25 @@ the design system. Every page board imports `Nav.dc.html`.
   - 14 storage tests (38 unit tests total); browser tests rewritten for per-game marks (18).
   - e2e harness picks a free port (or `E2E_PORT`) and refuses a port that
     already answers: parallel worktrees were hitting each other's servers.
+- **2026-12-28:** 7.6 team builder (`/team/`).
+  - Pick a game (or All Pokémon), then up to six from a search-as-you-type
+    picker (name or number; arrows / Enter / Escape). Forms included,
+    Gigantamax skipped. A form is in a game when it has moves in that
+    game's version groups (DLC under its base game); the regular form
+    always counts unless only another form does (Hisuian Growlithe in
+    Legends: Arceus). Members not in a newly picked game stay, marked.
+  - Each member: sprite, types, 4× / 2× weaknesses, immunities, link,
+    remove. Team defence table (18 attacking types × members, weak /
+    resist counts; rows with 3+ weak and no resist are flagged) and STAB
+    offence coverage with gaps. Uses today's type chart for every game.
+  - One embedded JSON row per form (1,317 rows; the page is 79 KB, 25 KB
+    gzipped). Saved in its own key, `pokedex.team` (not in `pokedex.v2`
+    prefs, so the 7.1 storage change doesn't touch it), and in the
+    address as `?game=&team=`; the address wins. "Copy link" copies it.
+  - Logic in `src/lib/team.ts` (unit tests in `tests/team.test.ts`);
+    browser tests in `tests/e2e/team.e2e.ts`. Linked from the 404 page;
+    the nav link is still to add. Not in global search (its groups are
+    data kinds only).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
@@ -354,7 +373,8 @@ more commits that go live separately, with tests and a browser check.
 - **Team builder** (`/team/`): pick up to six from a game's dex (or all),
   with forms. Shows each member's weaknesses, a team weakness table,
   offensive coverage from their types, and gaps. Saved in prefs and as a
-  link (`?game=&team=`). Uses the existing type chart.
+  link (`?game=&team=`). Uses the existing type chart. (Built: saved in
+  its own key, `pokedex.team`, not in prefs.)
 - **Progress link:** "Copy progress link" puts your save, compressed, in
   a URL fragment (`#p=...`, never sent to a server). Opening it offers
   replace or merge, as import does. Export / import stay for big saves.
