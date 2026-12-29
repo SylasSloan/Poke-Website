@@ -27,7 +27,6 @@ const nationalArt = ['bulbasaur', 'charmander', 'squirtle'].map((s) => getPokemo
 <Base title="Pokédex" description="Pick a Pokémon game to see its Pokédex, with seen and caught tracking." active="pokedex">
   <header class="intro">
     <h1>Pokédex</h1>
-    <p class="muted">Pick a game to track what you've caught in it. The National Pokédex adds up every game. New: <a href={url('/maps/')}>region maps</a> for every region from Kanto to Alola.</p>
   </header>
 
   <p class="notice" id="notice" role="status" hidden></p>
@@ -101,7 +100,6 @@ const nationalArt = ['bulbasaur', 'charmander', 'squirtle'].map((s) => getPokemo
 
 <style>
   .intro { display: flex; flex-direction: column; gap: var(--s2); }
-  .intro p { margin: 0; }
   .notice { margin: 0; padding: 10px 14px; border-radius: var(--radius-inner); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 
   .national, .game {
