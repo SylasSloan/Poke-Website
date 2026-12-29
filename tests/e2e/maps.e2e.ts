@@ -9,9 +9,10 @@ after(stop);
 const shown = (page: import('puppeteer-core').Page) =>
   page.$$eval('.panel', (ps) => ps.filter((p) => getComputedStyle(p).display !== 'none').map((p) => p.id || 'intro'));
 
-test('the maps page lists Hoenn games and opens a map', async () => {
+test('the maps page lists the Hoenn games and opens a map', async () => {
   const { page, problems, close } = await open('/maps/');
-  assert.deepEqual(await texts(page, '.map-card .name'), ['Ruby · Sapphire', 'Emerald']);
+  const cards = await texts(page, '.map-card .name');
+  assert.ok(cards.includes('Ruby · Sapphire') && cards.includes('Emerald'), cards.join());
   await Promise.all([page.waitForNavigation(), page.click('.map-card[href$="/maps/emerald/"]')]);
   assert.deepEqual(await shown(page), ['intro']);
   assert.deepEqual(problems, []);

@@ -527,6 +527,36 @@ the design system. Every page board imports `Nav.dc.html`.
   sideways at 900 px. Linked from the home page, each Hoenn dex and search
   ("Emerald map"). 410 KB HTML (19 KB gzipped). 6 unit, 5 browser tests.
   Waiting on the user's review before other regions.
+- **2026-12-28:** 8.2 Kanto and Johto maps. `src/lib/maps/kanto.ts` serves
+  Red / Blue, Yellow, FireRed / LeafGreen and Let's Go (11 towns, 25
+  routes, 13 caves / landmarks); FireRed / LeafGreen add the Sevii Islands
+  east of the mainland (7 islands, 28 places, `games` limits them), and
+  the other games show only the mainland (`views`, a per-game part of the
+  box). `src/lib/maps/johto.ts` serves Gold / Silver, Crystal and
+  HeartGold / SoulSilver: Johto and Kanto side by side in a 1760 × 860 box,
+  Kanto east, drawn tighter than the Kanto map. Every encounter area of
+  all seven games is on one place.
+  - Stages: Cerulean Cave after the Hall of Fame in every Kanto game;
+    FireRed / LeafGreen's Four to Seven Island, the Ruby Path and the
+    roaming beasts post-game, Altering Cave's Mystery Gift Pokémon,
+    Navel Rock, Birth Island and the Colosseum disc events; Let's Go's
+    legendary birds flying over routes post-game. Johto games: all of
+    Kanto plus Route 28 / Mt. Silver post-game (Routes 26 / 27, Tohjo
+    Falls and Victory Road stay story); Lugia and Ho-Oh post-game in the
+    version whose wing comes from Pewter City (both in Crystal), Crystal's
+    Celebi an event; HeartGold / SoulSilver's Embedded Tower, Latias /
+    Latios and National Park's National Dex rows post-game, Sinjoh Ruins,
+    Primo's password Eggs and the Ranger Manaphy events. Bulbapedia and
+    Serebii.
+  - Generic changes, backward compatible: `laterRows` can name a
+    `version`; "Story Progress National Dex" and "Beat Red" rows count as
+    post-game like "Hall of Fame"; `views` per game; `gameVersions()`
+    (Let's Go's version group has its own slug). Wide maps (aspect over
+    1.7: Johto and FireRed / LeafGreen's Kanto) take the full width with
+    the panel under them; on phones every map keeps Hoenn's scale
+    (0.75 px per unit) and scrolls sideways.
+  - 8 unit tests (`tests/maps-kanto-johto.test.ts`), 3 browser tests
+    (`tests/e2e/maps-kanto-johto.e2e.ts`).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
