@@ -10,7 +10,7 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const games = GAMES.filter((g) => mapFor(g.slug));
 const later = GAMES.filter((g) => !mapFor(g.slug)).map((g) => g.name);
 ---
-<Base title="Maps" description="Region maps: pick a game, then a place, to see the Pokémon there before and after the Hall of Fame." active="pokedex">
+<Base title="Maps" description="Region maps: pick a game, then a place, to see the Pokémon there before and after the Hall of Fame." active="maps">
   <header class="dex-head">
     <h1>Maps</h1>
     <p>Pick a game, then click a place on its map to see which Pokémon live there, in the main story and after the Hall of Fame.</p>

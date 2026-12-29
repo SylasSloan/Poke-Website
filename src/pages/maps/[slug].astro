@@ -47,7 +47,7 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
   : p.side === 'below' ? { x: p.x, y: p.y + 22, anchor: 'middle' }
   : { x: p.x + 11, y: p.y + 5, anchor: 'start' };
 ---
-<Base title={`${game.name} map`} description={`A map of ${map.name} for ${game.name}: click a place to see its Pokémon in the main story and after the Hall of Fame.`} active="pokedex">
+<Base title={`${game.name} map`} description={`A map of ${map.name} for ${game.name}: click a place to see its Pokémon in the main story and after the Hall of Fame.`} active="maps">
   <div class:list={['map-page', { wide }]} data-map data-game={game.slug} style={`--map-w: ${vb[2]}`}>
     <header class="dex-head">
       <span class="crumbs"><a href={url('/maps/')}>Maps</a> / <a href={url(`/games/${game.slug}/`)}>{game.name} Pokédex</a></span>

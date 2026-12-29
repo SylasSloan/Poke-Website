@@ -3,11 +3,12 @@ import { url } from '../lib/url';
 // Site-wide header: logo, main sections, global search box.
 // "Pokédex" is the games page (/); the national and per-game dexes keep it active.
 interface Props {
-  active?: 'pokedex' | 'team' | 'stats' | 'types' | 'moves' | 'abilities' | 'items';
+  active?: 'pokedex' | 'maps' | 'team' | 'stats' | 'types' | 'moves' | 'abilities' | 'items';
 }
 const { active } = Astro.props;
 const links = [
   { id: 'pokedex', label: 'Pokédex', href: url('/') },
+  { id: 'maps', label: 'Maps', href: url('/maps/') },
   { id: 'team', label: 'Team', href: url('/team/') },
   { id: 'stats', label: 'Stats', href: url('/stats/') },
   { id: 'types', label: 'Types', href: url('/types/') },
@@ -64,8 +65,8 @@ const links = [
     font-family: var(--font-head); font-weight: 900; font-size: 20px; color: var(--ink);
   }
   .brand:hover { color: var(--ink); text-decoration: none; }
-  /* 536 px: the seven links on one line, so the search box wraps before they do. */
-  nav { display: flex; flex-wrap: wrap; gap: 0 var(--s1); flex: 1 1 536px; }
+  /* 600 px: the eight links on one line, so the search box wraps before they do. */
+  nav { display: flex; flex-wrap: wrap; gap: 0 var(--s1); flex: 1 1 600px; }
   nav a {
     display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--s3);
     font-size: 15px; font-weight: 600; color: var(--ink);
@@ -117,7 +118,7 @@ const links = [
   .menu-toggle[aria-expanded='true'] .bars { display: none; }
 
   /* Tablets and small laptops: brand, search and theme on the first row, the
-     links on a full-width second row (seven don't fit beside the search box). */
+     links on a full-width second row (eight don't fit beside the search box). */
   @media (min-width: 641px) and (max-width: 1119px) {
     .inner { row-gap: 0; }
     .brand { margin-right: auto; }
