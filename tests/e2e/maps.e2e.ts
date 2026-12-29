@@ -11,7 +11,8 @@ const shown = (page: import('puppeteer-core').Page) =>
 
 test('the maps page lists Hoenn games and opens a map', async () => {
   const { page, problems, close } = await open('/maps/');
-  assert.deepEqual(await texts(page, '.map-card .name'), ['Ruby · Sapphire', 'Emerald']);
+  const names = await texts(page, '.map-card .name');
+  for (const n of ['Ruby · Sapphire', 'Emerald']) assert.ok(names.includes(n), names.join());
   await Promise.all([page.waitForNavigation(), page.click('.map-card[href$="/maps/emerald/"]')]);
   assert.deepEqual(await shown(page), ['intro']);
   assert.deepEqual(problems, []);

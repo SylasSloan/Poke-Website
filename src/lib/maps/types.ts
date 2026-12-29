@@ -31,7 +31,7 @@ interface PlaceBase {
 
 /** A town or city: a labelled block. */
 export interface Town extends PlaceBase { kind: 'town'; x: number; y: number; w?: number }
-/** A route: a path through its points; sea routes are drawn dashed. */
+/** A route: a path through its points; sea routes are drawn dashed. An empty label draws no tag (Orre's roads). */
 export interface Route extends PlaceBase { kind: 'route'; points: [number, number][]; sea?: boolean; label?: string }
 /** A cave, building or landmark: a dot, labelled beside it. */
 export interface Spot extends PlaceBase { kind: 'spot'; x: number; y: number; side?: 'left' | 'right' | 'above' | 'below' }
@@ -39,6 +39,9 @@ export interface Spot extends PlaceBase { kind: 'spot'; x: number; y: number; si
 export interface Elsewhere extends PlaceBase { kind: 'elsewhere' }
 
 export type Place = Town | Route | Spot | Elsewhere;
+
+/** A land mass: a polygon, or one only some of a map's games have (XD's Citadark Isle). */
+export type Land = [number, number][] | { points: [number, number][]; games: string[] };
 
 export interface RegionMap {
   slug: string;
@@ -50,7 +53,7 @@ export interface RegionMap {
   /** The part of the box to show (x, y, width, height), when the edges are empty sea. */
   view?: [number, number, number, number];
   /** Land masses, as polygons, drawn under everything. */
-  land: [number, number][][];
+  land: Land[];
   places: Place[];
   /**
    * Rows that come later than their place says, matched by game, area and
@@ -69,13 +72,23 @@ export function placeStage(p: Place, game: string): Stage {
   return 'story';
 }
 
-/** The stage of one encounter row. Hall of Fame conditions and laterRows move a row later; never earlier. */
+/**
+ * Row conditions that put a row after the Hall of Fame, each with the
+ * condition that says the opposite: the National Pokédex comes after the Hall
+ * of Fame in every game that names it (Diamond / Pearl, Platinum).
+ */
+const LATER: [string, string][] = [
+  ['Story Progress Hall of Fame', 'Story Progress Before Hall of Fame'],
+  ['Story Progress National Dex', 'Story Progress Before National Dex'],
+];
+
+/** The stage of one encounter row. Hall of Fame and National Pokédex conditions and laterRows move a row later; never earlier. */
 export function rowStage(
   map: RegionMap, p: Place, game: string,
   row: { area: string; method: string; species: string; conditions: string[] },
 ): Stage {
   let s = placeStage(p, game);
-  if (s === 'story' && row.conditions.includes('Story Progress Hall of Fame') && !row.conditions.includes('Story Progress Before Hall of Fame')) s = 'post';
+  if (s === 'story' && LATER.some(([c, before]) => row.conditions.includes(c) && !row.conditions.includes(before))) s = 'post';
   for (const r of map.laterRows ?? []) {
     if (r.game !== game || r.area !== row.area) continue;
     if (r.method && r.method !== row.method) continue;
@@ -104,6 +117,10 @@ export function midpoint(points: [number, number][]): [number, number] {
 
 /** Region words PokeAPI puts in front of area names ("Kanto Route 1 Area"). */
 const REGION_PREFIX = /^(Kanto|Johto|Hoenn|Sinnoh|Unova|Kalos|Alola|Galar|Sevii|Orre) /;
+
+/** The land polygons drawn for a game. */
+export const landIn = (map: RegionMap, game: string): [number, number][][] =>
+  map.land.flatMap((l) => Array.isArray(l) ? [l] : l.games.includes(game) ? [l.points] : []);
 
 /** Whether a place is on the map for a game (places can be limited to some of a map's games). */
 export const inGame = (p: Place, game: string) => !p.games || p.games.includes(game);

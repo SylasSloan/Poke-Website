@@ -8,7 +8,7 @@
 // Styles are global under .map-page: scoped styles would tag every row and shape.
 import Base from '../../layouts/Base.astro';
 import { GAMES, type Game } from '../../lib/games';
-import { mapFor, midpoint, STAGE_LABEL, type Stage, type Place } from '../../lib/maps/index';
+import { mapFor, midpoint, landIn, STAGE_LABEL, type Stage, type Place } from '../../lib/maps/index';
 import { mapView, type MapRow } from '../../lib/mapdata';
 import { url } from '../../lib/url';
 
@@ -58,9 +58,9 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
     <div class="layout">
       <figure class="map">
         <div class="scroller" tabindex="-1">
-        <svg viewBox={vb.join(' ')} role="group" aria-label={`Map of ${map.name}`}>
+        <svg viewBox={vb.join(' ')} style={`--map-w: ${vb[2]}`} role="group" aria-label={`Map of ${map.name}`}>
           <rect class="sea" x={vb[0]} y={vb[1]} width={vb[2]} height={vb[3]} rx="18" />
-          {map.land.map((poly) => <polygon class="land" points={pts(poly)} />)}
+          {landIn(map, game.slug).map((poly) => <polygon class="land" points={pts(poly)} />)}
           {/* Routes under towns and spots, land routes under sea routes. */}
           {[...onMap].sort((a, b) => Number(a.place.kind !== 'route') - Number(b.place.kind !== 'route')).map(({ place: p }) => {
             const live = has(p.id);
@@ -70,7 +70,7 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
                 <>
                   <polyline class="hit" points={pts(p.points)} />
                   <polyline class:list={['line', { sea: p.sea }]} points={pts(p.points)} />
-                  <g class="tag"><rect x={mx - 19} y={my - 11} width="38" height="22" rx="11" /><text x={mx} y={my + 5}>{p.label ?? routeNo(p)}</text></g>
+                  {p.label !== '' && <g class="tag"><rect x={mx - 19} y={my - 11} width="38" height="22" rx="11" /><text x={mx} y={my + 5}>{p.label ?? routeNo(p)}</text></g>}
                 </>
               );
               return live
@@ -238,7 +238,7 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
   /* Phones: the map keeps a readable size and scrolls sideways. */
   @media (max-width: 640px) {
     .map-page .scroller { overflow-x: auto; overscroll-behavior-x: contain; border-radius: var(--radius-card); }
-    .map-page .scroller svg { width: 900px; max-width: none; }
+    .map-page .scroller svg { width: calc(var(--map-w, 1200) * .75px); max-width: none; } /* 900px for a 1200-wide map: text keeps one size */
     .map-page .swipe { display: block; }
   }
   .map-page {
