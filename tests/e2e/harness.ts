@@ -90,6 +90,8 @@ export interface TestPage {
   close(): Promise<void>;
 }
 
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
 /** A page in a fresh browser context: empty localStorage, no shared state. */
 export async function open(path = '/', viewport = { width: 1280, height: 900 }): Promise<TestPage> {
   const context = await browser!.createBrowserContext();
@@ -100,6 +102,14 @@ export async function open(path = '/', viewport = { width: 1280, height: 900 }):
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
   // Only the site's own files fail a test; the sprite host's are its business.
   const origin = ORIGIN;
+  // Sprites come from an outside host that rate-limits (HTTP 429) under load;
+  // answer outside image requests here with a 1×1 PNG so tests never depend on it.
+  await page.setRequestInterception(true);
+  page.on('request', (r) => {
+    if (r.isInterceptResolutionHandled()) return;
+    if (!r.url().startsWith(origin) && r.resourceType() === 'image') r.respond({ status: 200, contentType: 'image/png', body: PIXEL });
+    else r.continue();
+  });
   page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(origin)) problems.push(`${r.status()} ${r.url()}`); });
   page.on('requestfailed', (r) => { if (r.url().startsWith(origin)) problems.push(`failed ${r.url()}`); });
   if (path) await page.goto(at(path), { waitUntil: 'networkidle0' });
