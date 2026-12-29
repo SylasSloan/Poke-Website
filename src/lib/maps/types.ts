@@ -81,6 +81,11 @@ export interface RegionMap {
    * a species there is one row with its level range, not one row per den.
    */
   areaAlias?: [RegExp, string][];
+  /**
+   * DLC versions that belong to a base version but aren't named after it
+   * (Legends: Z-A's "mega-dimension"), so their rows aren't "only" rows.
+   */
+  dlcOf?: Record<string, string>;
   /** Full width with the panel underneath, whatever the shape (busy open-world maps). */
   wide?: boolean;
   /** Credit line for the facts behind the stages. */

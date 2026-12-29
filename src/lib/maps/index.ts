@@ -9,11 +9,12 @@ import { KALOS } from './kalos.ts';
 import { ALOLA } from './alola.ts';
 import { HISUI } from './hisui.ts';
 import { GALAR } from './galar.ts';
+import { LUMIOSE } from './lumiose.ts';
 import type { RegionMap } from './types.ts';
 
 export * from './types.ts';
 
-export const MAPS: RegionMap[] = [KANTO, JOHTO, HOENN, ORRE, SINNOH, UNOVA, KALOS, ALOLA, GALAR, HISUI];
+export const MAPS: RegionMap[] = [KANTO, JOHTO, HOENN, ORRE, SINNOH, UNOVA, KALOS, ALOLA, GALAR, HISUI, LUMIOSE];
 
 /** The map a game (GAMES slug) uses, if it has one yet. */
 export function mapFor(game: string): RegionMap | undefined {

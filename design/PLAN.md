@@ -694,6 +694,13 @@ the design system. Every page board imports `Nav.dc.html`.
   with the inline panels), so the Galar page is 58 KB, not 4.6 MB. Post-game
   from PokeAPI's Hall of Fame conditions plus Zacian / Zamazenta; Let's Go
   gifts at the Meetup Spot are events. 5 unit, 2 browser tests.
+- **2026-12-29:** 8.6 Brilliant Diamond / Shining Pearl share the Sinnoh
+  map: their area names are mapped onto the DP places, the Grand Underground
+  is listed under the map, and Fullmoon Island is drawn for BDSP only.
+- **2026-12-29:** 8.7 Lumiose City (Legends: Z-A, with Mega Dimension): a
+  schematic city of five districts round Prism Tower, the 20 Wild Zones (with
+  their Main Mission unlocks) and the 10 Hyperspace areas. `dlcOf` keeps the
+  DLC version's rows from reading as version-only. Scarlet / Violet is next.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

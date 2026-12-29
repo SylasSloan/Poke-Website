@@ -70,8 +70,8 @@ function buildView(game: Game): MapView | null {
   // DLC versions ("the-isle-of-armor-sword") count as their base version, so
   // a row in Sword and its DLC isn't "Sword only" and every row of both isn't
   // "Sword, Shield only".
-  const bases = versions.filter((v) => !versions.some((o) => o !== v && v.endsWith('-' + o)));
-  const baseOf = (v: string) => bases.find((b) => v === b || v.endsWith('-' + b)) ?? v;
+  const bases = versions.filter((v) => !map.dlcOf?.[v] && !versions.some((o) => o !== v && v.endsWith('-' + o)));
+  const baseOf = (v: string) => map.dlcOf?.[v] ?? bases.find((b) => v === b || v.endsWith('-' + b)) ?? v;
   const vname = versionNames(getVersionGroups());
   const set = SPRITE_SET[game.slug];
   const placeOf = new Map<string, Place>();
