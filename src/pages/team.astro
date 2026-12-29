@@ -139,7 +139,7 @@ const payload = JSON.stringify({
   const gameIndex = new Map(data.games.map(([slug], i) => [slug, i]));
   const gameName = new Map(data.games.map(([slug, name]) => [slug, name]));
   const gameGen = new Map(data.games.map(([slug, , gen]) => [slug, gen]));
-  const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+  const SPRITE = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/';
   const mons: Mon[] = data.mons.map(([slug, name, types, sprite, dex, mask, species, form, past]) => {
     const sp = species || slug;
     return {

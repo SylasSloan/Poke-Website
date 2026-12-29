@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cardHtml, cardHref, cardSearch, pack, unpack, type GridCard } from '../src/lib/dexcard.ts';
 
-const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+const SPRITES = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/';
 const card = (over: Partial<GridCard>): GridCard => ({
   id: 1, slug: 'bulbasaur', name: 'Bulbasaur', number: '#0001', types: ['grass', 'poison'], sprite: `${SPRITES}1.png`,
   pixel: true, formSlug: null, abilities: ['Overgrow', 'Chlorophyll'], where: null, ...over,

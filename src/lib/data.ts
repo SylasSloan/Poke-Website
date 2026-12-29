@@ -21,9 +21,15 @@ import { gameVersionGroups } from './team.ts';
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const cache = new Map<string, unknown>();
 
+// The data keeps PokeAPI's raw.githubusercontent.com sprite links; pages use
+// the same files through jsDelivr's CDN, since raw GitHub is slow and answers
+// HTTP 429 when a page asks for many sprites at once.
+const RAW_SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/';
+export const SPRITE_CDN = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/';
+
 function readJson<T>(rel: string): T {
   if (!cache.has(rel)) {
-    cache.set(rel, JSON.parse(fs.readFileSync(path.join(DATA_DIR, rel), 'utf-8')));
+    cache.set(rel, JSON.parse(fs.readFileSync(path.join(DATA_DIR, rel), 'utf-8').replaceAll(RAW_SPRITES, SPRITE_CDN)));
   }
   return cache.get(rel) as T;
 }
