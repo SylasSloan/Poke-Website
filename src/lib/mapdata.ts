@@ -3,7 +3,12 @@ import { allForms, getVersionGroups } from './data.ts';
 import { summarizeEncounters, versionNames, type Encounter } from './pokemon.ts';
 import { SPRITE_SET, spriteIn, type Game } from './games.ts';
 import { mapFor, rowStage, subArea, inGame, STAGE_ORDER, type Place, type RegionMap, type Stage } from './maps/index.ts';
+import { gameVersionGroups } from './team.ts';
 import { url } from './url.ts';
+
+/** PokeAPI versions of a game card (Let's Go's version group has its own slug). */
+export const gameVersions = (game: string): string[] =>
+  gameVersionGroups(game).flatMap((vg) => getVersionGroups().find((g) => g.slug === vg)?.versions ?? []);
 
 export interface MapRow {
   stage: Stage;
@@ -31,7 +36,7 @@ export interface MapView { map: RegionMap; game: Game; places: PlaceView[] }
 export function mapView(game: Game): MapView | null {
   const map = mapFor(game.slug);
   if (!map) return null;
-  const versions = getVersionGroups().find((g) => g.slug === game.slug)?.versions ?? [];
+  const versions = gameVersions(game.slug);
   const vname = versionNames(getVersionGroups());
   const set = SPRITE_SET[game.slug];
   const placeOf = new Map<string, Place>();
@@ -47,7 +52,7 @@ export function mapView(game: Game): MapView | null {
       for (const e of form.encounters[v] ?? []) {
         const place = placeOf.get(e.area);
         if (!place) continue;
-        const stage = rowStage(map, place, game.slug, { area: e.area, method: e.method, species: species.slug, conditions: e.conditions });
+        const stage = rowStage(map, place, game.slug, { area: e.area, method: e.method, species: species.slug, conditions: e.conditions, version: v });
         const key = `${e.area}\u0000${v}\u0000${stage}`;
         const list = groups.get(key) ?? [];
         list.push(e);
@@ -95,7 +100,7 @@ export function unplacedAreas(game: Game): string[] {
   const map = mapFor(game.slug);
   if (!map) return [];
   const covered = new Set(map.places.filter((p) => inGame(p, game.slug)).flatMap((p) => p.areas));
-  const versions = getVersionGroups().find((g) => g.slug === game.slug)?.versions ?? [];
+  const versions = gameVersions(game.slug);
   const out = new Set<string>();
   for (const { form } of allForms()) for (const v of versions) for (const e of form.encounters[v] ?? []) if (!covered.has(e.area)) out.add(e.area);
   return [...out].sort();
