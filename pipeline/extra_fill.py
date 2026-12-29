@@ -14,8 +14,12 @@ are missing. It never changes a level that is already there.
   trees, mass outbreaks), regular spawns only: Alpha Pokémon are 15 levels
   higher and rare, and are left out of the range.
 - Scarlet / Violet and the DLCs: the levels of each place's fixed spawns and
-  Tera Raid battles. Wandering Pokémon have no fixed level on these pages
-  (they scale with the area), so those stay blank.
+  Tera Raid battles.
+- Wandering Pokémon in Scarlet / Violet and the DLCs: the range the game lets
+  that Pokémon spawn at. In Paldea, PokemonDB's range for it in the same place
+  if it has one; otherwise the widest range in Serebii's spawn tables for that
+  region (the map's grid squares, /pokearth/<region>/spawntable/<n>.txt). The
+  game picks a level from the area's own band inside that range.
 - Tera Raid battles everywhere: the level comes with the star rating.
 - Generations 1-7: PokemonDB's place pages for any Pokémon PokeAPI has no
   location for in that version (X / Y's fossils, Gen 2's Bug-Catching
@@ -331,6 +335,78 @@ def fill(data: dict, la: dict, sv: dict, species: set[str]) -> dict[str, int]:
     return counts
 
 
+TERARIUM_AREAS = {"Coastal Biome", "Polar Biome", "Canyon Biome", "Savanna Biome", "Torchlit Labyrinth",
+                  "Chargestone Cavern", "Central Plaza", "Blueberry Academy"}
+SPAWN_PAGES = {"paldea": "south-province-area-one", "kitakami": "oni-mountain", "terarium": "polar-biome"}
+
+
+def spawn_tables(offline: bool) -> dict[str, dict[tuple[str, str], tuple[int, int]]]:
+    """Per region, (Serebii slug, form code) -> the widest level range across its grid spawn tables."""
+    out: dict[str, dict[tuple[str, str], tuple[int, int]]] = {}
+    for region, place in SPAWN_PAGES.items():
+        path = f"/pokearth/{region}/{place.replace('-', '')}"
+        page = fetch(f"{SEREBII}{path}.shtml", "serebii" + path, offline)
+        ids = sorted({int(n) for icon, n in re.findall(r"icon: (\w+), tableID: (\d+)", page or "") if icon == "pokeballIcon"})
+        got: dict[tuple[str, str], tuple[int, int]] = {}
+        for i in ids:
+            html = fetch(f"{SEREBII}/pokearth/{region}/spawntable/{i}.txt", f"serebii_pokearth_{region}_spawntable_{i}", offline)
+            if not html:
+                continue
+            html = html.replace("\n", "").replace("\r", "")
+            mons = re.findall(r'href="/pokedex-sv/([^"]+)"><img src="[^"]*/small/\d+(-[a-z0-9]+)?\.png"', html)
+            lvls = re.findall(r"<b>Level</b><br />\s*(\d+)\s*-\s*(\d+)", html)
+            if len(mons) != len(lvls):
+                continue  # a table this parser doesn't understand: skip rather than misalign
+            for (slug, code), (lo, hi) in zip(mons, lvls):
+                k = (compact(slug), code.lstrip("-"))
+                old = got.get(k)
+                got[k] = (min(int(lo), old[0]), max(int(hi), old[1])) if old else (int(lo), int(hi))
+        out[region] = got
+    return out
+
+
+def sv_region(version: str, area: str) -> str:
+    if area in TERARIUM_AREAS:
+        return "terarium"
+    if version.startswith("the-teal-mask") or (version.startswith("the-indigo-disk") and area != "Area Zero"):
+        return "kitakami"
+    return "paldea"
+
+
+def wild_levels(data: dict, tables: dict, species: set[str]) -> int:
+    """Fill blank wandering rows in Scarlet / Violet and the DLCs (see the module notes)."""
+    pdb: dict[tuple[str, str], tuple[int, int]] = {}
+    for form, versions in data.items():
+        for v, rows in versions.items():
+            for r in rows:
+                if v in ("scarlet", "violet") and r["method"] == "Overworld" and r.get("minLevel") is not None:
+                    k, old = (form, r["area"]), pdb.get((form, r["area"]))
+                    pdb[k] = (min(r["minLevel"], old[0]), max(r["maxLevel"], old[1])) if old else (r["minLevel"], r["maxLevel"])
+    filled = 0
+    for form, versions in data.items():
+        sp = species_of(form, species) or form
+        for v, rows in versions.items():
+            if v not in SV_VERSIONS:
+                continue
+            for r in rows:
+                if r["method"] != "Overworld" or r.get("minLevel") is not None:
+                    continue
+                region = sv_region(v, r["area"])
+                got = pdb.get((form, r["area"])) if region == "paldea" else None
+                if not got:
+                    t = tables.get(region, {})
+                    hits = [rng for (slug, code), rng in t.items() if slug == compact(sp)]
+                    want = "p" if "-paldea" in form else ""
+                    exact = [rng for (slug, code), rng in t.items() if slug == compact(sp) and code == want]
+                    pick = exact or hits
+                    if pick:
+                        got = (min(a for a, _ in pick), max(b for _, b in pick))
+                if got:
+                    r["minLevel"], r["maxLevel"] = got
+                    filled += 1
+    return filled
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--offline", action="store_true", help="the cache only; fetch nothing")
@@ -339,6 +415,7 @@ def main() -> None:
     species = {s["slug"] for s in json.loads((root / "data" / "species.json").read_text(encoding="utf-8"))}
     data = json.loads(OUT.read_text(encoding="utf-8"))
     counts = fill(data, la_levels(args.offline), sv_levels(args.offline), species)
+    counts["sv wandering"] = wild_levels(data, spawn_tables(args.offline), species)
 
     # Older games: PokemonDB rows for Pokémon PokeAPI has nowhere in that version.
     species_list = load_species()

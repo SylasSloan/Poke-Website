@@ -32,6 +32,15 @@ test('levels filled from Serebii: fixed spawns and most Legends: Arceus spawns',
   assert.ok(apple.rows.some((r) => r.name === 'Sentret' && r.stage === 'story'));
 });
 
+test('wandering Pokémon in Scarlet / Violet and the DLCs have a level range', () => {
+  const wild = rows(SV).filter((r) => r.method === 'Overworld');
+  assert.ok(wild.length > 5000);
+  assert.ok(share(wild) > 0.97, `${(share(wild) * 100).toFixed(1)}% filled`);
+  // Paldea: PokemonDB's range for that place; Serebii's spawn tables otherwise.
+  const lechonk = rows(['scarlet']).find((r) => r.form === 'lechonk' && r.area === 'South Province (Area One)' && r.method === 'Overworld')!;
+  assert.deepEqual([lechonk.minLevel, lechonk.maxLevel], [2, 18]);
+});
+
 test('a place is spelled one way within a game', () => {
   const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^the /, '').replace(/[^a-z0-9]/g, '');
   const byGame = new Map<string, Map<string, Set<string>>>();
