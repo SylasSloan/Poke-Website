@@ -340,7 +340,11 @@ def load_extra_encounters(path: Path = EXTRA_ENCOUNTERS) -> dict:
 
 
 def merge_extra_encounters(records: list[dict], extra: dict, version_rank: dict[str, int]) -> int:
-    """Adds PokemonDB / Serebii rows for versions where PokeAPI has none for that form."""
+    """Adds PokemonDB / Serebii rows to a form's encounters in a version.
+
+    PokeAPI wins: an extra row is dropped when PokeAPI has the same area and
+    method for that form and version (ORAS, where PokeAPI has the hordes and
+    PokemonDB the rest). Returns the number of form / version tables changed."""
     added = 0
     for p in records:
         mine = extra.get(p["slug"])
@@ -348,9 +352,11 @@ def merge_extra_encounters(records: list[dict], extra: dict, version_rank: dict[
             continue
         enc = p["encounters"]
         for version, rows in mine.items():
-            if enc.get(version):
-                continue  # PokeAPI wins
-            enc[version] = rows
+            have = {(e["area"], e["method"]) for e in enc.get(version, [])}
+            new = [r for r in rows if (r["area"], r["method"]) not in have]
+            if not new:
+                continue
+            enc[version] = [*enc.get(version, []), *new]
             added += 1
         p["encounters"] = {v: enc[v] for v in sorted(enc, key=lambda v: version_rank.get(v, 999))}
     return added

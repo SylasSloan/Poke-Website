@@ -3,6 +3,7 @@
     python -m pipeline.extra_locations             # fetch what isn't cached, then parse
     python -m pipeline.extra_locations --offline   # parse the cache only
     python -m pipeline.extra_locations --site pokemondb --only tagtree --fetch-only   # a trial
+    python -m pipeline.extra_locations --game oras    # only Omega Ruby / Alpha Sapphire; other rows kept
 
 PokeAPI has no encounters for Brilliant Diamond / Shining Pearl, Legends:
 Arceus, Scarlet / Violet (+ The Teal Mask, The Indigo Disk) and Legends: Z-A
@@ -19,6 +20,11 @@ gap (2026-12-28). Pages fetched (about 1,100, ~45 minutes the first time):
   the gift / legendary / in-game trade pages for Z-A, BDSP and Legends: Arceus.
 - Serebii's Sword / Shield Pokédex page for a BDSP or Legends: Arceus species
   that nothing above lists (honey trees, fossils, lake guardians...).
+- PokemonDB's Hoenn place pages (78) for Omega Ruby / Alpha Sapphire, where
+  PokeAPI has little more than hordes, legendaries and gifts: single walking
+  encounters, surfing, fishing, underwater, DexNav and tall-grass rows, renamed
+  to PokeAPI's ORAS area names (or the Gen 3 Hoenn ones). PokeAPI wins: a row
+  is left out when PokeAPI has that form, version and method in the same place.
 
 One request at a time per site, at least DELAY seconds apart (PokemonDB's
 robots.txt asks for 2), with a generic user agent. Every raw page is cached
@@ -98,18 +104,20 @@ def fetch(url: str, key: str, offline: bool = False) -> str | None:
 
 PDB = "https://pokemondb.net"
 SEREBII = "https://www.serebii.net"
-PDB_REGIONS = ("sinnoh-", "hisui-", "paldea-")  # BDSP, Legends: Arceus, Scarlet / Violet
+PDB_REGIONS = ("sinnoh-", "hisui-", "paldea-", "hoenn-")  # BDSP, Legends: Arceus, Scarlet / Violet, ORAS
+ORAS = ("omega-ruby", "alpha-sapphire")
 
 
 def load_species() -> list[dict]:
     return json.loads((ROOT / "data" / "species.json").read_text(encoding="utf-8"))
 
 
-def pdb_location_pages(offline: bool) -> list[str]:
-    """PokemonDB location slugs for Sinnoh (BDSP), Hisui and Paldea."""
+def pdb_location_pages(offline: bool, game: str = "all") -> list[str]:
+    """PokemonDB location slugs for Sinnoh (BDSP), Hisui, Paldea and Hoenn (ORAS)."""
     index = fetch(PDB + "/location", "pokemondb/location-index", offline) or ""
     slugs = sorted(set(re.findall(r'href="/location/([a-z0-9-]+)"', index)))
-    return [s for s in slugs if s.startswith(PDB_REGIONS)]
+    regions = ("hoenn-",) if game == "oras" else PDB_REGIONS
+    return [s for s in slugs if s.startswith(regions)]
 
 
 def serebii_sv_species(species: list[dict]) -> list[dict]:
@@ -124,17 +132,17 @@ def serebii_za_pages(offline: bool) -> list[str]:
     return [p for p in paths if not p.endswith("/index.shtml")]
 
 
-def crawl(site: str, offline: bool, only: list[str] | None = None) -> None:
+def crawl(site: str, offline: bool, only: list[str] | None = None, game: str = "all") -> None:
     species = load_species()
     if site in ("all", "pokemondb"):
-        pages = pdb_location_pages(offline)
+        pages = pdb_location_pages(offline, game)
         if only:
             pages = [p for p in pages if any(o in p for o in only)]
         for i, slug in enumerate(pages, 1):
             fetch(f"{PDB}/location/{slug}", f"pokemondb/location/{slug}", offline)
             if i % 20 == 0:
                 print(f"  pokemondb: {i}/{len(pages)}", flush=True)
-    if site in ("all", "serebii"):
+    if site in ("all", "serebii") and game == "all":
         for path in serebii_za_pages(offline) + [p for ps in EVENT_PAGES.values() for p in ps]:
             fetch(SEREBII + path, "serebii" + path.removesuffix(".shtml"), offline)
         sv = serebii_sv_species(species)
@@ -221,7 +229,11 @@ def norm(s: str) -> str:
 
 # PokemonDB location pages ------------------------------------------------------
 
-PDB_GAMES = {"BD8": "brilliant-diamond", "SP8": "shining-pearl", "LA8": "legends-arceus", "S9": "scarlet", "V9": "violet"}
+PDB_GAMES = {"BD8": "brilliant-diamond", "SP8": "shining-pearl", "LA8": "legends-arceus", "S9": "scarlet", "V9": "violet",
+             "OR6": "omega-ruby", "AS6": "alpha-sapphire"}
+# Hoenn pages: a row under one of these headings is a horde, a DexNav-only
+# Pokémon, or one found in the tall grass (ORAS).
+PDB_STATUS = {"Horde encounter": "Horde", "DexNav": "DexNav only", "Tall grass": "Tall grass"}
 TIMES = ("Morning", "Day", "Evening", "Night")
 
 
@@ -229,22 +241,27 @@ def parse_pdb_location(html: str, forms: Forms) -> list[dict]:
     page = re.sub(r"\s+", " ", html)
     h1 = re.search(r"<h1>(.*?)</h1>", page)
     place = text(h1.group(1)).replace("(location)", "").strip() if h1 else "?"
-    place = re.sub(r", (Sinnoh|Hisui|Paldea)$", "", place)
+    place = re.sub(r", (Sinnoh|Hisui|Paldea|Hoenn)$", "", place)
     main = page[page.find("<h1>"):page.find("</main")]
     out: list[dict] = []
-    gen = sub = method = ""
+    gen = sub = method = status = ""
     for m in re.finditer(r"<h2[^>]*>(.*?)</h2>|<h3[^>]*>(.*?)</h3>|<tr>(.*?)</tr>", main):
         if m.group(1) is not None:
             head = text(m.group(1))
             g = re.match(r"Generation (\d+)(?: - (.*))?$", head)
             gen, sub = (g.group(1), g.group(2) or "") if g else ("", "")
-            method = ""
+            method = status = ""
             continue
         if m.group(2) is not None:
-            method = text(m.group(2))
+            method, status = text(m.group(2)), ""
             continue
         row = m.group(3)
-        if "cell-name" not in row or gen not in ("8", "9"):
+        st = re.search(r'class="cell-loc-status">(.*?)</th>', row)
+        if st:
+            status = text(st.group(1))
+            continue
+        # Generation 6 only on Hoenn pages (ORAS); 8 and 9 elsewhere.
+        if "cell-name" not in row or gen not in ("6", "8", "9"):
             continue
         cells = re.findall(r"<td[^>]*>.*?</td>", row)
         link = re.search(r'href="/pokedex/([a-z0-9-]+)"', row)
@@ -258,7 +275,9 @@ def parse_pdb_location(html: str, forms: Forms) -> list[dict]:
         if not games:
             continue
         rest = [c for c in cells if "cell-name" not in c and "cell-loc-game" not in c]
-        # rest: times, rarity, levels, details
+        # rest: times, rarity, levels, details (Generation 6 tables have no times)
+        if gen == "6":
+            rest = [""] + rest
         times_cell, rarity_cell, level_cell, detail_cell = (rest + ["", "", "", ""])[:4]
         present = re.findall(r'<img class="icon-loc"[^>]*title="([^"]+)"', times_cell)
         absent = re.findall(r'icon-loc-blank" title="Not in the ([^"]+)"', times_cell)
@@ -270,14 +289,137 @@ def parse_pdb_location(html: str, forms: Forms) -> list[dict]:
         rarity = None if chance is not None or not rarity_txt else rarity_txt.title()
         lo, hi = levels(text(level_cell))
         detail = text(detail_cell)
+        row_method = method
+        if gen == "6" and status in PDB_STATUS:
+            if PDB_STATUS[status] == "Horde":
+                row_method = "Horde"
+            else:
+                conds.append(PDB_STATUS[status])
         for v in games:
             out.append({
                 "species": species,
                 "form": forms.match(species, text(label.group(1)) if label else "", icon.group(1) if icon else "", v),
-                "version": v, "place": place, "sub": sub, "method": method,
+                "version": v, "place": place, "sub": sub, "method": row_method,
                 "minLevel": lo, "maxLevel": hi, "chance": chance, "rarity": rarity,
                 "conditions": conds, "detail": detail, "source": "pokemondb",
             })
+    return out
+
+
+# PokemonDB's Hoenn pages for Omega Ruby / Alpha Sapphire --------------------------
+
+# PokeAPI's ORAS encounters are mostly hordes; PokemonDB adds the single
+# walking encounters, surfing, fishing, underwater and DexNav rows. Its places
+# are renamed to the area names PokeAPI already uses for ORAS, or else the
+# Gen 3 Hoenn names, so one place on the map covers both games.
+# (PokemonDB place, its sub-heading) -> area. Numbered sub-areas ("Area 3")
+# that can't be tied to a floor share one area for the place.
+ORAS_AREAS = {
+    ("Granite Cave", "Area 1"): "Granite Cave 1F",  # its hordes match PokeAPI's floors
+    ("Granite Cave", "Area 2"): "Granite Cave B1F",
+    ("Granite Cave", "Area 3"): "Granite Cave B2F",
+    ("Meteor Falls", "Area 1"): "Meteor Falls Area",
+    ("Meteor Falls", "Area 2"): "Meteor Falls B1F",
+    ("Meteor Falls", "Area 3"): "Meteor Falls Back",
+    ("Meteor Falls", "Area 4"): "Meteor Falls Backsmall Room",  # Bagon
+    ("Mt. Pyre", "Area 1"): "Mt. Pyre 1F", ("Mt. Pyre", "Area 2"): "Mt. Pyre 2F",
+    ("Mt. Pyre", "Area 3"): "Mt. Pyre 3F", ("Mt. Pyre", "Area 4"): "Mt. Pyre 4F",
+    ("Mt. Pyre", "Area 5"): "Mt. Pyre Outside",
+    ("Mt. Pyre", "Area 6"): "Mt. Pyre Summit", ("Mt. Pyre", "Area 7"): "Mt. Pyre Summit",
+    ("Route 104", "Area 1"): "Hoenn Route 104 North",  # Taillow hordes, as PokeAPI's north
+    ("Route 104", "Area 2"): "Hoenn Route 104 South",
+    ("Route 105", "Island Cave"): "Island Cave Area",
+    ("Route 111", "Desert Ruins"): "Desert Ruins Area",
+    ("Route 119", "Weather Institute"): "Hoenn Route 119 Weather Institute",
+    ("Route 120", "Ancient Tomb"): "Ancient Tomb Area",
+    ("Cave of Origin", "Basement"): "Cave of Origin B4F",
+    ("Sky Pillar", "6F"): "Sky Pillar Apex", ("Sky Pillar", "Edge of Space"): "Sky Pillar Apex",
+    ("Mossdeep City", "Steven's house"): "Mossdeep City Steven's House",
+    ("Mossdeep City", "Space Center"): "Mossdeep Space Center Area",
+    ("Rustboro City", "Devon Corporation"): "Rustboro City Area", ("Rustboro City", "House"): "Rustboro City Area",
+    ("Mirage Spots", "Crescent Isle"): "Crescent Isle Area", ("Mirage Spots", "Pathless Plain"): "Pathless Plain Area",
+}
+# Whole places under one area name (PokemonDB's sub-headings ignored).
+ORAS_PLACES = {
+    "Victory Road": "Hoenn Victory Road Area", "Safari Zone": "Hoenn Safari Zone Area",
+    "Shoal Cave": "Shoal Cave Area", "Seafloor Cavern": "Seafloor Cavern Area", "Sea Mauville": "Sea Mauville Area",
+    "Sky Pillar": "Sky Pillar Area", "Cave of Origin": "Cave of Origin Area", "Sootopolis City": "Sootopolis City Area",
+    "Ever Grande City": "Ever Grande City Area",
+}
+
+
+def oras_area(place: str, sub: str, version: str) -> str | None:
+    """The area name for a PokemonDB Hoenn row in ORAS; None to leave it out."""
+    if (place, sub) in ORAS_AREAS:
+        return ORAS_AREAS[(place, sub)]
+    if place == "Mirage Spots":
+        return None  # numbered Mirage spots: PokeAPI has them all, by name
+    if place in ORAS_PLACES:
+        return ORAS_PLACES[place]
+    if place == "Team Magma/Aqua Hideout":  # one page for each version's hideout, as PokeAPI splits it
+        return "Team Magma Hideout Area" if version == "omega-ruby" else "Team Aqua Hideout Area"
+    if place == "Scorched Slab":
+        return f"Scorched Slab {sub}"
+    route = re.fullmatch(r"Route (\d+)", place)
+    if route:
+        return f"Hoenn Route {route[1]} Underwater" if sub == "Underwater" else f"Hoenn Route {route[1]} Area"
+    return f"{place} Area"
+
+
+# Words after a place's name in an area ("Granite Cave B1F" is in Granite Cave).
+_FAMILY_TAIL = re.compile(
+    r" (Area|\d+F|B\d+F|Underwater|North|South|Inside|Outside|Summit|Entrance|Back|Backsmall Room|High Tide|Low Tide"
+    r"|Apex|Sw|Se|Nwmach Bike Area|Neacro Bike Area|Steven's House|Contest Hall|Weather Institute)$")
+
+
+def area_family(area: str) -> str:
+    """'Hoenn Route 104 North' -> 'Route 104', 'Mt. Pyre 3F' -> 'Mt. Pyre': the place an area is in."""
+    area = area.removeprefix("Hoenn ")
+    while (m := _FAMILY_TAIL.search(area)):
+        area = area[:m.start()]
+    return area
+
+
+SAME_METHOD = {"Devon Scope": "Static", "Gift Egg": "Gift"}
+# PokemonDB's headings, in PokeAPI's words.
+ORAS_METHODS = {"Interact": "Static", "Trade": "NPC Trade"}
+
+
+def pokeapi_oras() -> set[tuple[str, str, str, str]]:
+    """(form, version, method, place) of PokeAPI's own ORAS rows in data/pokemon (rows without a source)."""
+    have = set()
+    for path in (ROOT / "data" / "pokemon").glob("*.json"):
+        p = json.loads(path.read_text(encoding="utf-8"))
+        for v in ORAS:
+            for e in p["encounters"].get(v, []):
+                if "source" not in e:
+                    have.add((p["slug"], v, SAME_METHOD.get(e["method"], e["method"]), area_family(e["area"])))
+    return have
+
+
+def oras_facts(facts: list[dict]) -> list[dict]:
+    """PokemonDB's ORAS rows, renamed to PokeAPI's areas, without the ones PokeAPI has.
+
+    PokeAPI wins by place: a horde of Zubat PokeAPI lists on Granite Cave 1F is
+    not added again for another floor."""
+    have = pokeapi_oras()
+    out = []
+    for f in facts:
+        if f["version"] not in ORAS:
+            out.append(f)
+            continue
+        area = oras_area(f["place"], f["sub"], f["version"])
+        if area is None:
+            continue
+        f["area"] = area
+        if f["sub"] == "Underwater":
+            f["method"] = "Seaweed"  # Emerald's name for the same underwater encounters
+        else:
+            f["method"] = ORAS_METHODS.get(f["method"], f["method"])
+        method = method_of(f)
+        if (f["form"], f["version"], SAME_METHOD.get(method, method), area_family(area)) in have:
+            continue
+        out.append(f)
     return out
 
 
@@ -555,6 +697,8 @@ REGIONAL = ("-alola", "-galar", "-hisui", "-paldea")
 
 
 def area_of(f: dict) -> str:
+    if "area" in f:  # ORAS: already PokeAPI's name
+        return f["area"]
     return fix_area(_area_of(f))
 
 
@@ -605,11 +749,11 @@ def row_of(f: dict) -> dict:
     return row
 
 
-def collect(offline: bool) -> list[dict]:
+def collect(offline: bool, game: str = "all") -> list[dict]:
     species = load_species()
     forms = Forms(species)
     facts: list[dict] = []
-    for slug in pdb_location_pages(offline):
+    for slug in pdb_location_pages(offline, game):
         html = fetch(f"{PDB}/location/{slug}", f"pokemondb/location/{slug}", offline)
         if html:
             for f in parse_pdb_location(html, forms):
@@ -619,6 +763,9 @@ def collect(offline: bool) -> list[dict]:
                     if better != f["form"]:
                         f["form"], f["detail"] = better, ""
                 facts.append(f)
+    facts = oras_facts(facts)
+    if game == "oras":
+        return facts
     pdb_keys = {(f["form"], f["version"], compact(f["place"])) for f in facts}
     pdb_methods = {(f["form"], f["version"], f["method"]) for f in facts}
 
@@ -712,12 +859,22 @@ def main() -> None:
     ap.add_argument("--site", choices=["all", "pokemondb", "serebii"], default="all")
     ap.add_argument("--only", nargs="*", help="a trial: only these species / location slugs")
     ap.add_argument("--fetch-only", action="store_true", help="fill the cache, don't write the output")
+    ap.add_argument("--game", choices=["all", "oras"], default="all",
+                    help="oras: only Omega Ruby / Alpha Sapphire (PokemonDB's Hoenn pages); other games' rows are kept")
     args = ap.parse_args()
     if not args.offline:
-        crawl(args.site, offline=False, only=args.only)
+        crawl(args.site, offline=False, only=args.only, game=args.game)
     if args.fetch_only:
         return
-    data = assemble(collect(offline=args.offline))
+    data = assemble(collect(offline=args.offline, game=args.game))
+    if args.game == "oras" and OUT.exists():
+        # Keep every other game's rows as they are.
+        old = json.loads(OUT.read_text(encoding="utf-8"))
+        for form, versions in old.items():
+            for v, rows in versions.items():
+                if v not in ORAS:
+                    data.setdefault(form, {})[v] = rows
+        data = {form: {v: data[form][v] for v in sorted(data[form])} for form in sorted(data)}
     OUT.write_text(dump(data), encoding="utf-8")
     counts: dict[str, int] = {}
     for versions in data.values():

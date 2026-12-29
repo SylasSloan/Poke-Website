@@ -94,8 +94,9 @@ def main() -> None:
             vg_rank, version_rank, enc_raw.get(f"pokemon/{p['id']}/encounters"),
         ))
 
-    # Locations PokeAPI lacks (BDSP, Legends, Scarlet / Violet, Z-A), from the
-    # committed file pipeline.extra_locations writes. PokeAPI rows win.
+    # Locations PokeAPI lacks (BDSP, Legends, Scarlet / Violet, Z-A, most of
+    # ORAS), from the committed file pipeline.extra_locations writes. PokeAPI
+    # rows win.
     extra = T.load_extra_encounters()
     added = T.merge_extra_encounters(pokemon_records, extra, version_rank)
     print(f"Extra locations: {added} form/version tables from {T.EXTRA_ENCOUNTERS.name}", flush=True)

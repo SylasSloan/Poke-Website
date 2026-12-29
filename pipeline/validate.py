@@ -118,7 +118,7 @@ def main() -> int:
             if len(shadow) != want:
                 errors.append(f"{version}: {len(shadow)} Shadow Pokémon, expected {want}")
 
-    # Games PokeAPI has no locations for (filled by pipeline.extra_locations):
+    # Games PokeAPI has no or few locations for (filled by pipeline.extra_locations):
     # every species in their dexes can be got there somehow.
     if not limited:
         errors += obtainable_report(species, pokemon, chains)
@@ -146,6 +146,7 @@ def main() -> int:
 
 # Game -> (its dexes, the versions where a Pokémon in them may be found).
 EXTRA_GAMES = {
+    "Omega Ruby / Alpha Sapphire": (["updated-hoenn"], ["omega-ruby", "alpha-sapphire"]),
     "Brilliant Diamond / Shining Pearl": (["original-sinnoh"], ["brilliant-diamond", "shining-pearl"]),
     "Legends: Arceus": (["hisui"], ["legends-arceus"]),
     "Scarlet / Violet": (["paldea", "kitakami", "blueberry"],
@@ -157,6 +158,7 @@ EXTRA_GAMES = {
 # In a game's dex but with no place to find it or anything it evolves from:
 # obtained some other way. Checked by hand (Serebii, PokemonDB), 2026-12-28.
 NOT_FOUND_OK: dict[str, dict[str, str]] = {
+    "Omega Ruby / Alpha Sapphire": {"natu": "bred from Xatu", "phanpy": "bred from Donphan", "jirachi": "event / transfer only"},
     "Brilliant Diamond / Shining Pearl": {"manaphy": "event only"},
     "Scarlet / Violet": {"walking-wake": "Tera Raid event / HOME only", "iron-leaves": "Tera Raid event / HOME only"},
 }
