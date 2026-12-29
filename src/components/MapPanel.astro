@@ -1,0 +1,53 @@
+---
+// The inside of one place's panel on a region map: its name, note, credit
+// and one table per stage. Rendered into the map page, or on its own as a
+// fragment the page fetches (maps too big to carry every table; see
+// mapdata.isLazy). Styles live on the map page (global, under .map-page).
+import type { PlaceView, MapRow } from '../lib/mapdata';
+import type { Stage } from '../lib/maps/index';
+import { LOCATION_SOURCES, sourcesOf } from '../lib/pokemon';
+
+interface Props { view: PlaceView; labels: Record<Stage, string> }
+const { view: { place: p, rows, stages }, labels } = Astro.props;
+const species = (list: MapRow[]) => new Set(list.map((r) => r.speciesId)).size;
+const subs = rows.some((r) => r.sub);
+const notes = (r: MapRow) => [r.only && `${r.only} only`, r.conditions].filter(Boolean).join(' · ');
+const anyNotes = rows.some((r) => notes(r));
+const credit = sourcesOf(rows);
+---
+<h2>{p.name}</h2>
+{p.note && <p class="note">{p.note}</p>}
+{credit.length > 0 && (
+  <p class="muted credit">Some rows from {credit.map((k, i) => <>{i > 0 && ' and '}<a href={LOCATION_SOURCES[k].url}>{LOCATION_SOURCES[k].name}</a></>)}.</p>
+)}
+{stages.map((s) => {
+  const list = rows.filter((r) => r.stage === s);
+  return (
+    <div class="stage" data-stage-block={s}>
+      <h3>{labels[s]} <span class="muted n">{species(list)} Pokémon</span></h3>
+      <div class="frame">
+        <table>
+          <thead><tr>
+            <th scope="col">Pokémon</th>{subs && <th scope="col">Where</th>}<th scope="col">Method</th>
+            <th scope="col" class="num">Levels</th><th scope="col" class="num">Chance</th>{anyNotes && <th scope="col">Notes</th>}
+          </tr></thead>
+          <tbody>
+            {list.map((r) => (
+              <tr data-id={r.speciesId}>
+                <td class="mon">
+                  {r.sprite ? <img class:list={{ smooth: !r.pixel }} src={r.sprite} alt="" width="40" height="40" loading="lazy" /> : <span class="ph"></span>}
+                  <a href={r.href}>{r.name}</a><span class="got" title="Caught in this game" aria-label="caught" hidden>✓</span>
+                </td>
+                {subs && <td class="muted">{r.sub ?? ''}</td>}
+                <td>{r.method}</td>
+                <td class="num">{r.levels}</td>
+                <td class="num">{r.chance}</td>
+                {anyNotes && <td class="muted">{notes(r)}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+})}

@@ -1,6 +1,6 @@
 ---
-// One game's region map. Every place is a link to #<place>; its panel (all
-// prerendered) shows what lives there, by stage: main story, after the Hall
+// One game's region map. Every place is a link to #<place>; its panel
+// (prerendered, or fetched from /maps/<game>/<place>/ on big maps) shows what lives there, by stage: main story, after the Hall
 // of Fame, events. Without JS, :target shows the chosen panel; with JS the
 // map also marks the chosen place, filters by stage and ticks what you've
 // caught in this game.
@@ -9,7 +9,8 @@
 import Base from '../../layouts/Base.astro';
 import { GAMES, type Game } from '../../lib/games';
 import { mapFor, midpoint, viewOf, landIn, stageLabels, type Stage, type Place } from '../../lib/maps/index';
-import { mapView, type MapRow } from '../../lib/mapdata';
+import { mapView, isLazy, type MapRow } from '../../lib/mapdata';
+import MapPanel from '../../components/MapPanel.astro';
 import { LOCATION_SOURCES, sourcesOf } from '../../lib/pokemon';
 import { url } from '../../lib/url';
 
@@ -26,6 +27,8 @@ const LABEL = stageLabels(map);
 const after = (map.postLabel ?? 'After the Hall of Fame').replace(/^After/, 'after');
 // Wide maps (Johto and Kanto side by side) take the full width, with the panel under them.
 const wide = map.wide ?? vb[2] / vb[3] > 1.7;
+// Big maps fetch each place's tables when it's opened (see mapdata.isLazy).
+const lazy = isLazy(view);
 
 const byId = new Map(view.places.map((p) => [p.place.id, p]));
 const onMap = view.places.filter((p) => p.place.kind !== 'elsewhere');
@@ -133,51 +136,14 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
             <li><span class="k k-spot"></span>Cave, building or landmark</li>
           </ul>
         </section>
-        {view.places.filter((p) => p.rows.length).map(({ place: p, rows, stages }) => {
-          const subs = rows.some((r) => r.sub);
-          const notes = (r: MapRow) => [r.only && `${r.only} only`, r.conditions].filter(Boolean).join(' · ');
-          const anyNotes = rows.some((r) => notes(r));
-          return (
-            <section class="panel" id={p.id} tabindex="-1" data-panel={p.id}>
-              <h2>{p.name}</h2>
-              {p.note && <p class="note">{p.note}</p>}
-              {sourcesOf(rows).length > 0 && (
-                <p class="muted credit">Some rows from {sourcesOf(rows).map((k, i) => <>{i > 0 && ' and '}<a href={LOCATION_SOURCES[k].url}>{LOCATION_SOURCES[k].name}</a></>)}.</p>
-              )}
-              {stages.map((s) => {
-                const list = rows.filter((r) => r.stage === s);
-                return (
-                  <div class="stage" data-stage-block={s}>
-                    <h3>{LABEL[s]} <span class="muted n">{species(list)} Pokémon</span></h3>
-                    <div class="frame">
-                      <table>
-                        <thead><tr>
-                          <th scope="col">Pokémon</th>{subs && <th scope="col">Where</th>}<th scope="col">Method</th>
-                          <th scope="col" class="num">Levels</th><th scope="col" class="num">Chance</th>{anyNotes && <th scope="col">Notes</th>}
-                        </tr></thead>
-                        <tbody>
-                          {list.map((r) => (
-                            <tr data-id={r.speciesId}>
-                              <td class="mon">
-                                {r.sprite ? <img class:list={{ smooth: !r.pixel }} src={r.sprite} alt="" width="40" height="40" loading="lazy" /> : <span class="ph"></span>}
-                                <a href={r.href}>{r.name}</a><span class="got" title="Caught in this game" aria-label="caught" hidden>✓</span>
-                              </td>
-                              {subs && <td class="muted">{r.sub ?? ''}</td>}
-                              <td>{r.method}</td>
-                              <td class="num">{r.levels}</td>
-                              <td class="num">{r.chance}</td>
-                              {anyNotes && <td class="muted">{notes(r)}</td>}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                );
-              })}
+        {view.places.filter((p) => p.rows.length).map((pv) => lazy
+          ? (
+            <section class="panel" id={pv.place.id} tabindex="-1" data-panel={pv.place.id} data-src={url(`/maps/${game.slug}/${pv.place.id}/`)}>
+              <h2>{pv.place.name}</h2>
+              <p class="muted loading"><a href={url(`/maps/${game.slug}/${pv.place.id}/`)}>Show the {species(pv.rows)} Pokémon here</a></p>
             </section>
-          );
-        })}
+          )
+          : <section class="panel" id={pv.place.id} tabindex="-1" data-panel={pv.place.id}><MapPanel view={pv} labels={LABEL} /></section>)}
       </div>
     </div>
     <p class="muted source">Encounters from PokeAPI{extra.map((k, i) => <>{i === extra.length - 1 ? ' and ' : ', '}<a href={LOCATION_SOURCES[k].url}>{LOCATION_SOURCES[k].name}</a></>)}. {map.sources} The map is a schematic drawn for this site, not to scale.</p>
@@ -200,22 +166,38 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
       if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
     }
     const panel = id ? document.getElementById(id) : null;
+    if (panel?.dataset.src) fill(panel);
     const side = window.matchMedia('(min-width: 1100px)').matches && !root.classList.contains('wide');
     if (panel && focus) panel.focus({ preventScroll: side });
   }
-  window.addEventListener('hashchange', () => pick(true));
-  pick(false);
+  // Big maps: a panel's tables come from its own fragment page, once.
+  async function fill(panel: HTMLElement) {
+    const src = panel.dataset.src!;
+    delete panel.dataset.src;
+    try {
+      const res = await fetch(src);
+      if (!res.ok) throw new Error(String(res.status));
+      panel.innerHTML = await res.text();
+      showStage();
+      ticks();
+    } catch {
+      panel.dataset.src = src; // try again next time; the link still works
+    }
+  }
 
   // Stage filter: dims places with nothing in that stage and hides other stages' tables.
   const filter = root.querySelector<HTMLElement>('[data-stage-filter]')!;
   filter.hidden = false;
+  function showStage() {
+    const stage = root.dataset.stage ?? '';
+    for (const el of places) el.classList.toggle('dim', !!stage && !(el.dataset.stages ?? '').split(' ').includes(stage));
+    for (const blk of root.querySelectorAll<HTMLElement>('[data-stage-block]')) blk.hidden = !!stage && blk.dataset.stageBlock !== stage;
+  }
   for (const b of filter.querySelectorAll<HTMLButtonElement>('button')) {
     b.addEventListener('click', () => {
-      const stage = b.dataset.stage!;
       for (const x of filter.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
-      root.dataset.stage = stage;
-      for (const el of places) el.classList.toggle('dim', !!stage && !(el.dataset.stages ?? '').split(' ').includes(stage));
-      for (const blk of root.querySelectorAll<HTMLElement>('[data-stage-block]')) blk.hidden = !!stage && blk.dataset.stageBlock !== stage;
+      root.dataset.stage = b.dataset.stage!;
+      showStage();
     });
   }
 
@@ -228,6 +210,8 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
   }
   ticks();
   window.addEventListener('storage', (e) => { if (e.key === KEY) ticks(); });
+  window.addEventListener('hashchange', () => pick(true));
+  pick(false);
 </script>
 
 <style is:global>

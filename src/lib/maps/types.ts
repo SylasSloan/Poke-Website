@@ -75,6 +75,12 @@ export interface RegionMap {
   labels?: { text: string; x: number; y: number }[];
   /** What the post-game is called, when there is no Hall of Fame ("After the credits"). */
   postLabel?: string;
+  /**
+   * Areas read under another name before rows are summed up: Sword / Shield's
+   * Max Raid dens A–L of a Wild Area zone become one "Max Raid dens" area, so
+   * a species there is one row with its level range, not one row per den.
+   */
+  areaAlias?: [RegExp, string][];
   /** Full width with the panel underneath, whatever the shape (busy open-world maps). */
   wide?: boolean;
   /** Credit line for the facts behind the stages. */
@@ -142,6 +148,12 @@ export function midpoint(points: [number, number][]): [number, number] {
 const REGION_PREFIX = /^(Kanto|Johto|Hoenn|Sinnoh|Unova|Kalos|Alola|Galar|Sevii|Orre) /;
 
 /** The land polygons drawn for a game. */
+/** The area name a map files an encounter under (see RegionMap.areaAlias). */
+export const areaOf = (map: RegionMap, area: string): string => {
+  for (const [re, to] of map.areaAlias ?? []) if (re.test(area)) return area.replace(re, to);
+  return area;
+};
+
 /** The stage names a map uses: its own post-game name, else the usual ones. */
 export const stageLabels = (map: RegionMap): Record<Stage, string> =>
   ({ ...STAGE_LABEL, ...(map.postLabel ? { post: map.postLabel } : {}) });

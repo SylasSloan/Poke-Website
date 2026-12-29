@@ -2,7 +2,7 @@
 import { allForms, getVersionGroups } from './data.ts';
 import { summarizeEncounters, versionNames, type Encounter } from './pokemon.ts';
 import { SPRITE_SET, spriteIn, type Game } from './games.ts';
-import { mapFor, rowStage, subArea, inGame, STAGE_ORDER, type Place, type RegionMap, type Stage } from './maps/index.ts';
+import { mapFor, rowStage, subArea, inGame, areaOf, STAGE_ORDER, type Place, type RegionMap, type Stage } from './maps/index.ts';
 import { gameVersionGroups } from './team.ts';
 import { url } from './url.ts';
 
@@ -33,10 +33,45 @@ export interface PlaceView { place: Place; rows: MapRow[]; stages: Stage[] }
 
 export interface MapView { map: RegionMap; game: Game; places: PlaceView[] }
 
+// Sword / Shield's nine Wild Area weathers.
+const WEATHERS = 9;
+
+/**
+ * A row's conditions as the map shows them: no "Story: ..." (the stage
+ * heading says it) and "Any weather" for a row found in every weather.
+ */
+export function mapNotes(text: string): string {
+  return text.split(' · ')
+    .filter((part) => part && !part.startsWith('Story: '))
+    .map((part) => part.startsWith('Weather: ') && part.split(', ').length >= WEATHERS ? 'Any weather' : part)
+    .join(' · ');
+}
+
+const views = new Map<string, MapView | null>();
+
+/** What each place on a game's map holds (memoised: the map page and its place fragments share it). */
 export function mapView(game: Game): MapView | null {
+  if (!views.has(game.slug)) views.set(game.slug, buildView(game));
+  return views.get(game.slug)!;
+}
+
+/**
+ * Maps with this many rows load each place's panel when it's opened (a
+ * fragment page per place) instead of carrying every table in the page:
+ * Sword / Shield's Wild Area alone has thousands.
+ */
+export const LAZY_ROWS = 3000;
+export const isLazy = (view: MapView) => view.places.reduce((n, p) => n + p.rows.length, 0) > LAZY_ROWS;
+
+function buildView(game: Game): MapView | null {
   const map = mapFor(game.slug);
   if (!map) return null;
   const versions = gameVersions(game.slug);
+  // DLC versions ("the-isle-of-armor-sword") count as their base version, so
+  // a row in Sword and its DLC isn't "Sword only" and every row of both isn't
+  // "Sword, Shield only".
+  const bases = versions.filter((v) => !versions.some((o) => o !== v && v.endsWith('-' + o)));
+  const baseOf = (v: string) => bases.find((b) => v === b || v.endsWith('-' + b)) ?? v;
   const vname = versionNames(getVersionGroups());
   const set = SPRITE_SET[game.slug];
   const placeOf = new Map<string, Place>();
@@ -49,7 +84,8 @@ export function mapView(game: Game): MapView | null {
     // row never mixes story and post-game encounters).
     const groups = new Map<string, Encounter[]>();
     for (const v of versions) {
-      for (const e of form.encounters[v] ?? []) {
+      for (const raw of form.encounters[v] ?? []) {
+        const e = map.areaAlias ? { ...raw, area: areaOf(map, raw.area) } : raw;
         const place = placeOf.get(e.area);
         if (!place) continue;
         const stage = rowStage(map, place, game.slug, { area: e.area, method: e.method, species: species.slug, conditions: e.conditions, version: v });
@@ -73,8 +109,9 @@ export function mapView(game: Game): MapView | null {
         const { area: _, ...rest } = row;
         const k = `${place.id}\u0000${subArea(place, area)}\u0000${stage}\u0000${JSON.stringify(rest)}`;
         const hit = merged.get(k);
-        if (hit) { if (!hit.versions.includes(v)) hit.versions.push(v); }
-        else merged.set(k, { area, stage, row, versions: [v] });
+        const b = baseOf(v);
+        if (hit) { if (!hit.versions.includes(b)) hit.versions.push(b); }
+        else merged.set(k, { area, stage, row, versions: [b] });
       }
     }
     for (const { area, stage, row, versions: vs } of merged.values()) {
@@ -84,8 +121,8 @@ export function mapView(game: Game): MapView | null {
         sprite: sp?.src ?? form.sprite ?? null,
         pixel: sp ? sp.pixel : true,
         sub: subArea(place, area),
-        method: row.method, levels: row.levels, chance: row.chance, conditions: row.conditions,
-        only: vs.length < versions.length ? vs.map((v) => vname.get(v) ?? v).join(', ') : null,
+        method: row.method, levels: row.levels, chance: row.chance, conditions: mapNotes(row.conditions),
+        only: vs.length < bases.length ? vs.map((v) => vname.get(v) ?? v).join(', ') : null,
         source: row.source,
       });
     }
@@ -106,7 +143,7 @@ export function unplacedAreas(game: Game): string[] {
   const covered = new Set(map.places.filter((p) => inGame(p, game.slug)).flatMap((p) => p.areas));
   const versions = gameVersions(game.slug);
   const out = new Set<string>();
-  for (const { form } of allForms()) for (const v of versions) for (const e of form.encounters[v] ?? []) if (!covered.has(e.area)) out.add(e.area);
+  for (const { form } of allForms()) for (const v of versions) for (const e of form.encounters[v] ?? []) if (!covered.has(areaOf(map, e.area))) out.add(e.area);
   return [...out].sort();
 }
 

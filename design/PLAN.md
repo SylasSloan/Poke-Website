@@ -680,6 +680,20 @@ the design system. Every page board imports `Nav.dc.html`.
   full-width layout for busy maps. 4 unit, 2 browser tests. The sprite
   host moved to jsDelivr's CDN the same day (raw GitHub is slow and answers
   429), and a Maps tab joined the nav.
+- **2026-12-29:** 8.5 Galar (Sword / Shield, with both DLCs): Galar drawn
+  south to north (Postwick to Wyndon), the Wild Area as its own labelled
+  field of 17 zones, and the Crown Tundra (north) and Isle of Armor
+  (south-east) as fields to the right; every encounter area is placed.
+  Generic: `areaAlias` (a zone's Max Raid dens A–L read as one "Max Raid
+  dens" area, one row per species); DLC versions count as their base
+  version for "only" labels (else every row was "Sword, Shield only");
+  map notes drop "Story: …" (the stage heading says it) and say "Any
+  weather" for all nine; `mapView` is memoised; maps over 3,000 rows
+  (`isLazy`: Galar's 9,140) carry empty panels and fetch each place's
+  tables from a partial page, /maps/<game>/<place>/ (`MapPanel.astro`, shared
+  with the inline panels), so the Galar page is 58 KB, not 4.6 MB. Post-game
+  from PokeAPI's Hall of Fame conditions plus Zacian / Zamazenta; Let's Go
+  gifts at the Meetup Spot are events. 5 unit, 2 browser tests.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

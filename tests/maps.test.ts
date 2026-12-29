@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../src/lib/games.ts';
-import { MAPS, mapFor, subArea, midpoint, inGame } from '../src/lib/maps/index.ts';
+import { MAPS, mapFor, subArea, midpoint, inGame, areaOf } from '../src/lib/maps/index.ts';
 import { mapView, unplacedAreas, gameVersions } from '../src/lib/mapdata.ts';
 import { allForms } from '../src/lib/data.ts';
 
@@ -22,7 +22,7 @@ test('every encounter area of a mapped game lands on one place, and no place nam
     for (const slug of map.games) {
       assert.deepEqual(unplacedAreas(game(slug)), [], `${slug}: areas with no place`);
       const versions = gameVersions(slug);
-      for (const { form } of allForms()) for (const v of versions) for (const e of form.encounters[v] ?? []) known.add(e.area);
+      for (const { form } of allForms()) for (const v of versions) for (const e of form.encounters[v] ?? []) known.add(areaOf(map, e.area));
     }
     assert.deepEqual(areas.filter((a) => !known.has(a)), [], `${map.slug}: areas no game has`);
   }
@@ -64,7 +64,7 @@ test('rows name their versions, floors and links', () => {
 
 test('mapFor, subArea and midpoint', () => {
   assert.equal(mapFor('emerald')?.slug, 'hoenn');
-  assert.equal(mapFor('sword-shield'), undefined);
+  assert.equal(mapFor('scarlet-violet'), undefined);
   const HOENN = MAPS.find((m) => m.slug === 'hoenn')!;
   const cave = HOENN.places.find((p) => p.id === 'granite-cave')!;
   assert.equal(subArea(cave, 'Granite Cave B1F'), 'B1F');

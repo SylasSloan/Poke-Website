@@ -1,0 +1,23 @@
+---
+// One place's panel on a big region map, on its own (no page around it):
+// /maps/<game>/<place>/ is fetched by the map page when the place is
+// opened. Only maps over mapdata.LAZY_ROWS get these; smaller maps carry
+// every panel in the page.
+import MapPanel from '../../../components/MapPanel.astro';
+import { GAMES, type Game } from '../../../lib/games';
+import { mapFor, stageLabels } from '../../../lib/maps/index';
+import { mapView, isLazy, type PlaceView } from '../../../lib/mapdata';
+
+export const partial = true;
+
+export function getStaticPaths() {
+  return GAMES.filter((g) => mapFor(g.slug)).flatMap((game) => {
+    const view = mapView(game)!;
+    if (!isLazy(view)) return [];
+    return view.places.filter((p) => p.rows.length).map((pv) => ({ params: { slug: game.slug, place: pv.place.id }, props: { game, pv } }));
+  });
+}
+interface Props { game: Game; pv: PlaceView }
+const { game, pv } = Astro.props;
+---
+<MapPanel view={pv} labels={stageLabels(mapFor(game.slug)!)} />
