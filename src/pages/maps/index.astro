@@ -8,7 +8,7 @@ import { url } from '../../lib/url';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const games = GAMES.filter((g) => mapFor(g.slug));
-const later = [...new Set(GAMES.filter((g) => !mapFor(g.slug)).map((g) => g.region))];
+const later = GAMES.filter((g) => !mapFor(g.slug)).map((g) => g.name);
 ---
 <Base title="Maps" description="Region maps: pick a game, then a place, to see the Pokémon there before and after the Hall of Fame." active="pokedex">
   <header class="dex-head">
@@ -30,7 +30,7 @@ const later = [...new Set(GAMES.filter((g) => !mapFor(g.slug)).map((g) => g.regi
       </li>
     ))}
   </ul>
-  <p class="muted later">Coming next, region by region: {later.join(', ')}.</p>
+  <p class="muted later">Coming next, for the newer games: {later.join(', ')}.</p>
 </Base>
 
 <style>
