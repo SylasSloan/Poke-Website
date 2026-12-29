@@ -71,6 +71,12 @@ export interface RegionMap {
    * "Story Progress Juniper Cave of Being".
    */
   postConditions?: string[];
+  /** Names of large areas drawn across the land (Legends: Arceus's five fields). */
+  labels?: { text: string; x: number; y: number }[];
+  /** What the post-game is called, when there is no Hall of Fame ("After the credits"). */
+  postLabel?: string;
+  /** Full width with the panel underneath, whatever the shape (busy open-world maps). */
+  wide?: boolean;
   /** Credit line for the facts behind the stages. */
   sources: string;
 }
@@ -136,6 +142,10 @@ export function midpoint(points: [number, number][]): [number, number] {
 const REGION_PREFIX = /^(Kanto|Johto|Hoenn|Sinnoh|Unova|Kalos|Alola|Galar|Sevii|Orre) /;
 
 /** The land polygons drawn for a game. */
+/** The stage names a map uses: its own post-game name, else the usual ones. */
+export const stageLabels = (map: RegionMap): Record<Stage, string> =>
+  ({ ...STAGE_LABEL, ...(map.postLabel ? { post: map.postLabel } : {}) });
+
 export const landIn = (map: RegionMap, game: string): [number, number][][] =>
   map.land.flatMap((l) => Array.isArray(l) ? [l] : l.games.includes(game) ? [l.points] : []);
 

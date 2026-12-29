@@ -664,6 +664,22 @@ the design system. Every page board imports `Nav.dc.html`.
     dark. Pages 440-600 KB HTML (23-31 KB gzipped).
   - 6 unit tests (`tests/maps-kalos-alola.test.ts`, 79 in all), 2 browser
     tests (`tests/e2e/maps-kalos-alola.e2e.ts`, 56 in all).
+- **2026-12-29:** 8.4 Hisui (Legends: Arceus), the first open-world map:
+  five fields drawn as separate pieces of land laid out like Sinnoh, each
+  with its name across it (`labels`), Jubilife Village and Ramanas Island
+  south-west, Firespit Island off the Cobalt Coastlands. All 97 encounter
+  areas are landmarks in their field (field membership from Serebii's Hisui
+  index; positions inside a field approximate); space-time distortions and
+  field-wide rows are listed under the map, by field. Serebii's spellings
+  fold into PokemonDB's places (Moonbreak Arena, Seabreak Hollow, Bonechill
+  Wastelands). The post-game is "After the credits" (`postLabel`): the Plate
+  missions, the Forces of Nature and sea's-legend requests, PokemonDB's
+  "Post-game" rows, Turnback Cave and Arceus; Dialga / Palkia stay main
+  story; Darkrai and Shaymin (other games' save data) are events. Generic:
+  `labels`, `postLabel` (`stageLabels()`), and `wide` to force the
+  full-width layout for busy maps. 4 unit, 2 browser tests. The sprite
+  host moved to jsDelivr's CDN the same day (raw GitHub is slow and answers
+  429), and a Maps tab joined the nav.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
