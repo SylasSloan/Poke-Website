@@ -546,6 +546,41 @@ the design system. Every page board imports `Nav.dc.html`.
   identical rows of areas shown under one label merge (Reversal Mountain's
   13 numbered chambers are "Inside"). BW page 495 KB, B2W2 776 KB (24 / 35
   KB gzipped). 7 unit, 2 browser tests.
+- **2026-12-28:** 8.1 ORAS: the Hoenn map for Omega Ruby / Alpha Sapphire.
+  - Data: PokeAPI had 293 ORAS rows per version (hordes, legendaries,
+    gifts). `pipeline.extra_locations --game oras` reads PokemonDB's 78
+    Hoenn place pages (Generation 6 tables: no times column; Horde, DexNav
+    and tall-grass headings) and adds 877 / 878 rows (Omega Ruby / Alpha
+    Sapphire): single walking encounters, surfing, fishing, underwater
+    (as "Seaweed", Emerald's word), DexNav, fossils and trades, with levels
+    and rates. Places take PokeAPI's ORAS area names, or the Gen 3 ones;
+    PokemonDB's numbered sub-areas map to floors where their hordes match
+    PokeAPI's (Granite Cave, Mt. Pyre, Meteor Falls, Route 104), else one
+    area for the place (Shoal Cave, Victory Road, Safari Zone...). Its
+    numbered Mirage spots are skipped: PokeAPI has all 32 by name. A row
+    is left out when PokeAPI has that form, version and method in the same
+    place; `pipeline.build` now merges row by row (PokeAPI wins on area +
+    method). `--game oras` keeps every other game's rows (the extra cache
+    for the other games was gone, so a full re-run would refetch ~1,100
+    pages). `validate` checks the New Hoenn dex: Natu and Phanpy (bred),
+    Jirachi (event) allowlisted.
+  - Map: ORAS-only places (Sea Mauville where the Abandoned Ship was, the
+    Battle Resort where the Battle Frontier was, Scorched Slab, Sealed
+    Chamber, contest halls in their towns, the Space Center), and "Not on
+    the map": Soaring in the sky, Mirage caves / forests / islands /
+    mountains (one place each, a row per spot), Crescent Isle, Nameless
+    Cavern, Pathless Plain, Trackless Forest, Gnarled Den, Fabled Cave.
+    Emerald-only places (Battle Frontier, Artisan Cave, Abandoned Ship,
+    Mirage Tower / Island, Altering Cave, Desert Underpass, Terra / Marine
+    Cave, the event islands, roaming) are limited to Ruby / Sapphire and
+    Emerald. Post-game in ORAS: Sky Pillar (Delta Episode), Battle Resort
+    (after the Delta Episode), Birch's Johto / Sinnoh / Unova starters,
+    Steven's Beldum, the Space Center's Kecleon; Southern Island's second
+    Eon Pokémon is an event (Eon Ticket). Soaring, the Mirage spots, Sea
+    Mauville's legendaries and Heatran are main story (after Primal
+    Groudon / Kyogre, Serebii). Panels and the page credit PokemonDB.
+  - 6 unit tests (`tests/maps-oras.test.ts`), 3 browser tests
+    (`tests/e2e/maps-oras.e2e.ts`).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

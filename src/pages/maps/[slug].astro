@@ -10,6 +10,7 @@ import Base from '../../layouts/Base.astro';
 import { GAMES, type Game } from '../../lib/games';
 import { mapFor, midpoint, STAGE_LABEL, type Stage, type Place } from '../../lib/maps/index';
 import { mapView, type MapRow } from '../../lib/mapdata';
+import { LOCATION_SOURCES, sourcesOf } from '../../lib/pokemon';
 import { url } from '../../lib/url';
 
 export function getStaticPaths() {
@@ -28,6 +29,8 @@ const elsewhere = view.places.filter((p) => p.place.kind === 'elsewhere' && p.ro
 const species = (rows: MapRow[]) => new Set(rows.map((r) => r.speciesId)).size;
 const has = (id: string) => (byId.get(id)?.rows.length ?? 0) > 0;
 const stagesOf = (id: string) => byId.get(id)!.stages.join(' ');
+// Rows PokeAPI lacks (most of ORAS) come from PokemonDB; each panel and the page say so.
+const extra = sourcesOf(view.places.flatMap((p) => p.rows));
 const label = (p: Place) => {
   const v = byId.get(p.id)!;
   const n = species(v.rows);
@@ -133,6 +136,9 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
             <section class="panel" id={p.id} tabindex="-1" data-panel={p.id}>
               <h2>{p.name}</h2>
               {p.note && <p class="note">{p.note}</p>}
+              {sourcesOf(rows).length > 0 && (
+                <p class="muted credit">Some rows from {sourcesOf(rows).map((k, i) => <>{i > 0 && ' and '}<a href={LOCATION_SOURCES[k].url}>{LOCATION_SOURCES[k].name}</a></>)}.</p>
+              )}
               {stages.map((s) => {
                 const list = rows.filter((r) => r.stage === s);
                 return (
@@ -169,7 +175,7 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
         })}
       </div>
     </div>
-    <p class="muted source">Encounters from PokeAPI. {map.sources} The map is a schematic drawn for this site, not to scale.</p>
+    <p class="muted source">Encounters from PokeAPI{extra.map((k, i) => <>{i === extra.length - 1 ? ' and ' : ', '}<a href={LOCATION_SOURCES[k].url}>{LOCATION_SOURCES[k].name}</a></>)}. {map.sources} The map is a schematic drawn for this site, not to scale.</p>
   </div>
 </Base>
 
@@ -318,4 +324,5 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
   .map-page .k-sea { border-top: 4px dotted var(--sea-road); }
   .map-page .k-spot { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--spot); }
   .map-page .source { font-size: 13px; margin: 0; }
+  .map-page .credit { font-size: 13px; margin: 0 0 var(--s2); }
 </style>
