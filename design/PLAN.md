@@ -636,6 +636,34 @@ the design system. Every page board imports `Nav.dc.html`.
   map width scales with the map's width (900 px for Hoenn, as before).
   8 unit tests (`tests/maps-sinnoh-orre.test.ts`) and 2 browser tests
   (`tests/e2e/maps-sinnoh-orre.e2e.ts`).
+- **2026-12-28:** 8.2 (part): Kalos (X / Y) and Alola (Sun / Moon, Ultra
+  Sun / Ultra Moon) maps. `src/lib/maps/kalos.ts` (18 towns, 22 routes, 16
+  caves / landmarks, roaming "Not on the map"; Lumiose in the middle) and
+  `src/lib/maps/alola.ts` (four islands and Aether Paradise: 10 towns, 18
+  routes, 47 spots, 6 "Not on the map"; one map for both pairs, with
+  `games` for Ultra Sun / Ultra Moon-only places: Ultra Space Wilds, the
+  Ultra Beast worlds, Ultra Megalopolis, Team Rocket's Castle, Heahea Beach,
+  Sandy Cave, Ula'ula Beach; and PokeAPI's Sun-only "New Mauville"). Every
+  encounter area of the three games is on one place (generic unit test).
+  - Post-game, Kalos: the Unknown Dungeon (Mewtwo), Sea Spirit's Den and the
+    roaming bird, the Friend Safari (Kiloude City), and Zygarde's chamber in
+    Terminus Cave (`laterRows`; the rest of the cave is story). The Pokémon
+    Village itself is story (reached from Route 20 before the League).
+    Hordes, flowers, ambushes are methods.
+  - Post-game, Alola: Poni Grove / Plains / Meadow / Gauntlet / Coast,
+    Resolution Cave, the four Tapu ruins, Cosmog at the Lake of the Sunne /
+    Moone, Poké Pelago's "Elite Four defeated" batch, Sun / Moon's wild
+    Ultra Beasts and Necrozma (Looker's quest) and Type: Null at Aether
+    Paradise; Ultra Sun / Ultra Moon's Ultra Warp Ride worlds, Episode RR,
+    Type: Null on Ancient Poni Path and Necrozma on Mount Lanakila. Magearna
+    (QR code) is an event. SOS battles are a method; Sun / Moon differences
+    show as "Sun only".
+  - Facts from Serebii and Bulbapedia (Bulbapedia refused automated fetches,
+    so mostly Serebii and search summaries of both). Layout checked with a
+    label-collision script and screenshots at 1600 px and 390 px, light and
+    dark. Pages 440-600 KB HTML (23-31 KB gzipped).
+  - 6 unit tests (`tests/maps-kalos-alola.test.ts`, 79 in all), 2 browser
+    tests (`tests/e2e/maps-kalos-alola.e2e.ts`, 56 in all).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
