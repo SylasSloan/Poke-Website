@@ -611,6 +611,31 @@ the design system. Every page board imports `Nav.dc.html`.
     (0.75 px per unit) and scrolls sideways.
   - 8 unit tests (`tests/maps-kanto-johto.test.ts`), 3 browser tests
     (`tests/e2e/maps-kanto-johto.e2e.ts`).
+- **2026-12-28:** 8.2 Sinnoh (Diamond / Pearl, Platinum) and 8.3 Orre
+  (Colosseum, XD). `src/lib/maps/sinnoh.ts`, a 1300 × 800 box: 19 towns,
+  30 routes, 29 caves / landmarks, 3 places "Not on the map". It has Mt.
+  Coronet down the middle and the Battle Zone island to the north-east.
+  Post-game: the Battle Zone (Fight / Survival / Resort Area, Routes
+  225–230, Stark Mountain), Route 224, Snowpoint Temple, Cresselia
+  roaming, and Platinum's roaming birds. Sendoff Spring and Turnback Cave
+  are post-game in Diamond / Pearl (National Pokédex) but part of the
+  story in Platinum. Events: Hall of Origin, Flower Paradise, Newmoon
+  Island, the Pokémon Ranger Manaphy. The Distortion World is Platinum
+  only. Poké Radar, dual-slot and swarm rows stay in their place's stage
+  and show the condition on the row.
+  `src/lib/maps/orre.ts`, a 1000 × 650 box: 5 towns, 16 landmarks and
+  11 untagged roads, with `games` on places found in only one game
+  (Citadark Isle, Cipher Key Lair, Poké Spots: XD; The Under, Pyrite
+  Cave, Shadow Pokémon Lab: Colosseum). The Card e Room's Japan-only
+  e-Reader Shadow Pokémon show as Events, "Not on the map". Post-game
+  rows: Colosseum's Ho-Oh, XD's Dragonite and Outskirt Stand (Hordel's
+  Togepi, the Elekid trade).
+  Generic changes: rows marked "Story Progress National Dex" are
+  post-game unless the row also says "Before National Dex". Land can be
+  limited to some games. A route with `label: ''` draws no tag. The phone
+  map width scales with the map's width (900 px for Hoenn, as before).
+  8 unit tests (`tests/maps-sinnoh-orre.test.ts`) and 2 browser tests
+  (`tests/e2e/maps-sinnoh-orre.e2e.ts`).
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

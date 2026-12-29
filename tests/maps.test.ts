@@ -64,7 +64,7 @@ test('rows name their versions, floors and links', () => {
 
 test('mapFor, subArea and midpoint', () => {
   assert.equal(mapFor('emerald')?.slug, 'hoenn');
-  assert.equal(mapFor('diamond-pearl'), undefined);
+  assert.equal(mapFor('sword-shield'), undefined);
   const HOENN = MAPS.find((m) => m.slug === 'hoenn')!;
   const cave = HOENN.places.find((p) => p.id === 'granite-cave')!;
   assert.equal(subArea(cave, 'Granite Cave B1F'), 'B1F');
