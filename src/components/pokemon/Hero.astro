@@ -5,7 +5,7 @@ import TypeBadge from '../TypeBadge.astro';
 import type { Pokemon, Species } from '../../lib/data';
 import { dexNumber, getAbilities } from '../../lib/data';
 import { TYPE_COLOR, isType } from '../../lib/types';
-import { formatHeight, formatWeight, evYieldText, growthRateName, genderText, eggGroupName } from '../../lib/pokemon';
+import { formatHeight, formatWeight, evYieldText, growthRateName, genderText, eggGroupName, upTo } from '../../lib/pokemon';
 import { url } from '../../lib/url';
 
 interface Props {
@@ -19,6 +19,10 @@ interface Props {
 const { species, form, displayName, flavor, primary = false } = Astro.props;
 const abilityName = new Map(getAbilities().map((a) => [a.slug, a.name]));
 const first = form.types[0];
+const typeName = (t: string) => t[0].toUpperCase() + t.slice(1);
+const pastTypes = (form.pastTypes ?? []).map((p) => `${upTo(p.generation)}: ${p.types.map(typeName).join(' / ')}`);
+const pastAbilities = (form.pastAbilities ?? []).map((p) => `${upTo(p.generation)}: ` +
+  (p.abilities.map((a) => (abilityName.get(a.slug) ?? a.slug) + (a.hidden ? ' (hidden)' : '')).join(', ') || 'none'));
 const tint = isType(first) ? `${TYPE_COLOR[first]}22` : 'var(--table-head)';
 const num = String(species.id).padStart(4, '0');
 ---
@@ -39,6 +43,7 @@ const num = String(species.id).padStart(4, '0');
       <div class="kicker">{dexNumber(species.id)}<span data-game-label hidden></span>{species.genus && ` · ${species.genus}`}</div>
       <h1>{displayName}</h1>
       <div class="types">{form.types.map((t) => <TypeBadge type={t} href={url(`/types/${t}/`)} />)}</div>
+      {pastTypes.length > 0 && <p class="past" data-past-types>{pastTypes.join(' · ')}</p>}
       {flavor && <p class="flavor">{flavor}</p>}
       <p class="track-scope" data-track-scope hidden></p>
       <div class="track" data-track-group>
@@ -61,6 +66,7 @@ const num = String(species.id).padStart(4, '0');
           {form.abilities.map((a, i) => (
             <span class="ability">{i > 0 && <br />}<a href={url(`/abilities/${a.slug}/`)}>{abilityName.get(a.slug) ?? a.slug}</a>{a.hidden && <span class="muted"> (hidden)</span>}</span>
           ))}
+          {pastAbilities.length > 0 && <span class="past" data-past-abilities>{pastAbilities.map((l) => <><br />{l}</>)}</span>}
         </td></tr>
       </tbody></table>
     </div>
@@ -115,6 +121,7 @@ const num = String(species.id).padStart(4, '0');
   .kicker { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
   h1 { font-size: 48px; line-height: 1.05; }
   .types { display: flex; gap: var(--s2); }
+  .past { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
   .flavor { margin: 0; line-height: 1.55; color: var(--ink-soft); max-width: 560px; }
   .track { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s1); }
   .mark {

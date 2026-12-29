@@ -72,6 +72,10 @@ export interface Pokemon {
   /** Types it had before: each entry holds up to and including that generation (Clefairy: Normal to Gen 5). */
   pastTypes?: { generation: number; types: string[] }[];
   abilities: { slug: string; hidden: boolean }[];
+  /** Abilities it had before: the whole list up to and including that generation (Gengar: Levitate to Gen 6). */
+  pastAbilities?: { generation: number; abilities: { slug: string; hidden: boolean }[] }[];
+  /** Stats that were different before, up to and including that generation; Gen 1's single Special is "special". */
+  pastStats?: { generation: number; stats: Partial<Record<'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe' | 'special', number>> }[];
   stats: Record<'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe', number>;
   evYield: Partial<Record<'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe', number>>;
   height: number;

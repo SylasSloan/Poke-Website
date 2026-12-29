@@ -9,6 +9,17 @@ export const STAT_LABEL: Record<StatKey, string> = {
   hp: 'HP', atk: 'Attack', def: 'Defense', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed',
 };
 
+const ROMAN_GEN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+/** "In Generation I" for Gen 1, else "Up to Generation V": when an older value applied. */
+export const upTo = (gen: number) => (gen === 1 ? 'In Generation I' : `Up to Generation ${ROMAN_GEN[gen] ?? gen}`);
+
+/** Older stats as lines: "Up to Generation V: Defense 30, Sp. Def 40". */
+export function pastStatLines(past: { generation: number; stats: Record<string, number | undefined> }[] | undefined): string[] {
+  return (past ?? []).map((p) => `${upTo(p.generation)}: ` + Object.entries(p.stats)
+    .map(([k, v]) => `${k === 'special' ? 'Special' : STAT_LABEL[k as StatKey]} ${v}`).join(', '));
+}
+
 // ---------------------------------------------------------------- stats
 
 /**
@@ -198,6 +209,17 @@ export interface EvoNames {
   species: (slug: string) => string;
 }
 
+const REGION_FORM: Record<string, string> = { alola: 'Alolan', galar: 'Galarian', hisui: 'Hisuian', paldea: 'Paldean' };
+
+/** "Alolan form", "Artisan Form", "Own Tempo": which form of the Pokémon must evolve. */
+function fromForm(slug: string): string | null {
+  const regional = slug.match(/-(alola|galar|hisui|paldea)$/);
+  if (regional) return `${REGION_FORM[regional[1]]} form`;
+  if (slug.endsWith('-own-tempo')) return 'with Own Tempo';
+  const named = slug.match(/-(artisan|counterfeit|white-striped)$/);
+  return named ? `${titleCase(named[1])} Form` : null;
+}
+
 const TIME: Record<string, string> = { day: 'during the day', night: 'at night', dusk: 'at dusk', 'full-moon': 'at full moon' };
 
 /** One readable condition, e.g. "Lv 36", "Thunder Stone", "Trade holding King's Rock". */
@@ -251,9 +273,15 @@ export function evoCondition(d: EvoDetail, names: EvoNames): string {
     case 'gimmighoul-coins':
       parts.push('Collect 999 Gimmighoul Coins');
       break;
+    case 'other':
+      // Tandemaus: Lv 25, after a battle.
+      parts.push(d.min_level ? `Lv ${d.min_level} after a battle` : 'Special');
+      break;
     default:
       parts.push(d.trigger ? titleCase(String(d.trigger)) : 'Special');
   }
+  const form = fromForm(s('base_form')) ?? fromForm(s('required_pokemon_form'));
+  if (form) extra.push(form);
   if (d.trigger !== 'use-item' && d.item) extra.push(`with ${names.item(s('item'))}`);
   if (d.held_item) extra.push(`holding ${names.item(s('held_item'))}`);
   if (d.min_happiness) extra.push('high friendship');

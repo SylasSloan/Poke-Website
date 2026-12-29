@@ -68,8 +68,7 @@ export const PALDEA: RegionMap = {
     at('Poco Path', 420, 965, { side: 'right' }),
     town('Mesagoza', 520, 650, ['Naranja Academy', 'Uva Academy'],
       { subNames: { 'Naranja Academy': 'Naranja Academy', 'Uva Academy': 'Uva Academy' } }),
-    town('Pokémon League', 340, 580, ['Pokémon League', 'The Pokémon League'],
-      { subNames: { 'Pokémon League': 'Around the League', 'The Pokémon League': 'Around the League' } }),
+    town('Pokémon League', 340, 580, ['Pokémon League']),
     town('Cortondo', 175, 870, ['Cortondo']),
     town('Cascarrafa', 140, 690, ['Cascarrafa']),
 

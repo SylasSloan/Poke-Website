@@ -70,7 +70,7 @@ export const HISUI: RegionMap = {
     at('Aspiration Hill', 230, 615),
     at('Worn Bridge', 400, 330),
     at('Deertrack Heights', 400, 400),
-    at('Nature’s Pantry', 400, 460, { areas: ['Nature’s Pantry'] }),
+    at('Nature’s Pantry', 400, 460, { areas: ["Nature's Pantry"] }),
     at('Oreburrow Tunnel', 400, 525),
     at('Sandgem Flats', 400, 600),
     at('Ramanas Island', 60, 724),
@@ -81,7 +81,7 @@ export const HISUI: RegionMap = {
     at('Glacier Terrace', 710, 90),
     at('Arena’s Approach', 900, 90, { areas: ["Arena's Approach"] }),
     at('Avalugg’s Legacy', 330, 140, { areas: ["Avalugg's Legacy"] }),
-    at('Bonechill Wastes', 520, 140, { areas: ['Bonechill Wastes', 'Bonechill Wastelands'], subNames: { 'Bonechill Wastelands': 'Bonechill Wastes' } }),
+    at('Bonechill Wastes', 520, 140),
     at('Whiteout Valley', 710, 140),
     at('Icebound Falls', 900, 140),
     at('Snowfall Hot Spring', 330, 190),
@@ -107,7 +107,7 @@ export const HISUI: RegionMap = {
     at('Sacred Plaza', 952, 365),
     at('Fabled Spring', 952, 410),
     at('Primeval Grotto', 952, 455),
-    at('Moonview Arena', 952, 500, { areas: ['Moonview Arena', 'Moonbreak Arena'], subNames: { 'Moonbreak Arena': 'Moonview Arena' } }),
+    at('Moonview Arena', 952, 500),
 
     // ---- Crimson Mirelands
     at('Golden Lowlands', 612, 665),
@@ -140,7 +140,7 @@ export const HISUI: RegionMap = {
     at('Bathers’ Lagoon', 1290, 295, { areas: ["Bathers' Lagoon"] }),
     at('Hideaway Bay', 1290, 360),
     at('Lunker’s Lair', 1290, 425, { areas: ["Lunker's Lair"] }),
-    at('Seaside Hollow', 1290, 490, { areas: ['Seaside Hollow', 'Seabreak Hollow'], subNames: { 'Seabreak Hollow': 'Seaside Hollow' } }),
+    at('Seaside Hollow', 1290, 490),
     at('Sand’s Reach', 1290, 555, { areas: ["Sand's Reach"] }),
     at('Seagrass Haven', 1290, 620),
     at('Tranquility Cove', 1290, 685),
@@ -166,9 +166,9 @@ export const HISUI: RegionMap = {
   ],
   laterRows: [
     // Serebii's legendary rows carry no condition: the same post-game catches.
-    { game: LA, area: 'Moonbreak Arena', species: ['cresselia'], stage: 'post' },
-    { game: LA, area: 'Seabreak Hollow', species: ['manaphy', 'phione'], stage: 'post' },
-    { game: LA, area: 'Bonechill Wastelands', species: ['tornadus'], stage: 'post' },
+    { game: LA, area: 'Moonview Arena', species: ['cresselia'], stage: 'post' },
+    { game: LA, area: 'Seaside Hollow', species: ['manaphy', 'phione'], stage: 'post' },
+    { game: LA, area: 'Bonechill Wastes', species: ['tornadus'], stage: 'post' },
     { game: LA, area: 'Cobalt Coastlands', species: ['thundurus'], stage: 'post' },
     { game: LA, area: 'Spring Path', species: ['giratina'], stage: 'post' },
     // Arceus waits for every Plate; Dialga and Palkia end the main story.

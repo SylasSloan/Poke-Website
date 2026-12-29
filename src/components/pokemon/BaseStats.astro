@@ -2,7 +2,7 @@
 // Base stats with bars and the Lv 50 / Lv 100 min–max ranges.
 import StatBar from '../StatBar.astro';
 import type { Pokemon } from '../../lib/data';
-import { STAT_KEYS, STAT_LABEL, statRange } from '../../lib/pokemon';
+import { STAT_KEYS, STAT_LABEL, statRange, pastStatLines } from '../../lib/pokemon';
 
 interface Props { form: Pokemon }
 const { form } = Astro.props;
@@ -13,6 +13,7 @@ const rows = STAT_KEYS.map((k) => {
   return { key: k, label: STAT_LABEL[k], base, l50: `${a} – ${b}`, l100: `${c} – ${d}` };
 });
 const total = rows.reduce((n, r) => n + r.base, 0);
+const past = pastStatLines(form.pastStats);
 ---
 <div class="table-wrap">
   <table class="stats">
@@ -43,6 +44,9 @@ const total = rows.reduce((n, r) => n + r.base, 0);
     </tr></tfoot>
   </table>
 </div>
+{past.length > 0 && (
+  <p class="note past" data-past-stats><strong>Earlier games:</strong> {past.join('. ')}.{form.pastStats?.some((p) => 'special' in p.stats) && ' Generation I had one Special stat for Sp. Atk and Sp. Def.'}</p>
+)}
 <p class="note">Max: helpful nature, 252 EVs, 31 IVs. Min: hindering nature, 0 EVs, 0 IVs. HP ignores nature.</p>
 
 <style>
@@ -65,6 +69,7 @@ const total = rows.reduce((n, r) => n + r.base, 0);
   .range { color: var(--ink-soft); white-space: nowrap; }
   .hint { font-size: 12px; color: var(--muted); }
   .note { margin: 0; font-size: 13px; color: var(--muted); }
+  .note.past { margin-bottom: 6px; }
   /* Phones: tighter cells so both level columns fit without scrolling. */
   @media (max-width: 520px) {
     .stats { font-size: 13px; }

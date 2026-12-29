@@ -211,6 +211,40 @@ def _stats(raw_stats: list[dict]) -> tuple[dict, dict]:
     return stats, ev
 
 
+def _past_stats(raw: dict) -> list[dict]:
+    """Stats a form had in earlier games: PokeAPI's past_stats, oldest first. Each
+    entry holds the changed stats only, as used up to and including its
+    generation; Generation I's single Special stat is "special"."""
+    out = []
+    for p in raw.get("past_stats") or []:
+        stats = {("special" if s["stat"]["name"] == "special" else STAT_KEYS.get(s["stat"]["name"])): s["base_stat"]
+                 for s in p["stats"]}
+        stats.pop(None, None)
+        if stats:
+            out.append({"generation": gen_num(p["generation"]["name"]), "stats": stats})
+    return sorted(out, key=lambda e: e["generation"])
+
+
+def _past_abilities(raw: dict) -> list[dict]:
+    """Abilities a form had in earlier games, oldest first: the whole list as it
+    was up to and including that generation (PokeAPI gives the changed slots;
+    an empty slot means the ability didn't exist yet)."""
+    current = {a["slot"]: {"slug": a["ability"]["name"], "hidden": a["is_hidden"]} for a in raw["abilities"]}
+    out = []
+    # Newest change first, so each older list builds on the one after it.
+    later = dict(current)
+    for p in sorted(raw.get("past_abilities") or [], key=lambda e: -gen_num(e["generation"]["name"])):
+        slots = dict(later)
+        for a in p["abilities"]:
+            if a.get("ability"):
+                slots[a["slot"]] = {"slug": a["ability"]["name"], "hidden": a["is_hidden"]}
+            else:
+                slots.pop(a["slot"], None)
+        out.append({"generation": gen_num(p["generation"]["name"]), "abilities": [slots[k] for k in sorted(slots)]})
+        later = slots
+    return sorted(out, key=lambda e: e["generation"])
+
+
 def _sprites_by_gen(sprites: dict) -> dict:
     out: dict = {}
     for gen_key, games in (sprites.get("versions") or {}).items():
@@ -444,7 +478,9 @@ def pokemon(raw: dict, form_raw: dict | None, species_name: str, machine_labels:
             {"slug": a["ability"]["name"], "hidden": a["is_hidden"]}
             for a in sorted(raw["abilities"], key=lambda a: a["slot"])
         ],
+        "pastAbilities": _past_abilities(raw),
         "stats": stats,
+        "pastStats": _past_stats(raw),
         "evYield": ev,
         "height": raw.get("height"),
         "weight": raw.get("weight"),
@@ -475,7 +511,9 @@ def evolution_chain(raw: dict) -> dict:
         return {
             "species": n["species"]["name"],
             "details": details,
-            "evolvesTo": [node(c) for c in n.get("evolves_to", [])],
+            # A link with no evolution details isn't an evolution: PokeAPI chains
+            # Manaphy under Phione because Manaphy's eggs hatch into Phione.
+            "evolvesTo": [node(c) for c in n.get("evolves_to", []) if c.get("evolution_details")],
         }
 
     return {"id": raw["id"], "chain": node(raw["chain"])}
