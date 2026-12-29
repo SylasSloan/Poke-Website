@@ -705,6 +705,20 @@ the design system. Every page board imports `Nav.dc.html`.
   Terarium): provinces round the Great Crater, the two DLC areas to the
   right, panels loaded on open. 5★ / 6★ raids, Pecharunt and the Indigo Disk
   Paradox Pokémon are after the credits. Every game now has a map.
+- **2026-12-29:** Data clean-up (Phase 9). `pipeline/extra_fill.py` runs
+  after `extra_locations`: Tera Raid levels from the star rating; Legends:
+  Arceus levels from Serebii's spawn tables (regular, not Alpha: ~66% of
+  walking rows; the rest aren't on Serebii's landmark pages); Scarlet /
+  Violet fixed-spawn levels (~78%; Kitakami / Terarium post-game level in the
+  notes); wandering Pokémon in the newer games have no fixed level on either
+  site and stay "—". BDSP honey tree / Hallowed Tower / Feebas rows get their
+  real methods. One spelling per place (AREA_RENAMES). Generations 1-7:
+  PokemonDB rows for Pokémon PokeAPI has nowhere in a version (X / Y fossils,
+  Bug-Catching Contest, trades and gifts). Pokémon pages show earlier types,
+  abilities and stats; Phione no longer evolves into Manaphy; form conditions
+  on evolutions. A spot-check of 80 older places against PokemonDB found
+  PokeAPI's wild encounters agree (differences are headbutt / special-rod
+  level ranges). Guarded by tests/data-quality.test.ts.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

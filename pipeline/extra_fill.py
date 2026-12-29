@@ -17,6 +17,10 @@ are missing. It never changes a level that is already there.
   Tera Raid battles. Wandering Pokémon have no fixed level on these pages
   (they scale with the area), so those stay blank.
 - Tera Raid battles everywhere: the level comes with the star rating.
+- Generations 1-7: PokemonDB's place pages for any Pokémon PokeAPI has no
+  location for in that version (X / Y's fossils, Gen 2's Bug-Catching
+  Contest Pokémon, in-game trades and gifts), put on the area name PokeAPI
+  uses for that place so the maps show them.
 
 It also renames a few places that the two sites spell differently, so a place
 appears once (AREA_RENAMES). Uses pipeline.extra_locations' polite, cached
@@ -29,7 +33,7 @@ import json
 import re
 from pathlib import Path
 
-from .extra_locations import OUT, SEREBII, compact, dump, fetch, text  # noqa: F401
+from .extra_locations import OUT, SEREBII, Forms, compact, dump, fetch, levels, load_species, text
 
 # One spelling per place: Serebii's typos and the names that differ between sites.
 AREA_RENAMES = {
@@ -167,6 +171,109 @@ def raid_range(conditions: list[str]) -> tuple[int, int] | None:
     return None
 
 
+# PokemonDB: Pokémon PokeAPI has nowhere in an older game ---------------------------
+
+# PokemonDB game codes for the games PokeAPI's locations cover (Generations 1-7).
+PDB_OLD = {"R1": "red", "B1": "blue", "Y1": "yellow", "G2": "gold", "S2": "silver", "C2": "crystal",
+           "R3": "ruby", "S3": "sapphire", "E3": "emerald", "FR3": "firered", "LG3": "leafgreen",
+           "D4": "diamond", "P4": "pearl", "Pt4": "platinum", "HG4": "heartgold", "SS4": "soulsilver",
+           "B5": "black", "W5": "white", "B25": "black-2", "W25": "white-2", "X6": "x", "Y6": "y",
+           "S7": "sun", "M7": "moon", "US7": "ultra-sun", "UM7": "ultra-moon",
+           "LGP7": "lets-go-pikachu", "LGE7": "lets-go-eevee"}
+PDB_OLD_REGIONS = ("kanto", "johto", "hoenn", "sinnoh", "unova", "kalos", "alola")
+PDB_OLD_METHODS = {"Walking": "Walk", "Surfing": "Surf", "Interact": "Static", "Trade": "NPC Trade",
+                   "PokeRadar": "Poké Radar", "Walking - Overworld": "Overworld", "Surfing - Overworld": "Overworld Water"}
+
+
+def pdb_old_rows(offline: bool, forms) -> list[dict]:
+    """Every Generation 1-7 row on PokemonDB's place pages (except ORAS, which
+    pipeline.extra_locations already reads): species, form, version, place,
+    sub-area, method, levels, rate, conditions."""
+    idx = fetch("https://pokemondb.net/location", "pokemondb/location-index", offline) or ""
+    out: list[dict] = []
+    for region in PDB_OLD_REGIONS:
+        for slug in sorted(set(re.findall(rf'href="/location/({region}-[^"]+)"', idx))):
+            html = fetch(f"https://pokemondb.net/location/{slug}", f"pokemondb/location/{slug}", offline)
+            if not html:
+                continue
+            page = re.sub(r"\s+", " ", html)
+            h1 = re.search(r"<h1>(.*?)</h1>", page)
+            place = re.sub(r", \w+$", "", text(h1.group(1)).replace("(location)", "").strip()) if h1 else slug
+            gen = sub = method = ""
+            for m in re.finditer(r"<h2[^>]*>(.*?)</h2>|<h3[^>]*>(.*?)</h3>|<tr>(.*?)</tr>", page):
+                if m.group(1) is not None:
+                    g = re.match(r"Generation (\d+)(?: - (.*))?$", text(m.group(1)))
+                    gen, sub = (g.group(1), g.group(2) or "") if g else ("", "")
+                    continue
+                if m.group(2) is not None:
+                    method = text(m.group(2))
+                    continue
+                row = m.group(3)
+                if "cell-name" not in row or gen not in ("1", "2", "3", "4", "5", "6", "7"):
+                    continue
+                link = re.search(r'href="/pokedex/([a-z0-9-]+)"', row)
+                species = forms.species(link.group(1)) if link else None
+                versions = [PDB_OLD[c] for c in re.findall(r"cell-loc-game-([A-Za-z0-9]+)", row) if c in PDB_OLD]
+                if not species or not versions:
+                    continue
+                icon = re.search(r"icon/(?:avif/)?([a-z0-9-]+)\.(?:avif|png)", row)
+                label = re.search(r'<small class="text-muted">(.*?)</small>', row)
+                nums = [text(c) for c in re.findall(r'<td class="cell-num">(.*?)</td>', row)]
+                chance = next((int(n[:-1]) for n in nums if re.fullmatch(r"\d+%", n)), None)
+                lv = next((n for n in reversed(nums) if re.fullmatch(r"\d+(?:-\d+)?", n)), "")
+                lo, hi = levels(lv)
+                rarity = (re.search(r'class="icon-loc"[^>]*title="(Common|Uncommon|Rare|Very rare|Limited)"', row) or [None, None])[1]
+                times = [t for t in re.findall(r'<img class="icon-loc"[^>]*title="([^"]+)"', row) if t in ("Morning", "Day", "Night")]
+                blank = re.findall(r'icon-loc-blank" title="Not in the ([^"]+)"', row)
+                detail = text(re.findall(r"<td[^>]*>(.*?)</td>", row)[-1])
+                for v in versions:
+                    out.append({
+                        "species": species, "form": forms.match(species, text(label.group(1)) if label else "", icon.group(1) if icon else "", v),
+                        "version": v, "place": place, "sub": sub, "method": PDB_OLD_METHODS.get(method, method),
+                        "minLevel": lo, "maxLevel": hi, "chance": chance, "rarity": rarity.title() if rarity and chance is None else None,
+                        "conditions": [f"Time {t}" for t in times] if times and blank else [],
+                        "detail": detail, "region": region,
+                    })
+    return out
+
+
+# Forms you can't catch as such: they exist in battle or by fusion (PokemonDB's
+# icon can show them); the row is for the normal form.
+NOT_CAUGHT = {"kyurem-black", "kyurem-white", "necrozma-dusk", "necrozma-dawn", "calyrex-ice", "calyrex-shadow"}
+
+
+def gap_rows(facts: list[dict], have: dict[str, set[str]], areas: dict[str, set[str]],
+             default: dict[str, str] | None = None, battle_only: set[str] | None = None) -> tuple[list[tuple[str, str, dict]], list[str]]:
+    """Rows for (form, version) pairs PokeAPI has nothing for, put on an area name
+    the version already uses (so the maps place them). Returns the rows and the
+    places that matched no area."""
+    out, unplaced = [], []
+    for f in facts:
+        if f["form"] in NOT_CAUGHT or f["form"] in (battle_only or set()):
+            f = {**f, "form": (default or {}).get(f["species"], f["species"])}
+        if f["version"] in have.get(f["form"], set()):
+            continue
+        names = areas.get(f["version"], set())
+        want = [compact(f"{f['region']} {f['place']} {f['sub']}"), compact(f"{f['place']} {f['sub']}"),
+                compact(f"{f['region']} {f['place']}"), compact(f["place"])]
+        area = None
+        for w in want:
+            hits = sorted(a for a in names if compact(a) == w or compact(a) == w + "area" or compact(a).startswith(w))
+            if hits:
+                area = hits[0]
+                break
+        if not area:
+            unplaced.append(f"{f['version']}: {f['place']}")
+            continue
+        row = {"area": area, "method": f["method"], "minLevel": f["minLevel"], "maxLevel": f["maxLevel"],
+               "chance": f["chance"], "conditions": [*f["conditions"], *([f["detail"]] if f["detail"] else [])],
+               "source": "pokemondb"}
+        if f["rarity"]:
+            row["rarity"] = f["rarity"]
+        out.append((f["form"], f["version"], row))
+    return out, sorted(set(unplaced))
+
+
 # Putting it together -------------------------------------------------------------------
 
 SV_VERSIONS = ("scarlet", "violet", "the-teal-mask-scarlet", "the-teal-mask-violet",
@@ -232,8 +339,35 @@ def main() -> None:
     species = {s["slug"] for s in json.loads((root / "data" / "species.json").read_text(encoding="utf-8"))}
     data = json.loads(OUT.read_text(encoding="utf-8"))
     counts = fill(data, la_levels(args.offline), sv_levels(args.offline), species)
+
+    # Older games: PokemonDB rows for Pokémon PokeAPI has nowhere in that version.
+    species_list = load_species()
+    forms = Forms(species_list)
+    have: dict[str, set[str]] = {}
+    areas: dict[str, set[str]] = {}
+    battle_only: set[str] = set()
+    for path in (root / "data" / "pokemon").glob("*.json"):
+        p = json.loads(path.read_text(encoding="utf-8"))
+        if p.get("isBattleOnly"):
+            battle_only.add(p["slug"])
+        for v, rows in p["encounters"].items():
+            if any(not r.get("source") for r in rows):
+                have.setdefault(p["slug"], set()).add(v)
+            areas.setdefault(v, set()).update(r["area"] for r in rows if not r.get("source"))
+    default = {s["slug"]: s["varieties"][0]["pokemon"] for s in species_list}
+    rows, unplaced = gap_rows(pdb_old_rows(args.offline, forms), have, areas, default, battle_only)
+    added = 0
+    for form, version, row in rows:
+        table = data.setdefault(form, {}).setdefault(version, [])
+        if row not in table:
+            table.append(row)
+            added += 1
+    counts["older-game gaps"] = added
+    data = {f: {v: data[f][v] for v in sorted(data[f])} for f in sorted(data)}
     OUT.write_text(dump(data), encoding="utf-8", newline="\n")
     print("filled:", counts)
+    if unplaced:
+        print("PokemonDB places with no matching area (left out):", ", ".join(unplaced))
 
 
 if __name__ == "__main__":

@@ -237,7 +237,8 @@ PDB_STATUS = {"Horde encounter": "Horde", "DexNav": "DexNav only", "Tall grass":
 TIMES = ("Morning", "Day", "Evening", "Night")
 
 
-def parse_pdb_location(html: str, forms: Forms) -> list[dict]:
+def parse_pdb_location(html: str, forms: Forms, gens: tuple[str, ...] = ("6", "8", "9"), games: dict[str, str] | None = None) -> list[dict]:
+    games = games or PDB_GAMES
     page = re.sub(r"\s+", " ", html)
     h1 = re.search(r"<h1>(.*?)</h1>", page)
     place = text(h1.group(1)).replace("(location)", "").strip() if h1 else "?"
@@ -261,7 +262,7 @@ def parse_pdb_location(html: str, forms: Forms) -> list[dict]:
             status = text(st.group(1))
             continue
         # Generation 6 only on Hoenn pages (ORAS); 8 and 9 elsewhere.
-        if "cell-name" not in row or gen not in ("6", "8", "9"):
+        if "cell-name" not in row or gen not in gens:
             continue
         cells = re.findall(r"<td[^>]*>.*?</td>", row)
         link = re.search(r'href="/pokedex/([a-z0-9-]+)"', row)
@@ -271,8 +272,8 @@ def parse_pdb_location(html: str, forms: Forms) -> list[dict]:
             continue
         icon = re.search(r"icon/(?:avif/)?([a-z0-9-]+)\.(?:avif|png)", row)
         label = re.search(r'<small class="text-muted">(.*?)</small>', row)
-        games = [PDB_GAMES[c] for c in re.findall(r"cell-loc-game-([A-Za-z0-9]+)", row) if c in PDB_GAMES]
-        if not games:
+        versions = [games[c] for c in re.findall(r"cell-loc-game-([A-Za-z0-9]+)", row) if c in games]
+        if not versions:
             continue
         rest = [c for c in cells if "cell-name" not in c and "cell-loc-game" not in c]
         # rest: times, rarity, levels, details (Generation 6 tables have no times)
@@ -295,7 +296,7 @@ def parse_pdb_location(html: str, forms: Forms) -> list[dict]:
                 row_method = "Horde"
             else:
                 conds.append(PDB_STATUS[status])
-        for v in games:
+        for v in versions:
             out.append({
                 "species": species,
                 "form": forms.match(species, text(label.group(1)) if label else "", icon.group(1) if icon else "", v),

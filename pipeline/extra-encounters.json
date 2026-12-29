@@ -155,6 +155,12 @@
   ],
   "shining-pearl": [
     {"area":"Oreburgh City","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":[],"source":"serebii"}
+  ],
+  "x": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Old Amber"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Old Amber"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "aggron": {
@@ -453,6 +459,12 @@
   ],
   "shining-pearl": [
     {"area":"Oreburgh City","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":[],"source":"serebii"}
+  ],
+  "x": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Claw Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Claw Fossil"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "appletun": {
@@ -584,6 +596,12 @@
   ],
   "omega-ruby": [
     {"area":"Rustboro City Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Plume Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "x": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Plume Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Plume Fossil"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "arctibax": {
@@ -1483,6 +1501,9 @@
   ]
 },
 "beedrill": {
+  "gold": [
+    {"area":"National Park Area","method":"Walk","minLevel":12,"maxLevel":15,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Rare"}
+  ],
   "legends-za": [
     {"area":"Bleu District","method":"Overworld","minLevel":11,"maxLevel":13,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Bleu District","method":"Overworld","minLevel":11,"maxLevel":14,"chance":null,"conditions":[],"source":"serebii"},
@@ -2647,6 +2668,11 @@
     {"area":"Floaroma Meadow","method":"Honey Tree","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
+"butterfree": {
+  "silver": [
+    {"area":"National Park Area","method":"Walk","minLevel":12,"maxLevel":15,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Rare"}
+  ]
+},
 "cacnea": {
   "alpha-sapphire": [
     {"area":"Hoenn Route 111 Area","method":"Walk","minLevel":21,"maxLevel":23,"chance":10,"conditions":[],"source":"pokemondb"}
@@ -2900,6 +2926,9 @@
     {"area":"Still-Water Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Sunlit Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Swampy Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
+  ],
+  "silver": [
+    {"area":"National Park Area","method":"Walk","minLevel":7,"maxLevel":18,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
   ]
 },
 "ceruledge": {
@@ -4132,6 +4161,9 @@
   "the-indigo-disk-violet": [
     {"area":"Coastal Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Nacrene City Nacrene Museum","method":"NPC Trade","minLevel":15,"maxLevel":15,"chance":null,"conditions":["Trade Petilil"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "crabominable": {
@@ -4235,6 +4267,12 @@
   "the-indigo-disk-scarlet": [
     {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
+  ],
+  "x": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Skull Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Skull Fossil"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "crawdaunt": {
@@ -4282,6 +4320,9 @@
   ]
 },
 "croagunk": {
+  "black": [
+    {"area":"Unova Route 8 Area","method":"Walk","minLevel":30,"maxLevel":30,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Bogsunk Cavern","method":"Walk","minLevel":16,"maxLevel":20,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"},
     {"area":"Riverbank Cave","method":"Walk","minLevel":16,"maxLevel":20,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"},
@@ -4317,6 +4358,9 @@
     {"area":"South Province (Area Five)","method":"Overworld","minLevel":16,"maxLevel":41,"chance":36,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":16,"maxLevel":41,"chance":12,"conditions":[],"source":"pokemondb"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 8 Area","method":"Walk","minLevel":30,"maxLevel":30,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "crobat": {
@@ -4550,6 +4594,14 @@
   ],
   "shining-pearl": [
     {"area":"Newmoon Island","method":"Static","minLevel":50,"maxLevel":50,"chance":null,"conditions":[],"source":"serebii"}
+  ]
+},
+"darmanitan-standard": {
+  "black": [
+    {"area":"Desert Resort Area","method":"Static","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Zen Mode; requires RageCandyBar"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "white": [
+    {"area":"Desert Resort Area","method":"Static","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Zen Mode; requires RageCandyBar"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "dartrix": {
@@ -4921,6 +4973,9 @@
     {"area":"Hoenn Safari Zone Area","method":"Walk","minLevel":28,"maxLevel":30,"chance":40,"conditions":[],"source":"pokemondb"},
     {"area":"Hoenn Safari Zone Area","method":"Walk","minLevel":28,"maxLevel":30,"chance":40,"conditions":["Tall grass"],"source":"pokemondb"}
   ],
+  "black": [
+    {"area":"Unova Route 12 Area","method":"Walk","minLevel":47,"maxLevel":47,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Grassland Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Route 201","method":"Walk","minLevel":2,"maxLevel":2,"chance":40,"conditions":[],"source":"pokemondb"},
@@ -4946,6 +5001,9 @@
     {"area":"Savanna Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Savanna Biome","method":"Fixed","minLevel":57,"maxLevel":58,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 12 Area","method":"Walk","minLevel":47,"maxLevel":47,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "dolliv": {
@@ -6267,6 +6325,9 @@
   ]
 },
 "exeggcute": {
+  "black": [
+    {"area":"Unova Route 18 Area","method":"Walk","minLevel":28,"maxLevel":30,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "the-indigo-disk-scarlet": [
     {"area":"Coastal Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Savanna Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
@@ -6282,6 +6343,9 @@
     {"area":"Savanna Biome","method":"Fixed","minLevel":56,"maxLevel":57,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Coastal Biome","method":"Fixed","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":12,"maxLevel":12,"chance":null,"conditions":["Raid: 1★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 18 Area","method":"Walk","minLevel":28,"maxLevel":30,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "exeggutor": {
@@ -6332,6 +6396,9 @@
   ]
 },
 "farfetchd": {
+  "black": [
+    {"area":"Unova Route 1 Area","method":"Walk","minLevel":2,"maxLevel":2,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Fountainspring Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Grassland Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
@@ -6348,6 +6415,9 @@
     {"area":"Route 221","method":"Walk","minLevel":28,"maxLevel":28,"chance":40,"conditions":[],"source":"pokemondb"},
     {"area":"Spacious Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Sunlit Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
+  ],
+  "white": [
+    {"area":"Unova Route 1 Area","method":"Walk","minLevel":2,"maxLevel":2,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "farfetchd-galar": {
@@ -8415,12 +8485,29 @@
   "brilliant-diamond": [
     {"area":"Turnback Cave","method":"Static","minLevel":70,"maxLevel":70,"chance":null,"conditions":[],"source":"serebii"}
   ],
+  "diamond": [
+    {"area":"Turnback Cave After Pillar 3","method":"Static","minLevel":70,"maxLevel":70,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Limited"}
+  ],
   "legends-arceus": [
     {"area":"Turnback Cave","method":"Interact","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Limited"},
     {"area":"Spring Path","method":"Static","minLevel":70,"maxLevel":70,"chance":null,"conditions":[],"source":"serebii"}
   ],
+  "pearl": [
+    {"area":"Turnback Cave After Pillar 3","method":"Static","minLevel":70,"maxLevel":70,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Limited"}
+  ],
   "shining-pearl": [
     {"area":"Turnback Cave","method":"Static","minLevel":70,"maxLevel":70,"chance":null,"conditions":[],"source":"serebii"}
+  ]
+},
+"giratina-origin": {
+  "heartgold": [
+    {"area":"Sinjoh Ruins Area","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":["Requires event Arceus"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "platinum": [
+    {"area":"Distortion World Area","method":"Static","minLevel":47,"maxLevel":47,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "soulsilver": [
+    {"area":"Sinjoh Ruins Area","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":["Requires event Arceus"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "glaceon": {
@@ -10681,6 +10768,9 @@
   ]
 },
 "hippopotas": {
+  "black": [
+    {"area":"Unova Route 4 Area","method":"Walk","minLevel":15,"maxLevel":15,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Big Bluff Cavern","method":"Walk","minLevel":25,"maxLevel":29,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"},
     {"area":"Ruin Maniac Tunnel","method":"Walk","minLevel":22,"maxLevel":23,"chance":5,"conditions":["0-9 Unown caught"],"source":"pokemondb"},
@@ -10715,6 +10805,9 @@
   "violet": [
     {"area":"Asado Desert","method":"Overworld","minLevel":20,"maxLevel":38,"chance":36,"conditions":[],"source":"pokemondb"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 4 Area","method":"Walk","minLevel":15,"maxLevel":15,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "hippowdon": {
@@ -11088,6 +11181,9 @@
   ]
 },
 "houndour": {
+  "black": [
+    {"area":"Unova Route 9 Area","method":"Walk","minLevel":31,"maxLevel":32,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "legends-za": [
     {"area":"B1F","method":"Overworld","minLevel":47,"maxLevel":48,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Wild Zone 6","method":"Overworld","minLevel":17,"maxLevel":18,"chance":null,"conditions":[],"source":"serebii"},
@@ -11328,6 +11424,9 @@
     {"area":"Timeless Woods","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Wistful Fields","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":45,"chance":null,"conditions":["Raid: 2–4★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 3 Area","method":"Walk","minLevel":8,"maxLevel":8,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "impidimp": {
@@ -11653,6 +11752,12 @@
   ],
   "shining-pearl": [
     {"area":"Oreburgh City","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":[],"source":"serebii"}
+  ],
+  "x": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Dome Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Dome Fossil"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "kadabra": {
@@ -11683,6 +11788,9 @@
 "kakuna": {
   "alpha-sapphire": [
     {"area":"Hoenn Safari Zone Area","method":"Walk","minLevel":30,"maxLevel":30,"chance":60,"conditions":["DexNav only"],"source":"pokemondb"}
+  ],
+  "gold": [
+    {"area":"National Park Area","method":"Walk","minLevel":9,"maxLevel":18,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
   ],
   "legends-za": [
     {"area":"Bleu District","method":"Overworld","minLevel":8,"maxLevel":10,"chance":null,"conditions":[],"source":"serebii"},
@@ -12393,9 +12501,15 @@
   "mega-dimension": [
     {"area":"Hyperspace Lumiose","method":"Overworld","minLevel":60,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Hyperspace Lumiose","method":"Static","minLevel":60,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
+  ],
+  "soulsilver": [
+    {"area":"Pewter City Area","method":"Static","minLevel":40,"maxLevel":40,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "latios": {
+  "heartgold": [
+    {"area":"Pewter City Area","method":"Static","minLevel":40,"maxLevel":40,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Limited"}
+  ],
   "mega-dimension": [
     {"area":"Hyperspace Lumiose","method":"Overworld","minLevel":60,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Hyperspace Lumiose","method":"Static","minLevel":60,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
@@ -12566,6 +12680,12 @@
   ],
   "shining-pearl": [
     {"area":"Oreburgh City","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":[],"source":"serebii"}
+  ],
+  "x": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Root Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Root Fossil"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "lilligant": {
@@ -14335,6 +14455,9 @@
   "alpha-sapphire": [
     {"area":"Jagged Pass Area","method":"Walk","minLevel":21,"maxLevel":21,"chance":35,"conditions":["DexNav only"],"source":"pokemondb"}
   ],
+  "black": [
+    {"area":"Unova Route 15 Area","method":"Walk","minLevel":47,"maxLevel":48,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Grassland Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Route 225","method":"Poké Radar","minLevel":22,"maxLevel":22,"chance":2,"conditions":[],"source":"pokemondb"},
@@ -14388,6 +14511,9 @@
     {"area":"West Province (Area One)","method":"Overworld","minLevel":15,"maxLevel":19,"chance":12,"conditions":[],"source":"pokemondb"},
     {"area":"South Province (Area One)","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 15 Area","method":"Walk","minLevel":47,"maxLevel":48,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "mantine": {
@@ -14517,6 +14643,9 @@
     {"area":"Great Marsh Area 5","method":"Walk","minLevel":21,"maxLevel":22,"chance":15,"conditions":[],"source":"pokemondb"},
     {"area":"Great Marsh Area 6","method":"Walk","minLevel":21,"maxLevel":22,"chance":15,"conditions":[],"source":"pokemondb"},
     {"area":"Great Marsh Area 6","method":"Surf","minLevel":20,"maxLevel":30,"chance":30,"conditions":[],"source":"pokemondb"}
+  ],
+  "firered": [
+    {"area":"Icefall Cave 1F","method":"Surf","minLevel":5,"maxLevel":15,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Rare"}
   ],
   "omega-ruby": [
     {"area":"Petalburg City Area","method":"Surf","minLevel":15,"maxLevel":15,"chance":60,"conditions":[],"source":"pokemondb"},
@@ -15003,6 +15132,11 @@
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":45,"chance":null,"conditions":["Raid: 4★"],"source":"serebii"}
   ]
 },
+"metapod": {
+  "silver": [
+    {"area":"National Park Area","method":"Walk","minLevel":9,"maxLevel":18,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
+  ]
+},
 "mew": {
   "brilliant-diamond": [
     {"area":"Floaroma Town","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":[],"source":"serebii"}
@@ -15229,6 +15363,9 @@
     {"area":"Chargestone Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Polar Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 6 Area","method":"Walk","minLevel":22,"maxLevel":22,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "miraidon": {
@@ -15516,6 +15653,9 @@
   ]
 },
 "munchlax": {
+  "black": [
+    {"area":"Undella Town Area","method":"NPC Trade","minLevel":60,"maxLevel":60,"chance":null,"conditions":["Trade Cinccino"],"source":"pokemondb","rarity":"Limited"}
+  ],
   "brilliant-diamond": [
     {"area":"Grassland Cave","method":"Walk","minLevel":25,"maxLevel":29,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"},
     {"area":"Riverbank Cave","method":"Walk","minLevel":25,"maxLevel":29,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"},
@@ -15559,6 +15699,9 @@
     {"area":"Kitakami Road","method":"Fixed","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Lv. 65 after the story"],"source":"serebii"},
     {"area":"Wistful Fields","method":"Fixed","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Lv. 62 after the story"],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":35,"chance":null,"conditions":["Raid: 2–3★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Undella Town Area","method":"NPC Trade","minLevel":60,"maxLevel":60,"chance":null,"conditions":["Trade Cinccino"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "munkidori": {
@@ -16458,6 +16601,12 @@
   ],
   "shining-pearl": [
     {"area":"Oreburgh City","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":[],"source":"serebii"}
+  ],
+  "x": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Helix Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Helix Fossil"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "onix": {
@@ -16839,6 +16988,9 @@
     {"area":"Grassland Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Sunlit Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Swampy Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
+  ],
+  "white": [
+    {"area":"Unova Route 11 Area","method":"Walk","minLevel":47,"maxLevel":48,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "parasect": {
@@ -17206,6 +17358,9 @@
   ]
 },
 "persian": {
+  "lets-go-eevee": [
+    {"area":"Vermilion City Area","method":"Gift","minLevel":16,"maxLevel":16,"chance":null,"conditions":["From woman on bench; choose Meowth as favorite then catch 5 Meowth"],"source":"pokemondb"}
+  ],
   "mega-dimension": [
     {"area":"Hyperspace Lumiose","method":"Overworld","minLevel":28,"maxLevel":30,"chance":null,"conditions":["Hyperspace rank: 3 Star or Higher"],"source":"serebii"}
   ],
@@ -17226,6 +17381,9 @@
   ]
 },
 "petilil": {
+  "black": [
+    {"area":"Nacrene City Nacrene Museum","method":"NPC Trade","minLevel":15,"maxLevel":15,"chance":null,"conditions":["Trade Cottonee"],"source":"pokemondb","rarity":"Limited"}
+  ],
   "legends-arceus": [
     {"area":"Cottonsedge Prairie","method":"Walk","minLevel":33,"maxLevel":36,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Holm of Trials","method":"Walk","minLevel":33,"maxLevel":36,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
@@ -17339,6 +17497,9 @@
     {"area":"Trophy Garden","method":"Walk","minLevel":16,"maxLevel":16,"chance":30,"conditions":["Time Morning"],"source":"pokemondb"},
     {"area":"Trophy Garden","method":"Walk","minLevel":16,"maxLevel":16,"chance":10,"conditions":["Time Day","Time Night"],"source":"pokemondb"}
   ],
+  "heartgold": [
+    {"area":"Ilex Forest Area","method":"Static","minLevel":30,"maxLevel":30,"chance":null,"conditions":["Requires Pikachu-colored Pichu in party"],"source":"pokemondb","rarity":"Limited"}
+  ],
   "legends-arceus": [
     {"area":"Floaro Gardens","method":"Walk","minLevel":3,"maxLevel":6,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Golden Lowlands","method":"Walk","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
@@ -17376,6 +17537,9 @@
   "shining-pearl": [
     {"area":"Trophy Garden","method":"Walk","minLevel":16,"maxLevel":16,"chance":30,"conditions":["Time Morning"],"source":"pokemondb"},
     {"area":"Trophy Garden","method":"Walk","minLevel":16,"maxLevel":16,"chance":10,"conditions":["Time Day","Time Night"],"source":"pokemondb"}
+  ],
+  "soulsilver": [
+    {"area":"Ilex Forest Area","method":"Static","minLevel":30,"maxLevel":30,"chance":null,"conditions":["Requires Pikachu-colored Pichu in party"],"source":"pokemondb","rarity":"Limited"}
   ],
   "the-teal-mask-scarlet": [
     {"area":"Apple Hills","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
@@ -17578,6 +17742,12 @@
   ]
 },
 "piloswine": {
+  "firered": [
+    {"area":"Icefall Cave B1F","method":"Walk","minLevel":23,"maxLevel":31,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
+  "leafgreen": [
+    {"area":"Icefall Cave B1F","method":"Walk","minLevel":23,"maxLevel":31,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "legends-arceus": [
     {"area":"Avalanche Slopes","method":"Walk","minLevel":59,"maxLevel":62,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Avalugg's Legacy","method":"Walk","minLevel":45,"maxLevel":48,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
@@ -17623,6 +17793,9 @@
   ]
 },
 "pineco": {
+  "black": [
+    {"area":"Unova Route 16 Area","method":"Walk","minLevel":19,"maxLevel":19,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Bogsunk Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Grassland Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
@@ -17660,11 +17833,20 @@
     {"area":"Tagtree Thicket","method":"Overworld","minLevel":17,"maxLevel":35,"chance":36,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":17,"maxLevel":35,"chance":36,"conditions":[],"source":"pokemondb"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 16 Area","method":"Walk","minLevel":19,"maxLevel":19,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "pinsir": {
   "alpha-sapphire": [
     {"area":"Hoenn Safari Zone Area","method":"Walk","minLevel":28,"maxLevel":30,"chance":10,"conditions":["Tall grass"],"source":"pokemondb"}
+  ],
+  "crystal": [
+    {"area":"National Park Area","method":"Walk","minLevel":13,"maxLevel":14,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Rare"}
+  ],
+  "gold": [
+    {"area":"National Park Area","method":"Walk","minLevel":13,"maxLevel":14,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Rare"}
   ],
   "legends-za": [
     {"area":"Wild Zone 13","method":"Overworld","minLevel":36,"maxLevel":38,"chance":null,"conditions":[],"source":"serebii"},
@@ -17686,6 +17868,9 @@
     {"area":"Still-Water Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Still-Water Cavern","method":"Walk","minLevel":16,"maxLevel":63,"chance":30,"conditions":[],"source":"pokemondb"},
     {"area":"Sunlit Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
+  ],
+  "silver": [
+    {"area":"National Park Area","method":"Walk","minLevel":13,"maxLevel":14,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Rare"}
   ]
 },
 "piplup": {
@@ -17718,6 +17903,9 @@
   ]
 },
 "plusle": {
+  "black": [
+    {"area":"Unova Route 6 Area","method":"Walk","minLevel":22,"maxLevel":22,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "the-indigo-disk-scarlet": [
     {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Chargestone Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
@@ -17944,6 +18132,9 @@
     {"area":"Kitakami Road","method":"Fixed","minLevel":9,"maxLevel":11,"chance":null,"conditions":["Lv. 54–56 after the story"],"source":"serebii"},
     {"area":"Apple Hills","method":"Fixed","minLevel":12,"maxLevel":12,"chance":null,"conditions":["Lv. 56 after the story"],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":12,"maxLevel":12,"chance":null,"conditions":["Raid: 1★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 9 Area","method":"Walk","minLevel":31,"maxLevel":32,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "popplio": {
@@ -18686,6 +18877,11 @@
     {"area":"Hyperspace Sky Pillar","method":"Static","minLevel":85,"maxLevel":85,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
+"regice": {
+  "platinum": [
+    {"area":"Mt. Coronet 1F Route 207","method":"Static","minLevel":30,"maxLevel":30,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Limited"}
+  ]
+},
 "regigigas": {
   "brilliant-diamond": [
     {"area":"Snowpoint Temple","method":"Static","minLevel":70,"maxLevel":70,"chance":null,"conditions":[],"source":"serebii"}
@@ -18695,6 +18891,16 @@
   ],
   "shining-pearl": [
     {"area":"Snowpoint Temple","method":"Static","minLevel":70,"maxLevel":70,"chance":null,"conditions":[],"source":"serebii"}
+  ]
+},
+"regirock": {
+  "platinum": [
+    {"area":"Sinnoh Route 228 Area","method":"Static","minLevel":30,"maxLevel":30,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Limited"}
+  ]
+},
+"registeel": {
+  "platinum": [
+    {"area":"Iron Island 1F","method":"Static","minLevel":30,"maxLevel":30,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "relicanth": {
@@ -19184,6 +19390,9 @@
   ]
 },
 "rotom": {
+  "black": [
+    {"area":"Unova Route 15 Area","method":"NPC Trade","minLevel":60,"maxLevel":60,"chance":null,"conditions":["Trade Ditto"],"source":"pokemondb","rarity":"Limited"}
+  ],
   "legends-arceus": [
     {"area":"Sacred Plaza","method":"Walk","minLevel":39,"maxLevel":42,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Stonetooth Rows","method":"Walk","minLevel":43,"maxLevel":46,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
@@ -19219,6 +19428,9 @@
     {"area":"East Province (Area Two)","method":"Overworld","minLevel":20,"maxLevel":50,"chance":1,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":20,"maxLevel":50,"chance":1,"conditions":[],"source":"pokemondb"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":75,"chance":null,"conditions":["Raid: 4–5★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 15 Area","method":"NPC Trade","minLevel":60,"maxLevel":60,"chance":null,"conditions":["Trade Ditto"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "rotom-heat": {
@@ -19836,6 +20048,12 @@
     {"area":"Still-Water Cavern","method":"Walk","minLevel":16,"maxLevel":63,"chance":30,"conditions":[],"source":"pokemondb"},
     {"area":"Sunlit Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
   ],
+  "crystal": [
+    {"area":"National Park Area","method":"Walk","minLevel":13,"maxLevel":14,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Rare"}
+  ],
+  "gold": [
+    {"area":"National Park Area","method":"Walk","minLevel":13,"maxLevel":14,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Rare"}
+  ],
   "legends-arceus": [
     {"area":"Grandtree Arena","method":"Walk","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Primeval Grotto","method":"Walk","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
@@ -19856,6 +20074,9 @@
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":15,"maxLevel":55,"chance":18,"conditions":[],"source":"pokemondb"},
     {"area":"South Province (Area Six)","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":75,"chance":null,"conditions":["Raid: 4–5★"],"source":"serebii"}
+  ],
+  "silver": [
+    {"area":"National Park Area","method":"Walk","minLevel":13,"maxLevel":14,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Rare"}
   ],
   "the-indigo-disk-scarlet": [
     {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
@@ -20039,6 +20260,9 @@
   ]
 },
 "sentret": {
+  "black": [
+    {"area":"Unova Route 7 Area","method":"Walk","minLevel":26,"maxLevel":26,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Big Bluff Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Rocky Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
@@ -20076,6 +20300,9 @@
     {"area":"Reveler's Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Apple Hills","method":"Fixed","minLevel":14,"maxLevel":14,"chance":null,"conditions":["Lv. 58 after the story"],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":12,"maxLevel":12,"chance":null,"conditions":["Raid: 1★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 7 Area","method":"Walk","minLevel":26,"maxLevel":26,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "seviper": {
@@ -20327,6 +20554,12 @@
   "the-indigo-disk-violet": [
     {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
+  ],
+  "x": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Armor Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Armor Fossil"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "shiftry": {
@@ -20433,6 +20666,9 @@
   "alpha-sapphire": [
     {"area":"Petalburg Woods Area","method":"Walk","minLevel":5,"maxLevel":5,"chance":4,"conditions":[],"source":"pokemondb"}
   ],
+  "black": [
+    {"area":"Unova Route 11 Area","method":"Walk","minLevel":47,"maxLevel":48,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "omega-ruby": [
     {"area":"Petalburg Woods Area","method":"Walk","minLevel":5,"maxLevel":5,"chance":4,"conditions":[],"source":"pokemondb"}
   ],
@@ -20481,6 +20717,9 @@
     {"area":"Hoenn Route 121 Area","method":"Walk","minLevel":27,"maxLevel":29,"chance":30,"conditions":["Tall grass"],"source":"pokemondb"},
     {"area":"Hoenn Route 123 Area","method":"Walk","minLevel":28,"maxLevel":30,"chance":30,"conditions":["Tall grass"],"source":"pokemondb"}
   ],
+  "black": [
+    {"area":"Unova Route 13 Area","method":"Walk","minLevel":47,"maxLevel":47,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "legends-za": [
     {"area":"Bleu District","method":"Overworld","minLevel":19,"maxLevel":21,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Bleu District","method":"Overworld","minLevel":19,"maxLevel":22,"chance":null,"conditions":[],"source":"serebii"},
@@ -20522,6 +20761,9 @@
     {"area":"East Province (Area Two)","method":"Overworld","minLevel":16,"maxLevel":35,"chance":42,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"South Province (Area Three)","method":"Overworld","minLevel":16,"maxLevel":35,"chance":42,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 13 Area","method":"Walk","minLevel":47,"maxLevel":47,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "silcoon": {
@@ -21174,6 +21416,9 @@
   ]
 },
 "smeargle": {
+  "black": [
+    {"area":"Unova Route 5 Area","method":"Walk","minLevel":19,"maxLevel":19,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Route 212 North","method":"Poké Radar","minLevel":16,"maxLevel":18,"chance":22,"conditions":[],"source":"pokemondb"}
   ],
@@ -21195,6 +21440,9 @@
     {"area":"Savanna Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Torchlit Labyrinth","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Savanna Biome","method":"Fixed","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 5 Area","method":"Walk","minLevel":19,"maxLevel":19,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "smoliv": {
@@ -22255,6 +22503,12 @@
     {"area":"Victory Road B1F","method":"Walk","minLevel":46,"maxLevel":46,"chance":10,"conditions":[],"source":"pokemondb"},
     {"area":"Victory Road Nat Dex Area","method":"Walk","minLevel":52,"maxLevel":52,"chance":10,"conditions":[],"source":"pokemondb"},
     {"area":"Victory Road Nat Dex Area B1F","method":"Walk","minLevel":52,"maxLevel":52,"chance":10,"conditions":[],"source":"pokemondb"}
+  ],
+  "x": [
+    {"area":"Cyllage City Area","method":"NPC Trade","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Trade Luvdisc"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Cyllage City Area","method":"NPC Trade","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Trade Luvdisc"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "steenee": {
@@ -23692,6 +23946,12 @@
   ],
   "omega-ruby": [
     {"area":"Rustboro City Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Cover Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "x": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Cover Fossil"],"source":"pokemondb","rarity":"Limited"}
+  ],
+  "y": [
+    {"area":"Ambrette Town Area","method":"Gift","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Revive Cover Fossil"],"source":"pokemondb","rarity":"Limited"}
   ]
 },
 "toedscool": {
@@ -24300,6 +24560,9 @@
     {"area":"Hoenn Route 112 Area","method":"Walk","minLevel":17,"maxLevel":17,"chance":5,"conditions":["DexNav only"],"source":"pokemondb"},
     {"area":"Hoenn Route 112 Area","method":"Walk","minLevel":16,"maxLevel":16,"chance":5,"conditions":["DexNav only"],"source":"pokemondb"}
   ],
+  "black": [
+    {"area":"Unova Route 10 Area","method":"Walk","minLevel":33,"maxLevel":34,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Grassland Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Riverbank Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
@@ -24335,6 +24598,9 @@
     {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Canyon Biome","method":"Fixed","minLevel":60,"maxLevel":63,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":12,"maxLevel":12,"chance":null,"conditions":["Raid: 1★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 10 Area","method":"Walk","minLevel":33,"maxLevel":34,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "tyrunt": {
@@ -24875,6 +25141,9 @@
   "alpha-sapphire": [
     {"area":"Hoenn Route 117 Area","method":"Walk","minLevel":14,"maxLevel":14,"chance":1,"conditions":[],"source":"pokemondb"}
   ],
+  "black": [
+    {"area":"Unova Route 3 Area","method":"Walk","minLevel":8,"maxLevel":8,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "brilliant-diamond": [
     {"area":"Dazzling Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Grassland Cave","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
@@ -25318,6 +25587,9 @@
   ]
 },
 "weedle": {
+  "gold": [
+    {"area":"National Park Area","method":"Walk","minLevel":7,"maxLevel":18,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
+  ],
   "legends-za": [
     {"area":"Bleu District","method":"Overworld","minLevel":6,"maxLevel":8,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Bleu District","method":"Overworld","minLevel":6,"maxLevel":9,"chance":null,"conditions":[],"source":"serebii"},
@@ -25944,6 +26216,14 @@
     {"area":"Sunlit Cavern","method":"Walk","minLevel":16,"maxLevel":20,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
+"wynaut": {
+  "black": [
+    {"area":"Unova Route 2 Area","method":"Walk","minLevel":4,"maxLevel":4,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
+  "white": [
+    {"area":"Unova Route 2 Area","method":"Walk","minLevel":4,"maxLevel":4,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ]
+},
 "wyrdeer": {
   "legends-arceus": [
     {"area":"Obsidian Fieldlands","method":"Mass Outbreak","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
@@ -25973,6 +26253,9 @@
   ]
 },
 "yanma": {
+  "black": [
+    {"area":"Unova Route 14 Area","method":"Walk","minLevel":47,"maxLevel":47,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
+  ],
   "legends-arceus": [
     {"area":"Droning Meadow","method":"Walk","minLevel":22,"maxLevel":24,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
     {"area":"Gapejaw Bog","method":"Walk","minLevel":21,"maxLevel":24,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"},
@@ -26010,6 +26293,9 @@
     {"area":"Mossfell Confluence","method":"Fixed","minLevel":12,"maxLevel":12,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Wistful Fields","method":"Fixed","minLevel":21,"maxLevel":24,"chance":null,"conditions":["Lv. 63–66 after the story"],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
+  ],
+  "white": [
+    {"area":"Unova Route 14 Area","method":"Walk","minLevel":47,"maxLevel":47,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ]
 },
 "yanmega": {
@@ -26380,6 +26666,22 @@
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":50,"maxLevel":64,"chance":3,"conditions":[],"source":"pokemondb"},
     {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":45,"chance":null,"conditions":["Raid: 4★"],"source":"serebii"}
+  ]
+},
+"zygarde-10-power-construct": {
+  "moon": [
+    {"area":"Alola Route 16 Main","method":"Gift","minLevel":50,"maxLevel":50,"chance":null,"conditions":["Assemble using Zygarde Cube after defeating Elite Four"],"source":"pokemondb"},
+    {"area":"Alola Route 16 Main","method":"Gift","minLevel":30,"maxLevel":30,"chance":null,"conditions":["Assemble using Zygarde Cube before defeating Elite Four"],"source":"pokemondb"}
+  ],
+  "sun": [
+    {"area":"Alola Route 16 Main","method":"Gift","minLevel":50,"maxLevel":50,"chance":null,"conditions":["Assemble using Zygarde Cube after defeating Elite Four"],"source":"pokemondb"},
+    {"area":"Alola Route 16 Main","method":"Gift","minLevel":30,"maxLevel":30,"chance":null,"conditions":["Assemble using Zygarde Cube before defeating Elite Four"],"source":"pokemondb"}
+  ],
+  "ultra-moon": [
+    {"area":"Alola Route 16 Main","method":"Gift","minLevel":63,"maxLevel":63,"chance":null,"conditions":["After beating Elite Four"],"source":"pokemondb"}
+  ],
+  "ultra-sun": [
+    {"area":"Alola Route 16 Main","method":"Gift","minLevel":63,"maxLevel":63,"chance":null,"conditions":["After beating Elite Four"],"source":"pokemondb"}
   ]
 },
 "zygarde-50": {
