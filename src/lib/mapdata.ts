@@ -57,14 +57,18 @@ export function mapView(game: Game): MapView | null {
     if (!groups.size) continue;
     const sp = set ? spriteIn(form.spritesByGen, set) : null;
     const href = url(`/pokemon/${species.slug}/`) + `?game=${game.slug}` + (form.isDefault ? '' : `&form=${form.slug}`);
-    // Identical rows in several versions merge into one, with "Ruby only" when not in all.
+    // Identical rows in several versions merge into one, with "Ruby only" when
+    // not in all; so do identical rows of areas a place shows under one label
+    // (Reversal Mountain's numbered chambers are all "Inside").
     const merged = new Map<string, { area: string; stage: Stage; row: ReturnType<typeof summarizeEncounters>[number]; versions: string[] }>();
     for (const [key, list] of groups) {
       const [area, v, stage] = key.split('\u0000') as [string, string, Stage];
+      const place = placeOf.get(area)!;
       for (const row of summarizeEncounters(list)) {
-        const k = `${area}\u0000${stage}\u0000${JSON.stringify(row)}`;
+        const { area: _, ...rest } = row;
+        const k = `${place.id}\u0000${subArea(place, area)}\u0000${stage}\u0000${JSON.stringify(rest)}`;
         const hit = merged.get(k);
-        if (hit) hit.versions.push(v);
+        if (hit) { if (!hit.versions.includes(v)) hit.versions.push(v); }
         else merged.set(k, { area, stage, row, versions: [v] });
       }
     }

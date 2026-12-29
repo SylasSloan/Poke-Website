@@ -58,6 +58,12 @@ export interface RegionMap {
    * come with the National Pokédex, after the Hall of Fame.
    */
   laterRows?: { game: string; area: string; method?: string; species?: string[]; stage: Stage }[];
+  /**
+   * Row conditions that also mean "after the Hall of Fame" on this map, besides
+   * "Story Progress Hall of Fame": Black 2 / White 2's lake trio wait on
+   * "Story Progress Juniper Cave of Being".
+   */
+  postConditions?: string[];
   /** Credit line for the facts behind the stages. */
   sources: string;
 }
@@ -69,13 +75,14 @@ export function placeStage(p: Place, game: string): Stage {
   return 'story';
 }
 
-/** The stage of one encounter row. Hall of Fame conditions and laterRows move a row later; never earlier. */
+/** The stage of one encounter row. Hall of Fame conditions, postConditions and laterRows move a row later; never earlier. */
 export function rowStage(
   map: RegionMap, p: Place, game: string,
   row: { area: string; method: string; species: string; conditions: string[] },
 ): Stage {
   let s = placeStage(p, game);
   if (s === 'story' && row.conditions.includes('Story Progress Hall of Fame') && !row.conditions.includes('Story Progress Before Hall of Fame')) s = 'post';
+  if (s === 'story' && map.postConditions?.some((c) => row.conditions.includes(c))) s = 'post';
   for (const r of map.laterRows ?? []) {
     if (r.game !== game || r.area !== row.area) continue;
     if (r.method && r.method !== row.method) continue;
