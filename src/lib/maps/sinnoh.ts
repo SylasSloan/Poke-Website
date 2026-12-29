@@ -190,3 +190,67 @@ export const SINNOH: RegionMap = {
   ],
   sources: 'Places after the Hall of Fame and event places: Bulbapedia and Serebii. Poké Radar and dual-slot (GBA cartridge) rows are conditions, shown on each row.',
 };
+
+// ---- Brilliant Diamond / Shining Pearl: the same Sinnoh, PokemonDB's area
+// names. Places take BDSP's names next to Diamond / Pearl's; stages follow
+// Diamond / Pearl's, plus Fullmoon Island, the Grand Underground's caverns,
+// and the National Dex parts of Victory Road and the Trophy Garden.
+const BD = 'brilliant-diamond-shining-pearl';
+const nums = (base: string, ...parts: string[]) => [base, ...parts.map((p) => `${base} ${p}`)];
+const BDSP: Record<string, string[]> = {
+  twinleaf: ['Twinleaf Town'], canalave: ['Canalave City'], oreburgh: ['Oreburgh City'], floaroma: ['Floaroma Town'],
+  eterna: ['Eterna City'], hearthome: ['Hearthome City'], celestic: ['Celestic Town'], pastoria: ['Pastoria City'],
+  sunyshore: ['Sunyshore City'], snowpoint: ['Snowpoint City'], 'pokemon-league': ['Pokémon League'],
+  'resort-area': ['Resort Area'], 'valor-lakefront': ['Valor Lakefront'],
+  'route-204': ['Route 204 North', 'Route 204 South'], 'route-205': nums('Route 205', 'North', 'South'),
+  'route-210': nums('Route 210', 'North', 'South'), 'route-211': nums('Route 211', 'East', 'West'),
+  'route-212': nums('Route 212', 'North', 'South'),
+  'lake-verity': ['Lake Verity'], 'oreburgh-gate': ['Oreburgh Gate 1F', 'Oreburgh Gate B1F'],
+  'oreburgh-mine': ['Oreburgh Mine 1F', 'Oreburgh Mine B1F'], 'ravaged-path': ['Ravaged Path'],
+  'floaroma-meadow': ['Floaroma Meadow'], 'valley-windworks': ['Valley Windworks'], 'fuego-ironworks': ['Fuego Ironworks'],
+  'eterna-forest': ['Eterna Forest'], 'old-chateau': nums('Old Chateau', '2F Room 2', '2F Room 4'),
+  'wayward-cave': ['Wayward Cave 1F', 'Wayward Cave B1F'],
+  'iron-island': nums('Iron Island', '1F', 'B1F Left Cave', 'B1F Right Cave', 'B2F Left Cave', 'B2F Right Cave', 'B3F', 'Outside'),
+  'mt-coronet': nums('Mt. Coronet', '2F', '3F', '4F', '5F', '6F', '7F', 'B1F', 'Route 207 Entrance', 'Route 211 Entrance', 'Route 216 Entrance', 'Summit', 'Top Cave'),
+  'spear-pillar': ['Spear Pillar'], 'lake-acuity': ['Lake Acuity'], 'acuity-lakefront': ['Acuity Lakefront'],
+  'snowpoint-temple': nums('Snowpoint Temple', '1F', 'B1F', 'B2F', 'B3F', 'B4F', 'B5F'),
+  'lost-tower': ['1F', '2F', '3F', '4F', '5F'].map((f) => `Lost Tower ${f}`),
+  'solaceon-ruins': ['Corridor 1/Side Chambers', 'Corridor 2', 'Corridor 3', 'Corridor 4', 'Corridor 5', 'Corridor 6', 'Corridor 7', 'Maniac Tunnel entrance'].map((c) => `Solaceon Ruins ${c}`),
+  'ruin-maniac-cave': ['Ruin Maniac Tunnel'], 'trophy-garden': ['Trophy Garden'],
+  'great-marsh': nums('Great Marsh', ...[1, 2, 3, 4, 5, 6].map((n) => `Area ${n}`)), 'lake-valor': ['Lake Valor'],
+  'sendoff-spring': ['Sendoff Spring'], 'turnback-cave': nums('Turnback Cave', 'Section 1', 'Section 2', 'Section 3'),
+  'victory-road': ['Victory Road 1F', 'Victory Road 2F', 'Victory Road B1F', 'Victory Road Nat Dex Area', 'Victory Road Nat Dex Area B1F'],
+  'flower-paradise': ['Flower Paradise'], 'newmoon-island': ['Newmoon Island'],
+  'stark-mountain': nums('Stark Mountain', 'Entrance', 'Interior', 'Outside'),
+};
+for (let n = 201; n <= 230; n++) if (![204, 205, 210, 211, 212].includes(n)) BDSP[`route-${n}`] = [`Route ${n}`];
+const SUB: Record<string, string> = {
+  'Victory Road Nat Dex Area': 'Back (National Dex)', 'Victory Road Nat Dex Area B1F': 'Back B1F (National Dex)',
+  'Solaceon Ruins Maniac Tunnel entrance': 'Maniac Tunnel entrance',
+};
+SINNOH.games.push(BD);
+for (const p of SINNOH.places) {
+  const add = (BDSP[p.id] ?? []).filter((a) => !p.areas.includes(a));
+  p.areas.push(...add);
+  for (const a of add) if (SUB[a]) p.subNames = { ...p.subNames, [a]: SUB[a] };
+  if (p.games) continue; // Platinum's Distortion World isn't in BDSP
+  if (p.post?.includes(DP) || p.id === 'trophy-garden') p.post = [...(p.post ?? []), BD];
+  if (p.event?.includes(DP)) p.event = [...p.event, BD];
+}
+SINNOH.land.push({ points: [[25, 88], [92, 88], [92, 130], [25, 130]], games: [BD] });
+SINNOH.places.push(
+  { kind: 'spot', id: 'fullmoon-island', name: 'Fullmoon Island', x: 45, y: 110, side: 'right', areas: ['Fullmoon Island'], games: [BD], post: [BD],
+    note: 'Cresselia, once you have the National Pokédex.' },
+  { kind: 'elsewhere', id: 'grand-underground', name: 'Grand Underground', games: [BD],
+    areas: ['Big Bluff Cavern', 'Bogsunk Cavern', 'Dazzling Cave', 'Fountainspring Cave', 'Glacial Cavern', 'Grassland Cave', 'Icy Cave',
+      'Riverbank Cave', 'Rocky Cave', 'Sandsear Cave', 'Spacious Cave', 'Stargleam Cavern', 'Still-Water Cavern', 'Sunlit Cavern',
+      'Swampy Cave', 'Typhlo Cavern', 'Volcanic Cave', 'Whiteout Cave'],
+    note: 'The caverns under Sinnoh, reached with the Explorer Kit. Which Pokémon appear grows with your badges and the National Pokédex.' },
+);
+SINNOH.laterRows!.push(
+  { game: BD, area: 'Victory Road Nat Dex Area', stage: 'post' },
+  { game: BD, area: 'Victory Road Nat Dex Area B1F', stage: 'post' },
+  // Mew and Jirachi are gifts for players with Let's Go or Sword / Shield save data.
+  { game: BD, area: 'Floaroma Town', species: ['mew', 'jirachi'], stage: 'event' },
+);
+SINNOH.sources += ' Brilliant Diamond / Shining Pearl: PokemonDB, with Diamond / Pearl’s stages.';

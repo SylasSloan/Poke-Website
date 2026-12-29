@@ -12,7 +12,7 @@ const place = (g: string, id: string) => view(g).places.find((p) => p.place.id =
 test('Sinnoh and Orre serve their games', () => {
   assert.equal(mapFor('diamond-pearl')?.slug, 'sinnoh');
   assert.equal(mapFor('platinum')?.slug, 'sinnoh');
-  assert.equal(mapFor('brilliant-diamond-shining-pearl'), undefined);
+  assert.equal(mapFor('brilliant-diamond-shining-pearl')?.slug, 'sinnoh');
   assert.equal(mapFor('colosseum')?.slug, 'orre');
   assert.equal(mapFor('xd')?.slug, 'orre');
 });
