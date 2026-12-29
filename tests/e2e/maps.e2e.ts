@@ -9,7 +9,7 @@ after(stop);
 const shown = (page: import('puppeteer-core').Page) =>
   page.$$eval('.panel', (ps) => ps.filter((p) => getComputedStyle(p).display !== 'none').map((p) => p.id || 'intro'));
 
-test('the maps page lists Hoenn games and opens a map', async () => {
+test('the maps page lists the Hoenn games and opens a map', async () => {
   const { page, problems, close } = await open('/maps/');
   // Other regions' cards come and go as they are drawn; Hoenn's stay in order.
   const hoenn = ['Ruby · Sapphire', 'Emerald', 'Omega Ruby · Alpha Sapphire'];

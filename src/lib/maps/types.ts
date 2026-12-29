@@ -49,18 +49,22 @@ export interface RegionMap {
   height: number;
   /** The part of the box to show (x, y, width, height), when the edges are empty sea. */
   view?: [number, number, number, number];
+  /** A different part of the box for some games (Kanto without FireRed / LeafGreen's Sevii Islands). */
+  views?: Record<string, [number, number, number, number]>;
   /** Land masses, as polygons, drawn under everything. */
   land: [number, number][][];
   places: Place[];
   /**
    * Rows that come later than their place says, matched by game, area and
    * method (and species when given): Emerald's Johto starters in Littleroot
-   * come with the National Pokédex, after the Hall of Fame.
+   * come with the National Pokédex, after the Hall of Fame. `version` limits
+   * it to one version of the game (Gold's Lugia comes after the Hall of Fame,
+   * Silver's doesn't).
    */
-  laterRows?: { game: string; area: string; method?: string; species?: string[]; stage: Stage }[];
+  laterRows?: { game: string; area: string; version?: string; method?: string; species?: string[]; stage: Stage }[];
   /**
    * Row conditions that also mean "after the Hall of Fame" on this map, besides
-   * "Story Progress Hall of Fame": Black 2 / White 2's lake trio wait on
+   * POST_CONDITIONS: Black 2 / White 2's lake trio wait on
    * "Story Progress Juniper Cave of Being".
    */
   postConditions?: string[];
@@ -75,16 +79,24 @@ export function placeStage(p: Place, game: string): Stage {
   return 'story';
 }
 
-/** The stage of one encounter row. Hall of Fame conditions, postConditions and laterRows move a row later; never earlier. */
+/** PokeAPI conditions that only come true after the Hall of Fame. */
+export const POST_CONDITIONS = ['Story Progress Hall of Fame', 'Story Progress National Dex', 'Story Progress Beat Red'];
+
+/** The map area a game's rows are drawn from: its own view, or the map's. */
+export const viewOf = (map: RegionMap, game: string): [number, number, number, number] =>
+  map.views?.[game] ?? map.view ?? [0, 0, map.width, map.height];
+
+/** The stage of one encounter row. Post-game conditions, postConditions and laterRows move a row later; never earlier. */
 export function rowStage(
   map: RegionMap, p: Place, game: string,
-  row: { area: string; method: string; species: string; conditions: string[] },
+  row: { area: string; method: string; species: string; conditions: string[]; version?: string },
 ): Stage {
   let s = placeStage(p, game);
-  if (s === 'story' && row.conditions.includes('Story Progress Hall of Fame') && !row.conditions.includes('Story Progress Before Hall of Fame')) s = 'post';
+  if (s === 'story' && row.conditions.some((c) => POST_CONDITIONS.includes(c)) && !row.conditions.includes('Story Progress Before Hall of Fame')) s = 'post';
   if (s === 'story' && map.postConditions?.some((c) => row.conditions.includes(c))) s = 'post';
   for (const r of map.laterRows ?? []) {
     if (r.game !== game || r.area !== row.area) continue;
+    if (r.version && r.version !== row.version) continue;
     if (r.method && r.method !== row.method) continue;
     if (r.species && !r.species.includes(row.species)) continue;
     if (STAGE_ORDER[r.stage] > STAGE_ORDER[s]) s = r.stage;

@@ -8,7 +8,7 @@
 // Styles are global under .map-page: scoped styles would tag every row and shape.
 import Base from '../../layouts/Base.astro';
 import { GAMES, type Game } from '../../lib/games';
-import { mapFor, midpoint, STAGE_LABEL, type Stage, type Place } from '../../lib/maps/index';
+import { mapFor, midpoint, viewOf, STAGE_LABEL, type Stage, type Place } from '../../lib/maps/index';
 import { mapView, type MapRow } from '../../lib/mapdata';
 import { LOCATION_SOURCES, sourcesOf } from '../../lib/pokemon';
 import { url } from '../../lib/url';
@@ -21,7 +21,9 @@ const { game } = Astro.props;
 const view = mapView(game)!;
 const { map } = view;
 const STAGES: Stage[] = ['story', 'post', 'event'];
-const vb = map.view ?? [0, 0, map.width, map.height];
+const vb = viewOf(map, game.slug);
+// Wide maps (Johto and Kanto side by side) take the full width, with the panel under them.
+const wide = vb[2] / vb[3] > 1.7;
 
 const byId = new Map(view.places.map((p) => [p.place.id, p]));
 const onMap = view.places.filter((p) => p.place.kind !== 'elsewhere');
@@ -46,7 +48,7 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
   : { x: p.x + 11, y: p.y + 5, anchor: 'start' };
 ---
 <Base title={`${game.name} map`} description={`A map of ${map.name} for ${game.name}: click a place to see its Pokémon in the main story and after the Hall of Fame.`} active="pokedex">
-  <div class="map-page" data-map data-game={game.slug}>
+  <div class:list={['map-page', { wide }]} data-map data-game={game.slug} style={`--map-w: ${vb[2]}`}>
     <header class="dex-head">
       <span class="crumbs"><a href={url('/maps/')}>Maps</a> / <a href={url(`/games/${game.slug}/`)}>{game.name} Pokédex</a></span>
       <h1>{game.name} · {map.name}</h1>
@@ -195,7 +197,8 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
       if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
     }
     const panel = id ? document.getElementById(id) : null;
-    if (panel && focus) panel.focus({ preventScroll: window.matchMedia('(min-width: 1100px)').matches });
+    const side = window.matchMedia('(min-width: 1100px)').matches && !root.classList.contains('wide');
+    if (panel && focus) panel.focus({ preventScroll: side });
   }
   window.addEventListener('hashchange', () => pick(true));
   pick(false);
@@ -236,15 +239,18 @@ const spotLabel = (p: { x: number; y: number; side?: string }) =>
   .map-page .stage-filter { align-self: flex-start; }
   .map-page .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(360px, 1fr); gap: var(--s4); align-items: start; }
   @media (max-width: 1099px) { .map-page .layout { grid-template-columns: 1fr; } }
+  .map-page.wide .layout { grid-template-columns: 1fr; }
 
   .map-page .map { min-width: 0; margin: 0; position: sticky; top: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
   @media (max-width: 1099px) { .map-page .map { position: static; } }
+  .map-page.wide .map { position: static; }
   .map-page svg { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--radius-card); }
   .map-page .swipe { display: none; margin: 0; font-size: 13px; }
   /* Phones: the map keeps a readable size and scrolls sideways. */
   @media (max-width: 640px) {
     .map-page .scroller { overflow-x: auto; overscroll-behavior-x: contain; border-radius: var(--radius-card); }
-    .map-page .scroller svg { width: 900px; max-width: none; }
+    /* 900px for a 1200-wide map; wider maps keep the same scale. */
+    .map-page .scroller svg { width: calc(var(--map-w) * .75px); max-width: none; }
     .map-page .swipe { display: block; }
   }
   .map-page {

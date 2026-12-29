@@ -1,11 +1,13 @@
 // Every region map, and which game uses which.
 import { HOENN } from './hoenn.ts';
+import { KANTO } from './kanto.ts';
+import { JOHTO } from './johto.ts';
 import { UNOVA } from './unova.ts';
 import type { RegionMap } from './types.ts';
 
 export * from './types.ts';
 
-export const MAPS: RegionMap[] = [HOENN, UNOVA];
+export const MAPS: RegionMap[] = [KANTO, JOHTO, HOENN, UNOVA];
 
 /** The map a game (GAMES slug) uses, if it has one yet. */
 export function mapFor(game: string): RegionMap | undefined {
