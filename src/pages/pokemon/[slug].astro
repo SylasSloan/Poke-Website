@@ -243,14 +243,6 @@ const description = `${species.name} (${dexNumber(species.id)}): stats, type def
       el.textContent = ` · ${game.label}`;
       el.hidden = false;
     }
-    for (const img of document.querySelectorAll<HTMLImageElement>('[data-game-sprite]')) {
-      const src = game.sprites[img.dataset.gameSprite!];
-      if (!src) continue;
-      img.src = src;
-      img.alt = `Sprite in ${game.name}`;
-      img.classList.toggle('smooth', !game.pixel);
-      img.hidden = false;
-    }
     if (game.moves) {
       // Either path works, whichever script runs first: the move tables read the
       // attribute when they start, or hear the event if they already have.

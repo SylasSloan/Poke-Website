@@ -579,10 +579,6 @@ export interface GameContext {
   label: string | null;
   /** The form the game's dex shows, when it isn't the regular one. */
   form: string | null;
-  /** Form slug -> that form's sprite in this game (only when the game's set is used). */
-  sprites: Record<string, string>;
-  /** Pixel art (Gen I–V), so the page scales it crisply. */
-  pixel: boolean;
   /** Move tab (version group) to open, when this species has moves there. */
   moves: string | null;
   /** Encounter version slugs of the game, to open its locations. */
@@ -606,15 +602,6 @@ export function gameContexts(s: Species): GameContext[] {
       return { slug: e.species.slug, name: e.species.name, number: v.number(e.number), form: f && !f.isDefault ? f.slug : null };
     };
     const form = v.forms.get(s.id)!;
-    const sprites: Record<string, string> = {};
-    let pixel = true;
-    if (v.sprites.size) {
-      const set = SPRITE_SET[game.slug];
-      for (const p of s.varieties.map((x) => getPokemon(x.pokemon))) {
-        const sp = spriteIn(p.spritesByGen, set);
-        if (sp) { sprites[p.slug] = sp.src; pixel = sp.pixel; }
-      }
-    }
     const vgs = gameVersionGroups(game.slug);
     const versions = game.encounters
       ? [game.encounters]
@@ -623,7 +610,6 @@ export function gameContexts(s: Species): GameContext[] {
       slug: game.slug, name: game.name, region: game.region,
       label: game.encounters ? null : `${v.number(order[i].number)} in ${order[i].title}`,
       form: form.isDefault ? null : form.slug,
-      sprites, pixel,
       moves: vgs.find((g) => !SKIPPED_MOVE_GAMES.has(g) && Object.keys(form.learnset).includes(g)) ?? null,
       versions,
       prev: step(order[i - 1]), next: step(order[i + 1]),

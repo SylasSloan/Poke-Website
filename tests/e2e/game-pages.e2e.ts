@@ -7,15 +7,14 @@ import { start, stop, open, at } from './harness.ts';
 before(start);
 after(stop);
 
-test('?game= sets the breadcrumb, number, sprite, move tab, locations and pager', async () => {
+test('?game= sets the breadcrumb, number, move tab, locations and pager', async () => {
   const { page, problems, close } = await open('/pokemon/charmander/?game=red-blue');
   const crumb = await page.$eval('[data-crumb-dex]', (a) => ({ text: a.textContent, href: (a as HTMLAnchorElement).href }));
   assert.equal(crumb.text, 'Red · Blue');
   assert.ok(crumb.href.endsWith('/games/red-blue/'), crumb.href);
   assert.equal(await page.$eval('[data-form-panel="charmander"] [data-game-label]', (s) => s.textContent), ' · #004 in Kanto');
-  const sprite = await page.$eval('[data-game-sprite="charmander"]', (i) => ({ src: (i as HTMLImageElement).src, hidden: (i as HTMLImageElement).hidden }));
-  assert.equal(sprite.hidden, false);
-  assert.match(sprite.src, /red-blue/);
+  // Only the artwork in the header: no game sprite laid over it.
+  assert.equal(await page.$$eval('[data-form-panel="charmander"] .art img', (is) => is.length), 1);
   await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-moves]')?.dataset.game === 'red-blue');
   const opened = await page.$$eval('[data-form-panel="charmander"] details[data-versions]', (ds) =>
     ds.filter((d) => (d as HTMLDetailsElement).open).map((d) => (d as HTMLElement).dataset.versions));

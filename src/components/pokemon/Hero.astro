@@ -36,8 +36,6 @@ const num = String(species.id).padStart(4, '0');
       {form.artShiny && (
         <button type="button" class="shiny" aria-pressed="false" data-shiny-toggle>✦ Shiny</button>
       )}
-      {/* Filled in by the page script when it is opened from a game's dex (?game=). */}
-      <img class="game-sprite" data-game-sprite={form.slug} alt="" width="96" height="96" hidden />
     </figure>
     <div class="intro">
       <div class="kicker">{dexNumber(species.id)}<span data-game-label hidden></span>{species.genus && ` · ${species.genus}`}</div>
@@ -108,13 +106,6 @@ const num = String(species.id).padStart(4, '0');
     font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
   }
   .shiny[aria-pressed='true'] { border-color: var(--star); color: var(--star-ink); background: var(--star-soft); }
-  .art .game-sprite {
-    position: absolute; top: 8px; right: 8px; width: 96px; height: 96px; object-fit: contain;
-    background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius-inner);
-    image-rendering: pixelated;
-  }
-  .art .game-sprite.smooth { image-rendering: auto; }
-  .art .game-sprite[hidden] { display: none; }
   .track-scope { margin: var(--s1) 0 0; font-size: 13px; color: var(--muted); }
   .track-scope[hidden] { display: none; }
   .intro { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }

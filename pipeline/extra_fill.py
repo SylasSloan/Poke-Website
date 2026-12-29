@@ -337,16 +337,28 @@ def fill(data: dict, la: dict, sv: dict, species: set[str]) -> dict[str, int]:
 
 TERARIUM_AREAS = {"Coastal Biome", "Polar Biome", "Canyon Biome", "Savanna Biome", "Torchlit Labyrinth",
                   "Chargestone Cavern", "Central Plaza", "Blueberry Academy"}
-SPAWN_PAGES = {"paldea": "south-province-area-one", "kitakami": "oni-mountain", "terarium": "polar-biome"}
+def spawn_table_ids(offline: bool) -> dict[str, list[int]]:
+    """Per region, every grid spawn table: those on the map, and those the Pokémon filters name.
+    No one page shows them all, so this reads each of the region's place pages."""
+    out: dict[str, list[int]] = {}
+    for region, seed in PLACE_REGIONS["sv"]:
+        ids: set[int] = set()
+        for path in place_pages(region, seed, offline):
+            got = page_of(path, offline)
+            if not got:
+                continue
+            html = got[1]
+            ids |= {int(n) for icon, n in re.findall(r"icon: (\w+), tableID: (\d+)", html) if icon == "pokeballIcon"}
+            for listed in re.findall(r"tableIDs: \[([^\]]*)\]", html):
+                ids |= {int(n) for n in re.findall(r"\d+", listed)}
+        out[region] = sorted(i for i in ids if i < 6000)  # 6000+ are fixed spawns, read elsewhere
+    return out
 
 
 def spawn_tables(offline: bool) -> dict[str, dict[tuple[str, str], tuple[int, int]]]:
     """Per region, (Serebii slug, form code) -> the widest level range across its grid spawn tables."""
     out: dict[str, dict[tuple[str, str], tuple[int, int]]] = {}
-    for region, place in SPAWN_PAGES.items():
-        path = f"/pokearth/{region}/{place.replace('-', '')}"
-        page = fetch(f"{SEREBII}{path}.shtml", "serebii" + path, offline)
-        ids = sorted({int(n) for icon, n in re.findall(r"icon: (\w+), tableID: (\d+)", page or "") if icon == "pokeballIcon"})
+    for region, ids in spawn_table_ids(offline).items():
         got: dict[tuple[str, str], tuple[int, int]] = {}
         for i in ids:
             html = fetch(f"{SEREBII}/pokearth/{region}/spawntable/{i}.txt", f"serebii_pokearth_{region}_spawntable_{i}", offline)
@@ -389,7 +401,8 @@ def wild_levels(data: dict, tables: dict, species: set[str]) -> int:
             if v not in SV_VERSIONS:
                 continue
             for r in rows:
-                if r["method"] != "Overworld" or r.get("minLevel") is not None:
+                # Serebii's rows come without levels, so a level on one is this step's own: redo it.
+                if r["method"] != "Overworld" or (r.get("minLevel") is not None and r.get("source") != "serebii"):
                     continue
                 region = sv_region(v, r["area"])
                 got = pdb.get((form, r["area"])) if region == "paldea" else None

@@ -197,14 +197,14 @@
     {"area":"Spacious Cave","method":"Walk","minLevel":25,"maxLevel":29,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ],
   "the-teal-mask-violet": [
-    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Hall","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Wilds","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Mossfell Confluence","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Paradise Barrens","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Reveler's Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Timeless Woods","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Wistful Fields","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Hall","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Wilds","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Mossfell Confluence","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Paradise Barrens","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Reveler's Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Timeless Woods","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Wistful Fields","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ]
 },
@@ -1037,9 +1037,9 @@
     {"area":"West Province (Area One)","method":"Overworld","minLevel":16,"maxLevel":38,"chance":5,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":16,"maxLevel":38,"chance":5,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":16,"maxLevel":38,"chance":5,"conditions":[],"source":"pokemondb"},
-    {"area":"Alfornada Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Dalizapa Passage","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"South Province (Area Three)","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Alfornada Cavern","method":"Overworld","minLevel":16,"maxLevel":28,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Dalizapa Passage","method":"Overworld","minLevel":16,"maxLevel":28,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"South Province (Area Three)","method":"Overworld","minLevel":16,"maxLevel":28,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ]
 },
@@ -2325,7 +2325,7 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":5,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Lower Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "bruxish": {
@@ -4240,11 +4240,11 @@
 },
 "cramorant": {
   "the-teal-mask-scarlet": [
-    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Wilds","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Oni Mountain","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Paradise Barrens","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Timeless Woods","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Wilds","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Oni Mountain","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Paradise Barrens","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Timeless Woods","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":45,"chance":null,"conditions":["Raid: 4★"],"source":"serebii"}
   ]
 },
@@ -4265,7 +4265,7 @@
     {"area":"Oreburgh City","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":[],"source":"serebii"}
   ],
   "the-indigo-disk-scarlet": [
-    {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Canyon Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ],
   "x": [
@@ -4726,8 +4726,8 @@
     {"area":"West Province (Area One)","method":"Overworld","minLevel":36,"maxLevel":54,"chance":15,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":36,"maxLevel":54,"chance":15,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":36,"maxLevel":54,"chance":15,"conditions":[],"source":"pokemondb"},
-    {"area":"Alfornada Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Dalizapa Passage","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Alfornada Cavern","method":"Overworld","minLevel":36,"maxLevel":54,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Dalizapa Passage","method":"Overworld","minLevel":36,"maxLevel":54,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ]
 },
@@ -5389,9 +5389,9 @@
     {"area":"West Province (Area One)","method":"Overworld","minLevel":28,"maxLevel":47,"chance":12,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":28,"maxLevel":47,"chance":8,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":28,"maxLevel":47,"chance":8,"conditions":["Time Night"],"source":"pokemondb"},
-    {"area":"Alfornada Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Cortondo","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Dalizapa Passage","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Alfornada Cavern","method":"Overworld","minLevel":28,"maxLevel":47,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Cortondo","method":"Overworld","minLevel":28,"maxLevel":47,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Dalizapa Passage","method":"Overworld","minLevel":28,"maxLevel":47,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":75,"chance":null,"conditions":["Raid: 4–5★"],"source":"serebii"}
   ]
 },
@@ -5425,8 +5425,8 @@
     {"area":"West Province (Area One)","method":"Overworld","minLevel":14,"maxLevel":32,"chance":18,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":14,"maxLevel":32,"chance":24,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":14,"maxLevel":32,"chance":24,"conditions":["Time Night"],"source":"pokemondb"},
-    {"area":"Dalizapa Passage","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Tagtree Thicket","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Dalizapa Passage","method":"Overworld","minLevel":14,"maxLevel":32,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Tagtree Thicket","method":"Overworld","minLevel":14,"maxLevel":32,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
   ],
   "shining-pearl": [
@@ -7446,7 +7446,7 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":2,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Hidden Cave","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "flygon": {
@@ -8604,12 +8604,12 @@
     {"area":"Primeval Grotto","method":"Walk","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
   ],
   "the-teal-mask-scarlet": [
-    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Wilds","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Oni Mountain","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Paradise Barrens","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Timeless Woods","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Wistful Fields","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":8,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Wilds","method":"Overworld","minLevel":8,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Oni Mountain","method":"Overworld","minLevel":8,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Paradise Barrens","method":"Overworld","minLevel":8,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Timeless Woods","method":"Overworld","minLevel":8,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Wistful Fields","method":"Overworld","minLevel":8,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ]
 },
@@ -9608,8 +9608,8 @@
 "great-tusk": {
   "scarlet": [
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":5,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Asado Desert","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Asado Desert","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "greavard": {
@@ -11402,27 +11402,27 @@
     {"area":"Sunlit Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
   ],
   "the-teal-mask-scarlet": [
-    {"area":"Apple Hills","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Wilds","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Loyalty Plaza","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Mossfell Confluence","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Reveler's Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Timeless Woods","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Wistful Fields","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Apple Hills","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Wilds","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Loyalty Plaza","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Mossfell Confluence","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Reveler's Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Timeless Woods","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Wistful Fields","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":45,"chance":null,"conditions":["Raid: 2–4★"],"source":"serebii"}
   ],
   "the-teal-mask-violet": [
-    {"area":"Apple Hills","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Wilds","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Loyalty Plaza","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Mossfell Confluence","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Reveler's Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Timeless Woods","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Wistful Fields","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Apple Hills","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Wilds","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Loyalty Plaza","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Mossfell Confluence","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Reveler's Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Timeless Woods","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Wistful Fields","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":45,"chance":null,"conditions":["Raid: 2–4★"],"source":"serebii"}
   ],
   "white": [
@@ -11522,7 +11522,7 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Lower Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Upper Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "iron-crown": {
@@ -11536,7 +11536,7 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":5,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Lower Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Upper Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "iron-jugulis": {
@@ -11544,14 +11544,14 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":2,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Hidden Cave","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "iron-moth": {
   "violet": [
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Upper Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "iron-thorns": {
@@ -11559,14 +11559,14 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Lower Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Upper Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "iron-treads": {
   "violet": [
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":5,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Asado Desert","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Asado Desert","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "iron-valiant": {
@@ -11574,7 +11574,7 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":3,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":1,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Hidden Cave","method":"Overworld","minLevel":52,"maxLevel":60,"chance":3,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "ivysaur": {
@@ -12491,9 +12491,9 @@
     {"area":"West Province (Area One)","method":"Overworld","minLevel":16,"maxLevel":38,"chance":5,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":16,"maxLevel":38,"chance":5,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":16,"maxLevel":38,"chance":5,"conditions":[],"source":"pokemondb"},
-    {"area":"Alfornada Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Asado Desert","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Dalizapa Passage","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Alfornada Cavern","method":"Overworld","minLevel":16,"maxLevel":28,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Asado Desert","method":"Overworld","minLevel":16,"maxLevel":28,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Dalizapa Passage","method":"Overworld","minLevel":16,"maxLevel":28,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ]
 },
@@ -15353,15 +15353,15 @@
     {"area":"Hoenn Route 110 Area","method":"Walk","minLevel":11,"maxLevel":13,"chance":9,"conditions":[],"source":"pokemondb"}
   ],
   "the-indigo-disk-scarlet": [
-    {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Chargestone Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Polar Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Canyon Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Chargestone Cavern","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Polar Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ],
   "the-indigo-disk-violet": [
-    {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Chargestone Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Polar Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Canyon Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Chargestone Cavern","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Polar Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ],
   "white": [
@@ -15420,9 +15420,9 @@
     {"area":"Tagtree Thicket","method":"Overworld","minLevel":10,"maxLevel":40,"chance":36,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"West Province (Area One)","method":"Overworld","minLevel":10,"maxLevel":40,"chance":9,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":10,"maxLevel":40,"chance":36,"conditions":["Time Night"],"source":"pokemondb"},
-    {"area":"Dalizapa Passage","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"East Province (Area Two)","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"South Province (Area Three)","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Dalizapa Passage","method":"Overworld","minLevel":10,"maxLevel":40,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"East Province (Area Two)","method":"Overworld","minLevel":10,"maxLevel":40,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"South Province (Area Three)","method":"Overworld","minLevel":10,"maxLevel":40,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
   ]
 },
@@ -15442,7 +15442,7 @@
     {"area":"South Province (Area Six)","method":"Overworld","minLevel":40,"maxLevel":60,"chance":1,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"Tagtree Thicket","method":"Overworld","minLevel":40,"maxLevel":60,"chance":1,"conditions":["Time Night"],"source":"pokemondb"},
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":40,"maxLevel":60,"chance":1,"conditions":["Time Night"],"source":"pokemondb"},
-    {"area":"Alfornada Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Alfornada Cavern","method":"Overworld","minLevel":40,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":75,"maxLevel":75,"chance":null,"conditions":["Raid: 5★"],"source":"serebii"}
   ]
 },
@@ -15474,12 +15474,12 @@
     {"area":"Hyperspace Lumiose","method":"Overworld","minLevel":20,"maxLevel":22,"chance":null,"conditions":["Hyperspace rank: 3 Star or Higher"],"source":"serebii"}
   ],
   "the-teal-mask-violet": [
-    {"area":"Apple Hills","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Oni Mountain","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Oni's Maw","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Paradise Barrens","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Reveler's Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Wistful Fields","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Apple Hills","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Oni Mountain","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Oni's Maw","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Paradise Barrens","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Reveler's Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Wistful Fields","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":90,"chance":null,"conditions":["Raid: 4–6★"],"source":"serebii"}
   ]
 },
@@ -17907,15 +17907,15 @@
     {"area":"Unova Route 6 Area","method":"Walk","minLevel":22,"maxLevel":22,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Common"}
   ],
   "the-indigo-disk-scarlet": [
-    {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Chargestone Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Polar Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Canyon Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Chargestone Cavern","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Polar Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ],
   "the-indigo-disk-violet": [
-    {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Chargestone Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Polar Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Canyon Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Chargestone Cavern","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Polar Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ]
 },
@@ -18432,7 +18432,7 @@
   ],
   "scarlet": [
     {"area":"South Province (Area Six)","method":"Overworld","minLevel":42,"maxLevel":58,"chance":3,"conditions":[],"source":"pokemondb"},
-    {"area":"Alfornada Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Alfornada Cavern","method":"Overworld","minLevel":42,"maxLevel":58,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"North Province (Area Two)","method":"Fixed","minLevel":45,"maxLevel":45,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":45,"chance":null,"conditions":["Raid: 4★"],"source":"serebii"}
   ]
@@ -19203,7 +19203,7 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":3,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":1,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Hidden Cave","method":"Overworld","minLevel":52,"maxLevel":60,"chance":3,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "rockruff": {
@@ -19737,7 +19737,7 @@
 },
 "sandshrew-alola": {
   "the-indigo-disk-violet": [
-    {"area":"Polar Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Polar Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Polar Biome","method":"Fixed","minLevel":62,"maxLevel":62,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ]
@@ -19772,7 +19772,7 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Lower Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Upper Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "sandygast": {
@@ -20033,7 +20033,7 @@
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Lower Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Upper Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":10,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "scyther": {
@@ -20416,7 +20416,7 @@
   ],
   "violet": [
     {"area":"South Province (Area Six)","method":"Overworld","minLevel":42,"maxLevel":58,"chance":3,"conditions":[],"source":"pokemondb"},
-    {"area":"Alfornada Cavern","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Alfornada Cavern","method":"Overworld","minLevel":42,"maxLevel":58,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"North Province (Area Two)","method":"Fixed","minLevel":45,"maxLevel":45,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":45,"chance":null,"conditions":["Raid: 4★"],"source":"serebii"}
   ]
@@ -20552,7 +20552,7 @@
     {"area":"Oreburgh City","method":"Gift","minLevel":1,"maxLevel":1,"chance":null,"conditions":[],"source":"serebii"}
   ],
   "the-indigo-disk-violet": [
-    {"area":"Canyon Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Canyon Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ],
   "x": [
@@ -21256,7 +21256,7 @@
   "scarlet": [
     {"area":"The Great Crater of Paldea Deepest Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
     {"area":"The Great Crater of Paldea Upper Level","method":"Overworld","minLevel":52,"maxLevel":60,"chance":8,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"}
+    {"area":"Area Zero","method":"Overworld","minLevel":52,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"}
   ]
 },
 "slowbro": {
@@ -22571,7 +22571,7 @@
     {"area":"Casseroya Lake","method":"Overworld","minLevel":40,"maxLevel":53,"chance":12,"conditions":[],"source":"pokemondb"},
     {"area":"South Province (Area Five)","method":"Overworld","minLevel":20,"maxLevel":38,"chance":18,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":20,"maxLevel":38,"chance":18,"conditions":[],"source":"pokemondb"},
-    {"area":"South Province (Area Three)","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"South Province (Area Three)","method":"Overworld","minLevel":20,"maxLevel":38,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":20,"chance":null,"conditions":["Raid: 2★"],"source":"serebii"}
   ]
 },
@@ -25162,27 +25162,27 @@
     {"area":"Sunlit Cavern","method":"Walk","minLevel":58,"maxLevel":63,"chance":null,"conditions":[],"source":"pokemondb","rarity":"Uncommon"}
   ],
   "the-teal-mask-scarlet": [
-    {"area":"Apple Hills","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Wilds","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Loyalty Plaza","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Mossfell Confluence","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Reveler's Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Timeless Woods","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Wistful Fields","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Apple Hills","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Wilds","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Loyalty Plaza","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Mossfell Confluence","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Reveler's Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Timeless Woods","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Wistful Fields","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":45,"chance":null,"conditions":["Raid: 2–4★"],"source":"serebii"}
   ],
   "the-teal-mask-violet": [
-    {"area":"Apple Hills","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Kitakami Wilds","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Loyalty Plaza","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Mossfell Confluence","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Reveler's Road","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Timeless Woods","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
-    {"area":"Wistful Fields","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Apple Hills","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Fellhorn Gorge","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Kitakami Wilds","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Loyalty Plaza","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Mossfell Confluence","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Reveler's Road","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Timeless Woods","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Wistful Fields","method":"Overworld","minLevel":7,"maxLevel":60,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":20,"maxLevel":45,"chance":null,"conditions":["Raid: 2–4★"],"source":"serebii"}
   ]
 },
@@ -25334,7 +25334,7 @@
     {"area":"Snowfields Camp","method":"Gift","minLevel":40,"maxLevel":40,"chance":null,"conditions":[],"source":"serebii"}
   ],
   "the-indigo-disk-scarlet": [
-    {"area":"Polar Biome","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Polar Biome","method":"Overworld","minLevel":50,"maxLevel":80,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Polar Biome","method":"Fixed","minLevel":64,"maxLevel":64,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":35,"maxLevel":35,"chance":null,"conditions":["Raid: 3★"],"source":"serebii"}
   ]
@@ -26664,7 +26664,7 @@
     {"area":"West Province (Area One)","method":"Overworld","minLevel":50,"maxLevel":64,"chance":3,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Three)","method":"Overworld","minLevel":50,"maxLevel":64,"chance":3,"conditions":[],"source":"pokemondb"},
     {"area":"West Province (Area Two)","method":"Overworld","minLevel":50,"maxLevel":64,"chance":3,"conditions":[],"source":"pokemondb"},
-    {"area":"Area Zero","method":"Overworld","minLevel":null,"maxLevel":null,"chance":null,"conditions":[],"source":"serebii"},
+    {"area":"Area Zero","method":"Overworld","minLevel":50,"maxLevel":64,"chance":null,"conditions":[],"source":"serebii"},
     {"area":"Tera Raid Battles","method":"Tera Raid","minLevel":45,"maxLevel":45,"chance":null,"conditions":["Raid: 4★"],"source":"serebii"}
   ]
 },

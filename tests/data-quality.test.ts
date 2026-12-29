@@ -39,6 +39,11 @@ test('wandering Pokémon in Scarlet / Violet and the DLCs have a level range', (
   // Paldea: PokemonDB's range for that place; Serebii's spawn tables otherwise.
   const lechonk = rows(['scarlet']).find((r) => r.form === 'lechonk' && r.area === 'South Province (Area One)' && r.method === 'Overworld')!;
   assert.deepEqual([lechonk.minLevel, lechonk.maxLevel], [2, 18]);
+  // Area Zero's Paradox Pokémon: Serebii's Area Zero spawn tables (829, 830).
+  for (const [form, v] of [['great-tusk', 'scarlet'], ['iron-treads', 'violet']]) {
+    const r = rows([v]).find((x) => x.form === form && x.area === 'Area Zero' && x.method === 'Overworld')!;
+    assert.deepEqual([r.minLevel, r.maxLevel], [52, 60], form);
+  }
 });
 
 test('a place is spelled one way within a game', () => {
