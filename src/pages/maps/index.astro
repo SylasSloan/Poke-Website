@@ -30,7 +30,7 @@ const later = GAMES.filter((g) => !mapFor(g.slug)).map((g) => g.name);
       </li>
     ))}
   </ul>
-  <p class="muted later">Coming next, for the newer games: {later.join(', ')}.</p>
+  {later.length > 0 && <p class="muted later">Coming next, for the newer games: {later.join(", ")}.</p>}
 </Base>
 
 <style>

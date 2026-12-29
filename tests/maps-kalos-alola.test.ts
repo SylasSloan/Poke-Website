@@ -13,7 +13,7 @@ test('X / Y, Sun / Moon and Ultra Sun / Ultra Moon have their maps', () => {
   assert.equal(mapFor('x-y')?.slug, 'kalos');
   assert.equal(mapFor('sun-moon')?.slug, 'alola');
   assert.equal(mapFor('ultra-sun-ultra-moon')?.slug, 'alola');
-  assert.equal(mapFor('scarlet-violet'), undefined);
+  assert.equal(mapFor('scarlet-violet')?.slug, 'paldea');
 });
 
 test('Kalos: a route lists its Pokémon with version-only labels', () => {

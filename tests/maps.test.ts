@@ -64,7 +64,8 @@ test('rows name their versions, floors and links', () => {
 
 test('mapFor, subArea and midpoint', () => {
   assert.equal(mapFor('emerald')?.slug, 'hoenn');
-  assert.equal(mapFor('scarlet-violet'), undefined);
+  assert.equal(mapFor('not-a-game'), undefined);
+  assert.deepEqual(GAMES.filter((g) => !mapFor(g.slug)).map((g) => g.slug), [], 'every game has a map');
   const HOENN = MAPS.find((m) => m.slug === 'hoenn')!;
   const cave = HOENN.places.find((p) => p.id === 'granite-cave')!;
   assert.equal(subArea(cave, 'Granite Cave B1F'), 'B1F');

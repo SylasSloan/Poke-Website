@@ -700,7 +700,11 @@ the design system. Every page board imports `Nav.dc.html`.
 - **2026-12-29:** 8.7 Lumiose City (Legends: Z-A, with Mega Dimension): a
   schematic city of five districts round Prism Tower, the 20 Wild Zones (with
   their Main Mission unlocks) and the 10 Hyperspace areas. `dlcOf` keeps the
-  DLC version's rows from reading as version-only. Scarlet / Violet is next.
+  DLC version's rows from reading as version-only.
+- **2026-12-29:** 8.8 Paldea (Scarlet / Violet, with Kitakami and the
+  Terarium): provinces round the Great Crater, the two DLC areas to the
+  right, panels loaded on open. 5★ / 6★ raids, Pecharunt and the Indigo Disk
+  Paradox Pokémon are after the credits. Every game now has a map.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
