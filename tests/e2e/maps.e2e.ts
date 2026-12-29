@@ -11,7 +11,8 @@ const shown = (page: import('puppeteer-core').Page) =>
 
 test('the maps page lists Hoenn games and opens a map', async () => {
   const { page, problems, close } = await open('/maps/');
-  assert.deepEqual(await texts(page, '.map-card .name'), ['Ruby · Sapphire', 'Emerald']);
+  // Other regions' cards come and go as they are drawn; Hoenn's two stay in order.
+  assert.deepEqual((await texts(page, '.map-card .name')).filter((n) => ['Ruby · Sapphire', 'Emerald'].includes(n)), ['Ruby · Sapphire', 'Emerald']);
   await Promise.all([page.waitForNavigation(), page.click('.map-card[href$="/maps/emerald/"]')]);
   assert.deepEqual(await shown(page), ['intro']);
   assert.deepEqual(problems, []);

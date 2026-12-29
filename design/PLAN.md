@@ -527,6 +527,25 @@ the design system. Every page board imports `Nav.dc.html`.
   sideways at 900 px. Linked from the home page, each Hoenn dex and search
   ("Emerald map"). 410 KB HTML (19 KB gzipped). 6 unit, 5 browser tests.
   Waiting on the user's review before other regions.
+- **2026-12-28:** 8.x Unova: one map (`src/lib/maps/unova.ts`) for Black /
+  White and Black 2 / White 2 (19 towns, 23 routes, 35 caves / landmarks,
+  1 "Not on the map"); places only in one pair carry `games` (Aspertia,
+  Floccesy, Virbank, Humilau, Lentimas, Routes 19–23, Reversal Mountain,
+  Clay Tunnel, Underground Ruins, Nature Preserve and so on in B2W2;
+  Liberty Garden, Cold Storage, N's Castle in BW). Post-game: the east in
+  BW (Routes 11–15, 17, 18, Undella, Abundant Shrine, Giant Chasm,
+  Challenger's Cave), the old west in B2W2 (Routes 1–3, Nuvema to
+  Nacrene, Pinwheel Forest, Dreamyard, Wellspring Cave, Twist Mountain,
+  Icirrus, Dragonspiral Tower) plus Clay Tunnel, Underground Ruins and the
+  Nature Preserve. Row-level: BW's Swords of Justice, missed dragon and
+  Dreamyard basement after the Hall of Fame; Zoroark and the Game Freak
+  Zorua as events; B2W2's Kyurem and Heatran after it. From Bulbapedia /
+  Serebii, checked against the data's levels. Generic: `postConditions`
+  on a map (B2W2's "Story Progress Juniper Cave of Being", "Special
+  Encounter Couldnt Capture Before", BW's "Defeated Ghetsis"), and
+  identical rows of areas shown under one label merge (Reversal Mountain's
+  13 numbered chambers are "Inside"). BW page 495 KB, B2W2 776 KB (24 / 35
+  KB gzipped). 7 unit, 2 browser tests.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.
