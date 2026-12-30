@@ -719,6 +719,17 @@ the design system. Every page board imports `Nav.dc.html`.
   on evolutions. A spot-check of 80 older places against PokemonDB found
   PokeAPI's wild encounters agree (differences are headbutt / special-rod
   level ranges). Guarded by tests/data-quality.test.ts.
+- **2026-12-30:** Missing levels, second pass. Wandering Pokémon in Scarlet /
+  Violet and the DLCs: the range the game allows there, from PokemonDB (same
+  place) or Serebii's grid spawn tables (all 1,632; Area Zero's Paradox
+  Pokémon 52-60). Legends: Arceus: same landmark under another method, then
+  the field map's spawn tables, and the legendaries from the Interactable /
+  Event Spawn sections. SV fixed spawns from their own map tables; BDSP honey
+  trees 5-15; Z-A places parsed under a floor's name. Blank levels went from
+  ~3,100 to 146 of 103,099 rows: legendaries and story Pokémon neither site
+  gives a level for, a few Terarium fixed spawns, Darkrai / Thundurus (LA),
+  BDSP Great Marsh binocular Pokémon, Z-A's Old House. The Pokémon header
+  dropped the per-game sprite overlay.
 - **Phase 1 follow-ups noticed:**
   - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
     Pad them per game when displaying them.

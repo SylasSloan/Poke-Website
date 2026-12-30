@@ -22,7 +22,13 @@ test('every Tera Raid row has the level its star rating gives', () => {
 
 test('levels filled from Serebii: fixed spawns and most Legends: Arceus spawns', () => {
   assert.ok(share(rows(SV).filter((r) => r.method === 'Fixed')) > 0.75);
-  assert.ok(share(rows(['legends-arceus']).filter((r) => r.method === 'Walk')) > 0.6);
+  assert.ok(share(rows(['legends-arceus'])) > 0.95);
+  // Legends: Arceus legendaries, from the Interactable Pokémon section.
+  const dialga = rows(['legends-arceus']).find((r) => r.form === 'dialga' && r.area === 'Temple of Sinnoh')!;
+  assert.deepEqual([dialga.minLevel, dialga.maxLevel], [65, 65]);
+  // BDSP honey trees (Serebii's honey tree page), and Z-A places parsed under a floor's name.
+  assert.ok(rows(['brilliant-diamond', 'shining-pearl']).filter((r) => r.method === 'Honey Tree').every((r) => r.minLevel === 5 && r.maxLevel === 15));
+  assert.ok(share(rows(['legends-za', 'mega-dimension'])) > 0.99);
   // Kitakami: the story level, with the post-game one in the notes (not a post-game row).
   const sentret = rows(['the-teal-mask-scarlet']).find((r) => r.form === 'sentret' && r.area === 'Apple Hills' && r.method === 'Fixed')!;
   assert.equal(sentret.minLevel, 14);

@@ -21,6 +21,16 @@ are missing. It never changes a level that is already there.
   region (the map's grid squares, /pokearth/<region>/spawntable/<n>.txt). The
   game picks a level from the area's own band inside that range.
 - Tera Raid battles everywhere: the level comes with the star rating.
+- Legends: Arceus rows the landmark page doesn't list (it lists only Pokémon
+  tagged as caught there): the same Pokémon at that landmark under another
+  method, else its range on its field's map (the field's spawn tables, only
+  those naming a Pokémon still blank are fetched). Legendaries: the pages'
+  Interactable Pokémon and Event Spawn sections.
+- Scarlet / Violet fixed spawns no place page lists: that Pokémon's own map
+  spawns (symbol tables, 6000+), across the region.
+- BDSP honey trees: Serebii's honey tree page.
+- Legends: Z-A rows the first pass missed: Serebii's page for the place,
+  whichever part of it lists the Pokémon.
 - Generations 1-7: PokemonDB's place pages for any Pokémon PokeAPI has no
   location for in that version (X / Y's fossils, Gen 2's Bug-Catching
   Contest Pokémon, in-game trades and gifts), put on the area name PokeAPI
@@ -37,7 +47,8 @@ import json
 import re
 from pathlib import Path
 
-from .extra_locations import OUT, SEREBII, Forms, compact, dump, fetch, levels, load_species, text
+from .extra_locations import (OUT, SEREBII, Forms, compact, dump, fetch, levels, load_species, parse_serebii_za_place,
+                              serebii_za_pages, text)
 
 # One spelling per place: Serebii's typos and the names that differ between sites.
 AREA_RENAMES = {
@@ -65,7 +76,8 @@ BDSP_METHODS = {
 RAID_LEVEL = {1: 12, 2: 20, 3: 35, 4: 45, 5: 75, 6: 90}
 
 LA_METHOD = {"standard spawn": "Walk", "swimming": "Walk", "flying": "Walk", "space-time distortion": "Walk",
-             "shaking tree": "Shaking Trees", "mass outbreak": "Mass Outbreak"}
+             "shaking tree": "Shaking Trees", "mass outbreak": "Mass Outbreak",
+             "interactable": "Interact", "event spawn": "Interact"}
 
 PLACE_REGIONS = {
     "legends-arceus": [("hisui", "/pokearth/hisui/")],
@@ -101,17 +113,28 @@ def span(levels: list[int]) -> tuple[int, int] | None:
 # Legends: Arceus ---------------------------------------------------------------------
 
 def la_levels(offline: bool) -> dict[tuple[str, str, str], tuple[int, int]]:
-    """(place, species, method) -> regular (non-Alpha) level range."""
+    """(place, species, method) -> regular (non-Alpha) level range. Also, for rows the
+    landmark's page doesn't list under that method: (place, species, "*") for any method
+    there, and (field, species, "*") for anywhere in the same field (each landmark page
+    names its field)."""
     found: dict[tuple[str, str, str], list[int]] = {}
+    field_of: dict[str, str] = {}
     for region, seed in PLACE_REGIONS["legends-arceus"]:
         for path in place_pages(region, seed, offline):
             got = page_of(path, offline)
             if not got:
                 continue
             place, page = got
+            loc = re.search(r"Location</td>\s*<td[^>]*>:</td>\s*<td[^>]*>(.*?)</td>", page) or \
+                re.search(r"Location.{0,200}?:.{0,200}?(Obsidian Fieldlands|Crimson Mirelands|Cobalt Coastlands|Coronet Highlands|Alabaster Icelands)", page)
+            field = text(loc.group(1)) if loc else place
+            field_of[key(place)] = field
             section = ""
+            # Spawn tables sit under a heading row, one per time / weather ("black"); the
+            # interactable Pokémon share their heading's table, after a "legends" row.
             for m in re.finditer(r'<td colspan="\d+" class="interact">(.*?)</td>|'
-                                 r'<table class="extradextable"[^>]*><tr><td colspan="\d+" class="black">.*?</td></tr>(.*?)</table>', page):
+                                 r'<table class="extradextable"[^>]*><tr><td colspan="\d+" class="black">.*?</td></tr>(.*?)</table>|'
+                                 r'<td colspan="\d+" class="legends">.*?</td></tr>(.*?)</table>', page):
                 if m.group(1) is not None:
                     section = text(m.group(1))
                     continue
@@ -120,16 +143,86 @@ def la_levels(offline: bool) -> dict[tuple[str, str, str], tuple[int, int]]:
                     continue
                 # A field's page lists its distortions: our area "Space-Time Distortion <field>".
                 where = f"Space-Time Distortion {place}" if section.lower().startswith("space-time") else place
-                body = m.group(2)
+                body = m.group(2) or m.group(3)
                 names = re.findall(r'class="name">(.*?)</td>', body)
-                slugs = re.findall(r'href="/pokedex-swsh/([a-z0-9-]+)"', body)
+                slugs = re.findall(r'href="/pokedex-swsh/([a-z0-9-]+)"><img', body)
                 lvs = [text(x) for x in re.findall(r'class="level">(.*?)</td>', body)]
                 for slug, name, lv in zip(slugs, names, lvs):
                     if "Alpha" in name:
                         continue
                     nums = [int(n) for n in re.findall(r"\d+", lv)]
                     found.setdefault((key(where), slug, method), []).extend(nums)
-    return {k: span(v) for k, v in found.items() if v}
+                    if not section.lower().startswith("space-time"):  # distortions have their own levels
+                        found.setdefault((key(where), slug, "*"), []).extend(nums)
+                        found.setdefault((key(field), slug, "*"), []).extend(nums)
+    out = {k: span(v) for k, v in found.items() if v}
+    out.update({("field-of", p, ""): f for p, f in field_of.items()})  # type: ignore[misc]
+    return out
+
+
+HISUI_FIELDS = ("Obsidian Fieldlands", "Crimson Mirelands", "Cobalt Coastlands", "Coronet Highlands", "Alabaster Icelands")
+
+
+def la_field(area: str, la: dict) -> str | None:
+    """The field a Legends: Arceus area is in (a distortion row names its field)."""
+    if area == "Space-Time Distortion Mount Coronet":
+        return "Coronet Highlands"
+    for f in HISUI_FIELDS:
+        if area.endswith(f):
+            return f
+    return la.get(("field-of", key(area), ""))
+
+
+def la_tables(wanted: set[tuple[str, int]], offline: bool) -> dict[tuple[str, str, bool], tuple[int, int]]:
+    """(field, Serebii slug, distortion?) -> regular level range across the field map's spawn
+    tables, for the (field, national number) pairs wanted: only their tables are fetched.
+    Alphas are left out, as on the landmark pages."""
+    out: dict[tuple[str, str, bool], list[int]] = {}
+    for field in sorted({f for f, _ in wanted}):
+        path = "/pokearth/hisui/" + compact(field)
+        page = fetch(SEREBII + path + ".shtml", "serebii" + path, offline) or ""
+        filt = {int(n): [int(i) for i in re.findall(r"\d+", ids)] for n, ids in re.findall(r"(\d+): \{ tableIDs: \[([^\]]*)\]", page)}
+        ids = sorted({i for f, n in wanted if f == field for i in filt.get(n, [])})
+        for i in ids:
+            html = fetch(f"{SEREBII}/pokearth/hisui/spawntable/{i}.txt", f"serebii_pokearth_hisui_spawntable_{i}", offline)
+            if not html:
+                continue
+            html = html.replace("\n", "").replace("\r", "")
+            section = ""
+            for m in re.finditer(r'class="interact">(.*?)</td>|<table class="extradextable"[^>]*><tr><td colspan="\d+" class="black">.*?</td></tr>(.*?)</table>', html):
+                if m.group(1) is not None:
+                    section = text(m.group(1)).lower()
+                    continue
+                body = m.group(2)
+                slugs = re.findall(r'href="/pokedex-swsh/([a-z0-9-]+)"><img', body)
+                names = re.findall(r'class="name">(.*?)</td>', body)
+                lvs = [text(x) for x in re.findall(r'class="level">(.*?)</td>', body)]
+                if not (len(slugs) == len(names) == len(lvs)):
+                    continue
+                for slug, name, lv in zip(slugs, names, lvs):
+                    if "Alpha" in name:
+                        continue
+                    nums = [int(n) for n in re.findall(r"\d+", lv)]
+                    out.setdefault((field, slug, section.startswith("space-time")), []).extend(nums)
+    return {k: span(v) for k, v in out.items() if v}
+
+
+def la_field_levels(data: dict, la: dict, species: set[str], dex: dict[str, int], offline: bool) -> int:
+    """Legends: Arceus rows still blank after the landmark pages: the Pokémon's range on its
+    field's map (Serebii's landmark pages list only Pokémon tagged as caught there)."""
+    blank = [(form, r) for form, by in data.items() for r in by.get("legends-arceus", [])
+             if r.get("minLevel") is None and r["method"] not in ("Interact", "Gift", "NPC Trade")]
+    wanted = {(f, dex[sp]) for form, r in blank
+              if (f := la_field(r["area"], la)) and (sp := species_of(form, species) or form) in dex}
+    tables = la_tables(wanted, offline)
+    filled = 0
+    for form, r in blank:
+        field, sp = la_field(r["area"], la), species_of(form, species) or form
+        got = tables.get((field, sp, r["area"].startswith("Space-Time")))
+        if got:
+            r["minLevel"], r["maxLevel"] = got
+            filled += 1
+    return filled
 
 
 # Scarlet / Violet and the DLCs ------------------------------------------------------------
@@ -164,6 +257,20 @@ def sv_levels(offline: bool) -> dict[tuple[str, str, str], tuple[int, int, tuple
         later = span([c[1] for c in cells if len(c) > 1])
         out[k] = (*story, later)
     return out
+
+
+def honey_levels(offline: bool) -> dict[str, tuple[int, int]]:
+    """BDSP honey trees: species -> level range, from Serebii's honey tree page."""
+    html = (fetch(f"{SEREBII}/brilliantdiamondshiningpearl/honeytrees.shtml", "serebii_bdsp_honeytrees", offline) or "")
+    html = html.replace("\n", "").replace("\r", "")
+    out: dict[str, list[int]] = {}
+    for body in re.findall(r"<table[^>]*>(.*?)</table>", html[html.find("List of Honey Tree"):]):
+        slugs = re.findall(r'href="/pokedex-swsh/([a-z0-9-]+)"><img', body)
+        lvs = re.findall(r'class="level">\s*(\d+)\s*-\s*(\d+)\s*<', body)
+        if slugs and len(slugs) == len(lvs):
+            for slug, (lo, hi) in zip(slugs, lvs):
+                out.setdefault(slug, []).extend((int(lo), int(hi)))
+    return {k: span(v) for k, v in out.items()}
 
 
 def raid_range(conditions: list[str]) -> tuple[int, int] | None:
@@ -291,7 +398,7 @@ def species_of(form: str, species: set[str]) -> str:
     return form
 
 
-def fill(data: dict, la: dict, sv: dict, species: set[str]) -> dict[str, int]:
+def fill(data: dict, la: dict, sv: dict, species: set[str], honey: dict | None = None) -> dict[str, int]:
     counts = {"renamed": 0, "raid": 0, "legends-arceus": 0, "sv": 0}
     for form, versions in data.items():
         sp = species_of(form, species) or form
@@ -309,8 +416,15 @@ def fill(data: dict, la: dict, sv: dict, species: set[str]) -> dict[str, int]:
                 got, kind = None, ""
                 if r["method"] == "Tera Raid":
                     got, kind = raid_range(r["conditions"]), "raid"
+                elif r["method"] == "Honey Tree" and honey:
+                    got, kind = honey.get(sp), "bdsp honey trees"
+                    counts.setdefault(kind, 0)
                 elif v == "legends-arceus":
-                    got, kind = la.get((key(r["area"]), sp, r["method"])), "legends-arceus"
+                    place = key(r["area"])
+                    field = la.get(("field-of", place, ""))
+                    got = la.get((place, sp, r["method"])) or la.get((place, sp, "*")) or \
+                        (la.get((key(field), sp, "*")) if field else None)
+                    kind = "legends-arceus"
                 elif v in SV_VERSIONS and r["method"] == "Fixed":
                     hit = sv.get((key(r["area"]), sp, "Fixed"))
                     if hit:
@@ -377,6 +491,71 @@ def spawn_tables(offline: bool) -> dict[str, dict[tuple[str, str], tuple[int, in
     return out
 
 
+def fixed_levels(data: dict, species: set[str], dex: dict[str, int], offline: bool) -> int:
+    """Fixed spawns still blank after the place pages: the Pokémon's own map spawns
+    (Serebii's symbol tables, 6000+), whole region. One spot each, mostly; with more,
+    the range across them."""
+    blank = [(form, v, r) for form, by in data.items() for v, rows in by.items() if v in SV_VERSIONS
+             for r in rows if r["method"] == "Fixed" and r.get("minLevel") is None]
+    if not blank:
+        return 0
+    filt: dict[str, dict[int, set[int]]] = {}
+    for region, seed in PLACE_REGIONS["sv"]:
+        f = filt.setdefault(region, {})
+        for path in place_pages(region, seed, offline):
+            got = page_of(path, offline)
+            for n, ids in re.findall(r"(\d+): \{ tableIDs: \[([^\]]*)\]", got[1] if got else ""):
+                f.setdefault(int(n) // 10, set()).update(int(i) for i in re.findall(r"\d+", ids) if int(i) >= 6000)
+    cache: dict[tuple[str, int], list[tuple[str, int, int]]] = {}
+
+    def table(region: str, i: int) -> list[tuple[str, int, int]]:
+        if (region, i) not in cache:
+            html = (fetch(f"{SEREBII}/pokearth/{region}/spawntable/{i}.txt", f"serebii_pokearth_{region}_spawntable_{i}", offline) or "").replace("\n", "")
+            slugs = re.findall(r'href="/pokedex-sv/([^"]+)"><img', html)
+            lvs = re.findall(r"<b>Level</b><br\s*/>\s*Lv\.\s*(\d+)(?:\s*-\s*(\d+))?", html)
+            cache[region, i] = [(compact(s), int(a), int(b or a)) for s, (a, b) in zip(slugs, lvs)] if len(slugs) == len(lvs) else []
+        return cache[region, i]
+
+    filled = 0
+    for form, v, r in blank:
+        sp = species_of(form, species) or form
+        region = sv_region(v, r["area"])
+        hits = [(lo, hi) for i in sorted(filt.get(region, {}).get(dex.get(sp, -1), ()))
+                for slug, lo, hi in table(region, i) if slug == compact(sp)]
+        if hits:
+            r["minLevel"], r["maxLevel"] = min(a for a, _ in hits), max(b for _, b in hits)
+            filled += 1
+    return filled
+
+
+def za_levels(data: dict, forms: Forms, offline: bool) -> int:
+    """Legends: Z-A rows still blank: the Pokémon's levels on Serebii's page for that place,
+    whichever of the page's parts (a floor, its map) lists it. Alphas left out."""
+    blank = [(form, r) for form, by in data.items() for v in ("legends-za", "mega-dimension")
+             for r in by.get(v, []) if r.get("minLevel") is None]
+    if not blank:
+        return 0
+    found: dict[tuple[str, str], list[int]] = {}
+    for path in serebii_za_pages(offline):
+        html = fetch(SEREBII + path, "serebii" + path.removesuffix(".shtml"), offline)
+        if not html:
+            continue
+        h1 = re.search(r"<h1>(.*?)</h1>", html)
+        place = key(text(h1.group(1))) if h1 else ""
+        for row in parse_serebii_za_place(html, path, forms):
+            if row["minLevel"] is None or "Alpha" in row["conditions"]:
+                continue
+            for where in {place, key(row["place"])}:
+                found.setdefault((where, row["form"]), []).extend((row["minLevel"], row["maxLevel"]))
+    filled = 0
+    for form, r in blank:
+        got = found.get((key(r["area"]), form))
+        if got:
+            r["minLevel"], r["maxLevel"] = span(got)
+            filled += 1
+    return filled
+
+
 def sv_region(version: str, area: str) -> str:
     if area in TERARIUM_AREAS:
         return "terarium"
@@ -427,8 +606,13 @@ def main() -> None:
     root = Path(__file__).resolve().parent.parent
     species = {s["slug"] for s in json.loads((root / "data" / "species.json").read_text(encoding="utf-8"))}
     data = json.loads(OUT.read_text(encoding="utf-8"))
-    counts = fill(data, la_levels(args.offline), sv_levels(args.offline), species)
+    la = la_levels(args.offline)
+    counts = fill(data, la, sv_levels(args.offline), species, honey_levels(args.offline))
     counts["sv wandering"] = wild_levels(data, spawn_tables(args.offline), species)
+    dex = {s["slug"]: s["id"] for s in json.loads((root / "data" / "species.json").read_text(encoding="utf-8"))}
+    counts["legends-arceus field maps"] = la_field_levels(data, la, species, dex, args.offline)
+    counts["sv fixed (map)"] = fixed_levels(data, species, dex, args.offline)
+    counts["legends-za"] = za_levels(data, Forms(load_species()), args.offline)
 
     # Older games: PokemonDB rows for Pokémon PokeAPI has nowhere in that version.
     species_list = load_species()
