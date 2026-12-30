@@ -13,9 +13,20 @@ const { form, displayName } = Astro.props;
 const groups = getVersionGroups();
 const vname = versionNames(groups);
 const missing = gamesWithoutEncounters();
+// Open-world games: a level is the range the game allows there, not the usual level.
+const SV = ['scarlet', 'violet', 'the-teal-mask-scarlet', 'the-teal-mask-violet', 'the-indigo-disk-scarlet', 'the-indigo-disk-violet'];
+const levelNote = (versions: string[], rows: EncounterRow[]): string | null => {
+  if (versions.some((v) => SV.includes(v)) && rows.some((r) => r.method === 'Overworld' && r.levels !== '—')) {
+    return 'Wandering Pokémon show every level the game allows there. The one you meet depends on the area, and in Kitakami and the Terarium on how far you are in the story.';
+  }
+  if (versions.includes('legends-arceus') && rows.some((r) => r.method === 'Walk' && r.levels !== '—')) {
+    return 'Levels are for regular spawns; Alpha Pokémon are higher. Where a landmark doesn’t list a Pokémon, the range is for its whole area.';
+  }
+  return null;
+};
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs.at(-1)}`;
 
-interface Block { label: string; versions: string[]; rows: EncounterRow[]; sources: string[] }
+interface Block { label: string; versions: string[]; rows: EncounterRow[]; sources: string[]; note: string | null }
 const blocks: Block[] = [];
 for (const g of [...groups].sort((a, b) => b.order - a.order)) {
   const per = g.versions
@@ -30,7 +41,7 @@ for (const g of [...groups].sort((a, b) => b.order - a.order)) {
     else merged.push({ versions: [p.v], rows: p.rows, key });
   }
   for (const m of merged) {
-    blocks.push({ label: m.versions.map((v) => vname.get(v) ?? v).join(' · '), versions: m.versions, rows: m.rows, sources: sourcesOf(m.rows) });
+    blocks.push({ label: m.versions.map((v) => vname.get(v) ?? v).join(' · '), versions: m.versions, rows: m.rows, sources: sourcesOf(m.rows), note: levelNote(m.versions, m.rows) });
   }
 }
 ---
@@ -54,6 +65,7 @@ for (const g of [...groups].sort((a, b) => b.order - a.order)) {
               </tbody>
             </table>
           </div>
+          {b.note && <p class="muted credit" data-level-note>{b.note}</p>}
           {b.sources.length > 0 && (
             <p class="muted credit">
               {b.rows.some((r) => !r.source) ? 'Some locations' : 'Locations'} for {b.label} from{' '}

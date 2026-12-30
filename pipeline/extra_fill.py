@@ -353,18 +353,45 @@ def pdb_old_rows(offline: bool, forms) -> list[dict]:
 NOT_CAUGHT = {"kyurem-black", "kyurem-white", "necrozma-dusk", "necrozma-dawn", "calyrex-ice", "calyrex-shadow"}
 
 
+# One-off ways to get a Pokémon: PokemonDB's row is added when that place lacks it,
+# even if PokeAPI has the Pokémon elsewhere in the version (X / Y's weekday trades
+# in six towns, Ambrette's fossil revivals).
+ONE_OFF = ("Gift", "NPC Trade", "Static")
+# PokeAPI's names for one-off encounters: one of these at the place already covers
+# PokemonDB's row (Route 34's Gift Egg, the Poké Flute Snorlax, Kecleon by Devon Scope).
+ONE_OFF_LIKE = {"Gift", "Gift Egg", "NPC Trade", "Static", "Pokeflute", "Devon Scope", "Squirt Bottle",
+                "Wailmer Pail", "Shadow Gift", "Snag", "Pokemon Ranger"}
+
+
+# PokemonDB's name -> PokeAPI's, where they differ ((version or None, place) -> place).
+PLACE_ALIASES = {
+    (None, "Tin Tower"): "Bell Tower", (None, "Liberty Island"): "Liberty Garden",
+    (None, "Nature Preserve"): "Nature Sanctuary", (None, "Team Flare HQ"): "Team Flare Secret HQ",
+    (None, "Silph Co."): "Saffron City Silph Co.", (None, "Underground Path 5-6"): "Underground Path",
+    (None, "Route 226"): "Sea Route 226", ("emerald", "Battle Tower"): "Battle Frontier",
+    ("ruby", "Team Magma/Aqua Hideout"): "Team Magma Hideout", ("sapphire", "Team Magma/Aqua Hideout"): "Team Aqua Hideout",
+    ("emerald", "Team Magma/Aqua Hideout"): "Team Aqua Hideout",
+}
+
+
 def gap_rows(facts: list[dict], have: dict[str, set[str]], areas: dict[str, set[str]],
-             default: dict[str, str] | None = None, battle_only: set[str] | None = None) -> tuple[list[tuple[str, str, dict]], list[str]]:
-    """Rows for (form, version) pairs PokeAPI has nothing for, put on an area name
-    the version already uses (so the maps place them). Returns the rows and the
-    places that matched no area."""
+             default: dict[str, str] | None = None, battle_only: set[str] | None = None,
+             have_at: set[tuple[str, str, str, str]] | None = None) -> tuple[list[tuple[str, str, dict]], list[str]]:
+    """Rows for (form, version) pairs PokeAPI has nothing for, and one-off rows
+    (ONE_OFF) at places PokeAPI doesn't list them, put on an area name the version
+    already uses (so the maps place them). ``have_at``: (form, version, area,
+    method) PokeAPI already has. Returns the rows and the places that matched no area."""
     out, unplaced = [], []
     for f in facts:
         if f["form"] in NOT_CAUGHT or f["form"] in (battle_only or set()):
             f = {**f, "form": (default or {}).get(f["species"], f["species"])}
-        if f["version"] in have.get(f["form"], set()):
+        one_off = f["method"] in ONE_OFF and have_at is not None
+        if f["version"] in have.get(f["form"], set()) and not one_off:
             continue
         names = areas.get(f["version"], set())
+        place = re.sub(r"\s*\(.*\)$", "", f["place"])  # "Route 12 (Fourrage Road)"
+        place = PLACE_ALIASES.get((f["version"], place)) or PLACE_ALIASES.get((None, place)) or place
+        f = {**f, "place": place}
         want = [compact(f"{f['region']} {f['place']} {f['sub']}"), compact(f"{f['place']} {f['sub']}"),
                 compact(f"{f['region']} {f['place']}"), compact(f["place"])]
         area = None
@@ -374,7 +401,17 @@ def gap_rows(facts: list[dict], have: dict[str, set[str]], areas: dict[str, set[
                 area = hits[0]
                 break
         if not area:
+            # A place PokeAPI has no area for in this version (White Forest, X / Y's
+            # Camphrier Town): PokemonDB's name is the area; the maps list it on that spot.
+            area = f["place"]
             unplaced.append(f"{f['version']}: {f['place']}")
+        # PokeAPI has a one-off for it at this place already, maybe on a floor ("Whirl Islands B2F").
+        if f["version"] in have.get(f["form"], set()) and any(
+                fm == f["form"] and fv == f["version"] and m in ONE_OFF_LIKE and
+                # A static encounter happens once a game: anywhere in it counts (Emerald's
+                # Regice is "Island Cave" to PokeAPI, "Route 105" to PokemonDB).
+                (f["method"] == "Static" or any(compact(a).startswith(w) for w in want))
+                for fm, fv, a, m in (have_at or set())):
             continue
         row = {"area": area, "method": f["method"], "minLevel": f["minLevel"], "maxLevel": f["maxLevel"],
                "chance": f["chance"], "conditions": [*f["conditions"], *([f["detail"]] if f["detail"] else [])],
@@ -618,6 +655,7 @@ def main() -> None:
     species_list = load_species()
     forms = Forms(species_list)
     have: dict[str, set[str]] = {}
+    have_at: set[tuple[str, str, str, str]] = set()
     areas: dict[str, set[str]] = {}
     battle_only: set[str] = set()
     for path in (root / "data" / "pokemon").glob("*.json"):
@@ -627,9 +665,10 @@ def main() -> None:
         for v, rows in p["encounters"].items():
             if any(not r.get("source") for r in rows):
                 have.setdefault(p["slug"], set()).add(v)
+            have_at.update((p["slug"], v, r["area"], r["method"]) for r in rows if not r.get("source"))
             areas.setdefault(v, set()).update(r["area"] for r in rows if not r.get("source"))
     default = {s["slug"]: s["varieties"][0]["pokemon"] for s in species_list}
-    rows, unplaced = gap_rows(pdb_old_rows(args.offline, forms), have, areas, default, battle_only)
+    rows, unplaced = gap_rows(pdb_old_rows(args.offline, forms), have, areas, default, battle_only, have_at)
     added = 0
     for form, version, row in rows:
         table = data.setdefault(form, {}).setdefault(version, [])
@@ -641,7 +680,7 @@ def main() -> None:
     OUT.write_text(dump(data), encoding="utf-8", newline="\n")
     print("filled:", counts)
     if unplaced:
-        print("PokemonDB places with no matching area (left out):", ", ".join(unplaced))
+        print("PokemonDB places PokeAPI has no area for (kept under PokemonDB's name):", ", ".join(unplaced))
 
 
 if __name__ == "__main__":

@@ -73,7 +73,7 @@ export const UNOVA: RegionMap = {
     { kind: 'town', id: 'undella', name: 'Undella Town', x: 1030, y: 450, areas: ['Undella Town Area'], post: [BW] },
     { kind: 'town', id: 'humilau', name: 'Humilau City', x: 1130, y: 300, games: [B2], areas: ['Humilau City Area'] },
     { kind: 'town', id: 'lentimas', name: 'Lentimas Town', x: 900, y: 610, games: [B2], areas: [] },
-    { kind: 'town', id: 'black-city', name: 'Black City / White Forest', x: 790, y: 480, w: 222, areas: [], post: [BW] },
+    { kind: 'town', id: 'black-city', name: 'Black City / White Forest', x: 790, y: 480, w: 222, areas: ['White Forest'], post: [BW] },
     { kind: 'town', id: 'striaton', name: 'Striaton City', x: 660, y: 590, areas: ['Striaton City Area'], post: [B2] },
     { kind: 'town', id: 'accumula', name: 'Accumula Town', x: 780, y: 650, areas: ['Accumula Town Area'], post: [B2] },
     { kind: 'town', id: 'nuvema', name: 'Nuvema Town', x: 780, y: 740, areas: ['Nuvema Town Area'], post: [B2] },

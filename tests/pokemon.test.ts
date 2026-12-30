@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {
   statRange, typeDefenses, multLabel, formatHeight, formatWeight, genderText, evYieldText,
   growthRateName, eggGroupName, versionNames, tmLabel, compareMachines, megaStoneFor,
-  evoCondition, evoConditions, summarizeEncounters, sourcesOf, regionalDex, conditionText, titleCase, whereText,
+  evoCondition, evoConditions, summarizeEncounters, placeName, sourcesOf, regionalDex, conditionText, titleCase, whereText,
 } from '../src/lib/pokemon.ts';
 import { renderGame, renderMoves, gamesFor, defaultGame, formGames, type MovesPayload } from '../src/lib/moves-render.ts';
 
@@ -278,4 +278,18 @@ test('whereText: first areas, "…" for more, and version-only games', () => {
   const sword = { slug: 'sword', name: 'Sword', base: true }, shield = { slug: 'shield', name: 'Shield', base: true };
   const ioa = { slug: 'the-isle-of-armor-shield', name: 'The Isle of Armor (Shield)', base: false };
   assert.equal(whereText([{ ...sword, encounters: [] }, { ...shield, encounters: [] }, { ...ioa, encounters: [e('Fields of Honor')] }]), 'Fields of Honor (Shield only)');
+});
+
+test('placeName reads PokeAPI\'s unnamed floors as their place', () => {
+  assert.equal(placeName('Glittering Cave Unknown Area 303'), 'Glittering Cave');
+  assert.equal(placeName('Unova Victory Road 1F Unknown Room'), 'Unova Victory Road 1F');
+  assert.equal(placeName('Unknown All Poliwag Area'), 'Unlisted place');
+  assert.equal(placeName('Unknown Dungeon Area'), 'Unknown Dungeon');
+  assert.equal(placeName('Kalos Route 2 Area'), 'Kalos Route 2');
+  // Two floors of one place share a row.
+  const rows = summarizeEncounters([
+    { area: 'Frost Cavern Unknown Area 313', method: 'Walk', minLevel: 38, maxLevel: 40, chance: 20, conditions: [] },
+    { area: 'Frost Cavern Unknown Area 314', method: 'Walk', minLevel: 39, maxLevel: 41, chance: 10, conditions: [] },
+  ]);
+  assert.deepEqual(rows.map((r) => [r.area, r.levels]), [['Frost Cavern', '38–41']]);
 });

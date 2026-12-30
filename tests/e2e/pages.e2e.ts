@@ -74,6 +74,18 @@ test('Scarlet / Violet locations come from PokemonDB and say so', async () => {
   await close();
 });
 
+test('open-world level ranges are explained; unnamed floors read as their place', async () => {
+  const { page, problems, close } = await open('/pokemon/lechonk/');
+  const note = await page.$eval('[data-form-panel="lechonk"] details[data-versions~="scarlet"] [data-level-note]', (p) => p.textContent!);
+  assert.match(note, /every level the game allows/);
+  await close();
+  const tyrunt = await open('/pokemon/tyrunt/');
+  const rows = await texts(tyrunt.page, '[data-form-panel="tyrunt"] details[data-versions~="x"] tbody td.area');
+  assert.ok(rows.includes('Glittering Cave') && !rows.some((r) => r.includes('Unknown Area')), rows.join(' | '));
+  assert.deepEqual([...problems, ...tyrunt.problems], []);
+  await tyrunt.close();
+});
+
 test('no game sprite from before a Pokémon existed', async () => {
   const { page, problems, close } = await open('/pokemon/sprigatito/');
   assert.equal(await page.$$eval('img[alt$="Black · White"]', (i) => i.length), 0);

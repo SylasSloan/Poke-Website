@@ -81,3 +81,15 @@ test('evolution fixes: Phione doesn’t evolve; form conditions are shown', () =
   assert.equal(evoCondition({ trigger: 'other', min_level: 25 }, names), 'Lv 25 after a battle');
   assert.equal(evoCondition({ trigger: 'use-item', item: 'masterpiece-teacup', required_pokemon_form: 'poltchageist-artisan' }, names), 'masterpiece-teacup, Artisan Form');
 });
+
+test('PokemonDB fills older games\' gifts and trades, placed on the maps', () => {
+  // Places PokeAPI has no area for.
+  assert.ok(rows(['white']).some((r) => r.form === 'pidgey' && r.area === 'White Forest'));
+  assert.ok(rows(['x']).some((r) => r.form === 'bisharp' && r.area === 'Snowbelle City' && r.method === 'NPC Trade'));
+  // One-offs at places PokeAPI doesn't list them, though it has the Pokémon elsewhere.
+  const eevee = rows(['x']).filter((r) => r.form === 'eevee' && r.method === 'NPC Trade');
+  assert.ok(eevee.length >= 6, `${eevee.length} weekday trades`);
+  assert.ok(rows(['y']).some((r) => r.form === 'tyrunt' && r.area === 'Ambrette Town Area' && r.method === 'Gift'));
+  // ...but not twice: Route 12's Snorlax is PokeAPI's Poké Flute row only.
+  assert.deepEqual(rows(['blue']).filter((r) => r.form === 'snorlax' && r.area === 'Kanto Route 12 Area').map((r) => r.method), ['Pokeflute']);
+});

@@ -730,17 +730,26 @@ the design system. Every page board imports `Nav.dc.html`.
   gives a level for, a few Terarium fixed spawns, Darkrai / Thundurus (LA),
   BDSP Great Marsh binocular Pokémon, Z-A's Old House. The Pokémon header
   dropped the per-game sprite overlay.
-- **Phase 1 follow-ups noticed:**
-  - TM labels come straight from PokeAPI item slugs (`TM01` in Scarlet/Violet).
-    Pad them per game when displaying them.
-  - PokeAPI now includes Japan-only version groups (`red-green-japan`,
-    `blue-japan`) and newer ones (`legends-za`, `mega-dimension`, `champions`).
-    Decide which ones get move tabs.
-  - Encounter version slugs include DLC versions (e.g.
-    `the-isle-of-armor-sword`). Map them to readable labels.
-  - Regional dex numbers are real now (e.g. Charizard: Johto 231/236,
-    Kalos Central 85, Blueberry 169, Lumiose 153). Replace the mockup
-    placeholders.
+- **2026-12-30:** Clean-up follow-ups. Location tables note what a level range
+  means in Scarlet / Violet and Legends: Arceus. White Forest (White) and
+  Snowbelle City (X / Y) rows are placed. Gens 1-7: PokemonDB's gifts and
+  trades are added at places PokeAPI doesn't list them (X / Y's weekday Eevee
+  / Magikarp trades, fossil revivals, the post-game starter trades), unless
+  PokeAPI has a one-off at that place, a floor included (Celadon's Prize
+  Corner); a static encounter counts anywhere in the game. PLACE_ALIASES maps
+  PokemonDB's names to PokeAPI's (Tin Tower -> Bell Tower); towns PokeAPI has
+  no area for keep PokemonDB's name and the maps list it. PokeAPI's unnamed floors ("Glittering Cave Unknown
+  Area 303") read as their place in the tables. Kalos / Galar spot-checked in
+  full against PokemonDB: wild encounters agree.
+- **Phase 1 follow-ups noticed** (all done; checked 2026-12-30):
+  - ~~TM labels come straight from PokeAPI item slugs.~~ `tmLabel` pads them:
+    "TM001" in Scarlet / Violet and Z-A, "TM01" elsewhere.
+  - ~~Japan-only and newer version groups: which get move tabs.~~
+    `SKIPPED_MOVE_GAMES` leaves out `red-green-japan` and `blue-japan`.
+  - ~~DLC encounter versions need readable labels.~~ `versionNames` gives
+    "Sword: The Isle of Armor".
+  - ~~Replace the mockup's regional dex placeholders.~~ The pages use the real
+    regional numbers.
 
 ## Phases
 

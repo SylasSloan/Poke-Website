@@ -358,6 +358,16 @@ const METHOD: Record<string, string> = { Sos: 'SOS', Pokespot: 'Poké Spot' };
 const RARITY = ['Very Common', 'Common', 'Uncommon', 'Rare', 'Very Rare', 'Limited'];
 
 /**
+ * A place's name for the tables. PokeAPI names unnamed floors "Glittering Cave
+ * Unknown Area 303"; those read as their place, so the floors share one row. A
+ * few HeartGold / SoulSilver rows have no place at all ("Unknown All Bugs Area").
+ */
+export function placeName(area: string): string {
+  if (/^Unknown All .* Area$/.test(area)) return 'Unlisted place';
+  return area.replace(/ Unknown (Area \d+|Room)$/, '').replace(/ Area$/, '');
+}
+
+/**
  * Merges raw encounters into one row per area + method, with level and chance
  * ranges. Story stages stay apart (Sword: level 26-28 before the Hall of
  * Fame, 60 after), so a level range never spans two stages. Unknown levels
@@ -368,10 +378,11 @@ export function summarizeEncounters(list: Encounter[]): EncounterRow[] {
   const map = new Map<string, Acc>();
   for (const e of list) {
     const stage = e.conditions.filter((c) => c.startsWith('Story Progress ')).sort().join('+');
-    const key = e.area + '|' + e.method + '|' + stage + '|' + (e.source ?? '');
+    const area = placeName(e.area);
+    const key = area + '|' + e.method + '|' + stage + '|' + (e.source ?? '');
     let r = map.get(key);
     if (!r) {
-      r = { area: e.area, method: e.method, lv: [], ch: [], rar: new Set(), cond: new Set(), source: e.source };
+      r = { area, method: e.method, lv: [], ch: [], rar: new Set(), cond: new Set(), source: e.source };
       map.set(key, r);
     }
     for (const n of [e.minLevel, e.maxLevel]) if (n != null) r.lv.push(n);
@@ -387,7 +398,7 @@ export function summarizeEncounters(list: Encounter[]): EncounterRow[] {
   const rarity = (set: Set<string>) =>
     [...set].sort((a, b) => RARITY.indexOf(a) - RARITY.indexOf(b)).join(', ');
   return [...map.values()].map((r) => ({
-    area: r.area.replace(/ Area$/, ''),
+    area: r.area,
     method: METHOD[r.method] ?? r.method,
     levels: range(r.lv),
     chance: r.ch.length ? range(r.ch, '%') : r.rar.size ? rarity(r.rar) : '—',
